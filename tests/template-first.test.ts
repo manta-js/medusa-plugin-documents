@@ -110,7 +110,7 @@ const input=${JSON.stringify(admitted.input)};
   } finally { await rm(root,{recursive:true,force:true}); }
 });
 test("custom engines extend formats without a configuration provider list", async () => {
-  const root = await project(`exports.text={__document_template:'manta-document-template-v1',id:'text',version:'1',format:'txt',engine:{id:'text-engine',formats:['txt'],mimeTypes:{txt:'text/plain'},async generate(context){await require('node:fs/promises').writeFile(context.outputPath,context.input.title);return {path:context.outputPath,mime_type:'text/plain'}}}};`);
+  const root = await project(`exports.text={__document_template:'manta-document-template-v1',id:'text',version:'1',format:'txt',engine:{id:'text-engine',formats:['txt'],mimeTypes:{txt:'text/plain'},validate(input,format){if(format!=='txt'||input.title!=='Custom engine')throw new Error('Custom validation requires data and declared format')},async generate(context){await require('node:fs/promises').writeFile(context.outputPath,context.input.title);return {path:context.outputPath,mime_type:'text/plain'}}}};`);
   try {
     const runtime = new DocumentTemplateRuntime(root);
     await runtime.load();
@@ -118,6 +118,7 @@ test("custom engines extend formats without a configuration provider list", asyn
     assert.equal(runtime.provider.mimeTypes.txt,"text/plain");
     const template = createRequire(__filename)(join(root,"src/documents/templates.cjs")).text;
     const request = documentJobRequest(template,{data:{title:"Custom engine"},owner_scope:"merchant:one",idempotency_key:"custom"});
+    await runtime.provider.validate!(request.input, "txt");
     await runtime.provider.generate({input:request.input,format:"txt",outputPath:join(root,"custom.txt"),signal:new AbortController().signal} as DocumentGenerationContext);
     assert.equal(await readFile(join(root,"custom.txt"),"utf8"),"Custom engine");
   } finally { await rm(root,{recursive:true,force:true}); }

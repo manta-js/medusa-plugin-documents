@@ -118,7 +118,7 @@ export class DocumentTemplateRuntime {
       const entry = this.entry(input);
       if (format !== undefined && format !== entry.template.format) throw new Error("Document template format mismatch");
       const provider = await this.native(entry);
-      await provider.validate?.(typeof entry.template.engine === "string" ? { templateRef: entry.template.id, templateVersion: entry.template.version, data: input.data } : input.data as DocumentJobInput);
+      await provider.validate?.(typeof entry.template.engine === "string" ? { templateRef: entry.template.id, templateVersion: entry.template.version, data: input.data } : input.data as DocumentJobInput, entry.template.format);
     },
     generate: async context => {
       await this.load();
