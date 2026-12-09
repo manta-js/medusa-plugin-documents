@@ -1,0 +1,85 @@
+{
+  "name": "@mantajs/documents",
+  "version": "0.2.1-sales.0",
+  "description": "Asynchronous provider-based document generation with native Medusa workflows and File storage",
+  "files": [
+    ".medusa/server",
+    "README.md",
+    "AGENTS.md",
+    "llms.txt",
+    "docs",
+    "LICENSE"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./workflows": "./.medusa/server/src/workflows/index.js",
+    "./providers/*": "./.medusa/server/src/providers/*/index.js",
+    "./*": "./.medusa/server/src/*.js",
+    "./admin": {
+      "import": "./.medusa/server/src/admin/index.mjs",
+      "require": "./.medusa/server/src/admin/index.js",
+      "default": "./.medusa/server/src/admin/index.js"
+    },
+    ".": "./.medusa/server/src/index.js",
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
+  },
+  "scripts": {
+    "build": "medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tools.json",
+    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" \"build/**/*.mts\" eslint.config.mts --max-warnings=0"
+  },
+  "peerDependencies": {
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "7.18.5"
+  },
+  "devDependencies": {
+    "@medusajs/cli": "2.23.1",
+    "@types/pdfmake": "0.2.13",
+    "@types/node": "^22.0.0",
+    "typescript": "6.0.3",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "pdfmake": "0.2.23",
+    "exceljs": "4.4.0",
+    "tsx": "4.23.15",
+    "eslint": "10.15.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.5"
+  },
+  "engines": {
+    "node": ">=24.14.1"
+  },
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/medusa-plugin-document.git"
+  },
+  "packageManager": "npm@11.21.3",
+  "overrides": {
+    "cross-spawn@^7.0.0": "7.1.1",
+    "glob@14.0.2": "14.0.6",
+    "@rushstack/node-core-library": {
+      "ajv": "8.20.0"
+    },
+    "@medusajs/cloud": {
+      "dompurify": "3.5.0"
+    },
+    "minimatch@^11.0.0": "11.0.10"
+  }
+}

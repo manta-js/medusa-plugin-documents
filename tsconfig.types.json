@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "inlineSourceMap": false,
+    "outDir": ".medusa/server"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["tests", "node_modules", ".medusa"]
+}

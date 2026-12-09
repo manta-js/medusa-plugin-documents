@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "package": "@b2b/documents",
+  "version": "0.2.0",
+  "docsRevision": 1,
+  "runtimeSource": "5ee134e066ee035ac7dcb601746868c8d02979b3",
+  "medusaVersion": "2.23.0",
+  "docsUrl": "https://37.agency/manta/releases/documents/0.2.0/r1/llms.txt",
+  "files": {
+    "AGENTS.md": "240689edc99fe50fb54e09f54d9a443623727e0087982a69a748d2e573ee4565",
+    "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
+    "README.md": "eba52172ea1fb979744da7f5c12f54231f892354499c654865a29e64b4a1f1b8",
+    "docs/api-route-inventory.md": "ead9704c2450852e092754880d9d656238f6e78a946aa4e77d981db653bd414d",
+    "docs/api.md": "4be70cdc722d80769f9d4b6af66619aecfb31d51589ac3db7cd2f765eb6ba81a",
+    "docs/compatibility.md": "1669fa8862579bc12e438e57f6dcc51df59a310c0e0137e74b882ab1783a7dcb",
+    "docs/data.md": "6db720d23cd6516d14557807a588ddef88dbb36c0b02de5f5450ba8ef05916dd",
+    "docs/extensions.md": "048186825748628e30e377aba77c347b049d0ad17adf53e94b880424918c01d8",
+    "docs/images/admin.png": "8e226dbe8cc10edce232193e580a56d383ab21f766398f9c2ec003360a5aebbe",
+    "docs/images/catalogue-example.png": "6095a7356127bee35b33f46f09749ecc403ba3cfc30e6a6b76e6bc15dafae823",
+    "docs/images/running.png": "2185d57b4b744567427bca0874b6db5852fa8c15e08b043d837be05ef59cf31f",
+    "docs/index.md": "b286d1a696107747393abf94f3060e8fd396950d233b6d897cd9efda6f8ad417",
+    "docs/installation.md": "b84955d3b382b4a95b3aaa58541ef492a6f67120f5630a09d7d5118fcf12fb77",
+    "docs/manifest.json": "891282c97db25e7f2c6d3437bdb64e94ed15d195f7d9ecd6c37f6383ad2c91f6",
+    "docs/operations.md": "8437f40fb9fbdf834e28e8e35a01a6379b6dfd88142b8cb323b410fa6a8a7471",
+    "docs/release.md": "e71acb6feca0ecc7ebecd4a96421d4cab4c0921b7128dba889efeec8e545bad3",
+    "docs/security.md": "8fa6736ba5630f3eea1db30e2900f604b14a4f17bace147e565d104747672ddf",
+    "docs/use-cases.md": "70cd8d8cc5ceb6ae47ab8786aea0669a3f668df61101a596a8135db798041b66",
+    "llms.txt": "a47e52d6400dd1bbe2b1c01886acd447ba153a6a670cd5c7a408fccb5d494d69"
+  }
+}

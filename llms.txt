@@ -1,0 +1,48 @@
+# Manta documents
+
+> Local unpublished candidate: `@mantajs/documents@0.2.1-sales.0`; Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React/React DOM 19.3.1 and React Router 7.18.5. The distribution receipt identifies the exact archives and executed qualification. Historical receipts do not qualify this candidate.
+
+- [Package reference](docs/index.md)
+- [Release manifest](docs/release-manifest.json)
+- [Historical web edition (prior version)](https://37.agency/manta/releases/documents/0.2.0/r1/llms.txt)
+
+## Contract reference
+
+- [overview](docs/index.md)
+- [installation](docs/installation.md)
+- [data](docs/data.md)
+- [api](docs/api.md)
+- [extensions](docs/extensions.md)
+- [use-cases](docs/use-cases.md)
+- [security](docs/security.md)
+- [operations](docs/operations.md)
+- [compatibility](docs/compatibility.md)
+- [release](docs/release.md)
+
+## English guides
+
+- [Documents — Scope and responsibilities — en](docs/index.md)
+- [Documents — Installation and configuration — en](docs/installation.md)
+- [Documents — Data and invariants — en](docs/data.md)
+- [Documents — HTTP API and effects — en](docs/api.md)
+- [Documents — Public extensions — en](docs/extensions.md)
+- [Documents — Integration recipes — en](docs/use-cases.md)
+- [Documents — Security and authorization — en](docs/security.md)
+- [Documents — Operations and recovery — en](docs/operations.md)
+- [Documents — Compatibility and qualification — en](docs/compatibility.md)
+- [Documents — Release and support — en](docs/release.md)
+- [Documents — HTTP route inventory — en](docs/api-route-inventory.md)
+
+## Guides en français
+
+- [Documents — Périmètre et responsabilités — en](docs/index.md)
+- [Documents — Installation et configuration — en](docs/installation.md)
+- [Documents — Données et invariants — en](docs/data.md)
+- [Documents — API HTTP et effets — en](docs/api.md)
+- [Documents — Extensions publiques — en](docs/extensions.md)
+- [Documents — Recettes d’intégration — en](docs/use-cases.md)
+- [Documents — Sécurité et autorisations — en](docs/security.md)
+- [Documents — Exploitation et reprise — en](docs/operations.md)
+- [Documents — Compatibilité et qualification — en](docs/compatibility.md)
+- [Documents — Version et support — en](docs/release.md)
+- [Documents — Inventaire des routes HTTP — en](docs/api-route-inventory.md)
