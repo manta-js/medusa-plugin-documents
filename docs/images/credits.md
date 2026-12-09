@@ -7,3 +7,5 @@ Northstar Supply, its people, products and order values are fictional teaching d
 - Bottle: [Joan Tran on Unsplash](https://unsplash.com/photos/green-bottle-on-white-table-reEySFadyJQ).
 
 [Unsplash License](https://unsplash.com/license). Photography is illustrative and does not identify a real Northstar Supply product offer.
+
+The invoice uses [Poppins](https://fonts.google.com/specimen/Poppins), embedded from Google Fonts under the [SIL Open Font License](https://github.com/google/fonts/blob/main/ofl/poppins/OFL.txt). Its layout is an application-owned PDFMake template.

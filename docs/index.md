@@ -26,6 +26,8 @@ Preview the invoice PDF without leaving Medusa, then download it. If generation 
 
 Public or temporary sharing links are available when the configured File provider supports them. Your application chooses the stored file's visibility when it requests generation and enforces any customer-specific access rules.
 
+The invoice shown uses a styled application-owned PDFMake template with embedded Poppins fonts. Your templates control typography, spacing and branding; the first-invoice guide starts with a minimal layout.
+
 ![Northstar Supply invoice in the PDF preview](images/invoice-preview.png)
 
 ## Product documents use the same flow
