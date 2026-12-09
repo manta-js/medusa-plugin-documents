@@ -1,6 +1,6 @@
 # @mantajs/documents 0.5.0
 
-> Manage commerce documents in Medusa: invoices, quotes, packing slips, shipping paperwork and spreadsheet exports. One plugin provides React PDF, pdfme, pdfmake and ExcelJS providers, native File storage integration and document previews. Applications supply their own templates and business data.
+> Documents is a Medusa plugin for generating and managing PDF files, Excel (XLSX) workbooks and CSV exports. It adds an extensible generation engine, background job tracking, retries, native Medusa File storage and an Admin document library to a Medusa project. Applications supply their own templates and business data. The plugin works independently of Manta B2B packages; custom providers can add other document formats.
 
 ## Start
 

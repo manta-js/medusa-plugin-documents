@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "package": "@mantajs/documents",
   "version": "0.5.0",
-  "docsRevision": 4,
+  "docsRevision": 5,
   "runtimeSource": "d25fea91c1da0384563d00df4655ef56d2f4a227",
   "medusaVersion": "2.23.0",
-  "docsUrl": "https://mantajs.com/releases/documents/0.5.0/r4/docs/",
+  "docsUrl": "https://mantajs.com/releases/documents/0.5.0/r5/docs/",
   "files": {
     "AGENTS.md": "ddf80e960a1f1f546707dba2effd0f2971797c670d47b8db4c7b4b4409f54e38",
     "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
-    "README.md": "c67e6f961572ab4a90475e64c3071c3b295df1676a6f4a070857df4b1133bf51",
+    "README.md": "7452d0973023b97f8d39b81cd29765b5bcb7b61e6338bc298d3cae3791a119b7",
     "docs/api-route-inventory.md": "4317a42df2be183823b1b714a557370c1ed76a6a3b7847166c1c0e20c004fa50",
     "docs/api.md": "31b8fb8afb75cf5dc95cc0c4aa7be2466ff92ac47e93cd046fbafbbf6e49caab",
     "docs/compatibility.md": "6b92fa7ded3365d963bb1e402fd4bca98997507fdc7b2971ec45b0abe5052b3e",
@@ -20,7 +20,7 @@
     "docs/images/invoice-preview.png": "d6f95f716aa67155b2b8cd6ef5e358b571029c3caf9533dbc8adf2cf40bc623c",
     "docs/images/line-sheet-preview.png": "53edbea9c7033670618c34ca07d6d89aa0e251df3659b74a8a879ef52d19a822",
     "docs/images/line-sheet-summary.png": "7d8b7c29898701ff8a342cdd376ccb31e8c832dd953aef1db549fc011778374f",
-    "docs/index.md": "ff851c26143e0020b3b73c12af1a55bd95ae339c0f2e56df2d0ee8cca8131bab",
+    "docs/index.md": "fb472140f394c985a22c4c76f24c8a676d1de841d9bc988c5a1d74da0b27eb95",
     "docs/installation.md": "1cad44191fed0c61693bed1e46357e1332024e14c29b00ba6a50599de1951b63",
     "docs/learn.md": "c15a0eea3d6489203cffd07f9eeaaa5e0c5f3f0b7ec8c043b046492900349f9e",
     "docs/manifest.json": "891282c97db25e7f2c6d3437bdb64e94ed15d195f7d9ecd6c37f6383ad2c91f6",
@@ -33,6 +33,6 @@
     "docs/release.md": "e4e6c928214ef0064913e62c4c8e95a8981fef69b73c49766ae2a248a32dceed",
     "docs/security.md": "398adcbc1b9ee7f83d1442a42be4d1de138a2166844d7701c9181d95848a1a07",
     "docs/use-cases.md": "e0e29a1f9430bdd1c88c0ff6f9e573c72696c2f693ada4efd901b30694b14adf",
-    "llms.txt": "d1af78906898744da10fe135b0d5d48e3d40f8f77aaf9c324ceb625825bb04b1"
+    "llms.txt": "b66081f8f072e89f8f7b0e327a30e87d1bccebe7386170ad1204934a3a37377c"
   }
 }

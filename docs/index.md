@@ -1,12 +1,14 @@
-# Your commerce documents, together in Medusa
+# Generate PDF, Excel and CSV documents in Medusa
 
-Give your team one place to generate, follow and find the documents that move an order forward. Create invoices, quotes, packing slips, shipping labels and US customs paperwork from your application's data, then keep the finished files within reach in Medusa.
+Documents is a Medusa plugin that adds a document generation engine to your commerce backend. Generate PDF files, Excel workbooks (XLSX) and CSV exports from your own templates and business data.
 
-Your application supplies the data and the template. Documents generates the file in the background, stores it through Medusa File and makes its status and finished result available in the Documents dashboard.
+Building document generation into a store means handling more than the file itself: processing requests, tracking progress, retrying failures, storing files and making the results available to your team. Documents brings that work together inside Medusa, with one extensible engine and a dashboard to follow every document.
+
+Install it in your Medusa project, choose your rendering engines and connect your templates and data. Documents works independently of Manta's B2B packages. You can also add providers for other document formats as your needs grow.
 
 **[Generate your first invoice](installation.md)**
 
-## From a quote to a shipped order
+## Generate the documents your business needs
 
 **Prepare an invoice or quote.** Use your own layouts and the amounts supplied by your application. Give the sales team a document they can find again, rather than a file detached from the work that produced it.
 
