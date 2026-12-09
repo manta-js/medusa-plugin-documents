@@ -117,5 +117,17 @@
     "providers/excel",
     "providers/pdfmake"
   ],
-  "packageManager": "npm@11.21.3"
+  "packageManager": "npm@11.21.3",
+  "overrides": {
+    "cross-spawn@^7.0.0": "7.1.1",
+    "glob@14.0.2": "14.0.6",
+    "@rushstack/node-core-library": {
+      "ajv": "8.20.0"
+    },
+    "@medusajs/cloud": {
+      "dompurify": "3.5.0"
+    },
+    "minimatch@^11.0.0": "11.0.10",
+    "unzipper": "0.12.5"
+  }
 }
