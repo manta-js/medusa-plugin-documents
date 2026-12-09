@@ -42,7 +42,7 @@ Export declarations from `.ts` or `.tsx` files under `src/documents/`. Deploy th
 
 An invoice can use PDFMake while a catalogue uses React PDF and a workbook uses Excel in the same application. The submission does not select a rendering engine or duplicate the template's format and tags. `filename` defaults to the template ID plus its format extension; supply a business filename when useful.
 
-Each engine keeps its own authoring language. See the [engine guides](providers/index.md). Use a new version when layout or behavior changes; saved requests retain a version reference, not a private copy of application code. Duplicate template identities and unknown engines are configuration errors.
+Each engine keeps its own authoring language. See the [engine guides](providers/index.md). Use a new version when layout or behavior changes; saved requests retain a version reference, not a private copy of application code. Duplicate template identities and unknown engines are configuration errors. The saved rendering fingerprint covers the template identity, engine, format, layout and engine options; editorial tags and metadata are excluded. It detects differences in those declared rendering fields, not changes to imported helpers or the complete build. Keep versions immutable and deploy the same application build to API and worker.
 
 ## Compose a persisted workflow
 
@@ -56,33 +56,48 @@ Templates declare their own default tags. Applications can also define shared ta
 
 ## Implement another provider
 
-An additional engine implements `AsyncDocumentProvider`. A business template can use that object as its `engine`; `layout` remains the engine's own authoring contract. Existing integrations can also register providers explicitly through the advanced `options.providers` array and submit the lower-level `provider_id`, `format` and `input` request. The example below shows that lower-level input contract.
+An additional engine implements `AsyncDocumentProvider`. A business template can use that object as its `engine`; `layout` remains the engine's own authoring contract. Existing integrations can also register providers explicitly through the advanced `options.providers` array and submit the lower-level `provider_id`, `format` and `input` request. The example below uses a custom engine with a business template. Its layout supplies the prefix and its request data supplies the message.
 
 ```ts
 import { writeFile } from 'node:fs/promises'
-import type { AsyncDocumentProvider } from '@mantajs/documents'
+import { defineDocumentTemplate, type AsyncDocumentProvider } from '@mantajs/documents'
+
+function readPrefix(layout: unknown): string {
+  if (!layout || typeof layout !== 'object' || !('prefix' in layout) || typeof layout.prefix !== 'string') {
+    throw new Error('A text layout prefix is required')
+  }
+  return layout.prefix
+}
 
 export const textNoteProvider: AsyncDocumentProvider = {
   id: 'text-note',
   formats: ['txt'],
   mimeTypes: { txt: 'text/plain' },
-  validate(input) {
-    if (typeof input.message !== 'string') throw new Error('A message is required')
+  validate(data, _format, template) {
+    if (typeof data.message !== 'string') throw new Error('A message is required')
+    readPrefix(template)
   },
   async generate(context) {
     context.signal.throwIfAborted()
-    await writeFile(context.outputPath, String(context.input.message), {
+    await writeFile(context.outputPath, readPrefix(context.template) + String(context.input.message), {
       flag: 'wx', mode: 0o600, signal: context.signal,
     })
     await context.reportProgress({ completed: 1, total: 1, phase: 'rendering' })
     return { path: context.outputPath, mime_type: 'text/plain' }
   },
 }
+
+export const salesNote = defineDocumentTemplate({
+  id: 'sales-note', version: '1', engine: textNoteProvider, format: 'txt',
+  layout: { prefix: 'Northstar Supply: ' },
+})
 ```
 
-`AsyncDocumentProvider` declares `id`, `formats`, `mimeTypes`, optional `templating` and optional `validate(input)`, plus asynchronous `generate(context)`. Validation runs in the worker after admission. The result is a completed artifact path inside the attempt workspace or a readable `stream`, together with the declared MIME type. Return neither a whole-file base64 payload nor a bare Buffer as the artifact contract.
+`AsyncDocumentProvider` declares `id`, `formats`, `mimeTypes`, optional `templating` and optional `validate(data, format?, template?)`, plus asynchronous `generate(context)`. For template-first submission, validation runs at admission and again in the worker. The third argument is the trusted declared layout. Existing lower-level provider requests retain worker validation. The result is a completed artifact path inside the attempt workspace or a readable `stream`, together with the declared MIME type. Return neither a whole-file base64 payload nor a bare Buffer as the artifact contract.
 
-The context provides `input`, `format`, `outputPath`, `workspacePath`, `signal`, `job_id`, `attempt_id`, `container`, `checkpoint`, `reportProgress({ completed, total?, phase? })` and `saveCheckpoint(json)`. Resolve application data through trusted code. Observe cancellation and await progress/checkpoint writes when ordering matters. Checkpoints do not automatically resume a rendering library; the provider decides how to resume or rebuild safely.
+For a custom template engine, `context.input` is the submitted `data` and `context.template` is the declaration's trusted `layout`. The layout is resolved from application code and is never persisted as request data. The engine receives the layout, not the whole template declaration.
+
+The context also provides `format`, `outputPath`, `workspacePath`, `signal`, `job_id`, `attempt_id`, `container`, `checkpoint`, `reportProgress({ completed, total?, phase? })` and `saveCheckpoint(json)`. Resolve application data through trusted code. Observe cancellation and await progress/checkpoint writes when ordering matters. Checkpoints do not automatically resume a rendering library; the provider decides how to resume or rebuild safely.
 
 Optional `listTemplates()` and `getTemplatePreviewInput(ref, version?, mode?)` expose safe descriptors and server-owned example/layout inputs to the catalogue API. These capabilities are available through the API; no template menu or visual template editor is provided in the Admin.
 
