@@ -18,3 +18,13 @@ test("large PDF retains a bounded nearest viewport page window", () => {
   assert.deepEqual(nearestPdfPages(nearby), [150, 149, 151, 148]);
   assert.equal(nearestPdfPages([]).length, 0);
 });
+
+test("Retina PDF backing pixels match screen density without changing display zoom", () => {
+  const normal = pdfPageLayout({ width: 600, height: 900 }, 600, 1, 1);
+  const retina = pdfPageLayout({ width: 600, height: 900 }, 600, 1, 2);
+  assert.equal(retina.width, normal.width);
+  assert.equal(retina.height, normal.height);
+  assert.equal(retina.renderScale, 2);
+  assert.equal(pdfPageLayout({ width: 600, height: 900 }, 600, 2, 2).renderScale, 4);
+  assert.ok(pdfPageLayout({ width: 2400, height: 3600 }, 800, 2, 3).renderScale * 3600 <= 4096);
+});

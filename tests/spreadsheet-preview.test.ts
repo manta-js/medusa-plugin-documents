@@ -19,3 +19,10 @@ test('header-only view names columns and describes empty data', () => {
   assert.match(html, />Product<\/th>/);
   assert.match(html, /No data rows/);
 });
+
+test('worksheet row headers preserve original one-based row numbers after promoting the header', () => {
+  const html = renderToStaticMarkup(createElement(SpreadsheetPreview, { sheets: [{name:'Products', columns:1, rows:[['Product'], ['Jacket'], [], ['Bottle']], headers:['Product'], headerRow:0, truncated:false}] }));
+  assert.match(html, /scope="col"[^>]*>Row<\/th>/);
+  for (const number of [2,3,4]) assert.match(html, new RegExp('scope="row"[^>]*>'+number+'<\\/th>'));
+  assert.doesNotMatch(html, /scope="row"[^>]*>1<\/th>/);
+});

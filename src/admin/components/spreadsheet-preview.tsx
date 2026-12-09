@@ -9,9 +9,10 @@ export function SpreadsheetPreview({ sheets }: { sheets: PreviewSheet[] }) {
   return <Tabs value={Number(active) < sheets.length ? active : "0"} onValueChange={setActive} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
     {sheets.map((sheet, index) => <Tabs.Content key={index} value={String(index)} tabIndex={0} aria-label={`${sheet.name}, read-only worksheet`} className="m-0 min-h-0 min-w-0 flex-1 overflow-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-border-interactive">
       {String(index) === (Number(active) < sheets.length ? active : "0") && <><table className="text-ui-fg-base w-max min-w-full border-collapse text-sm" aria-label={sheet.name}>
-        <colgroup>{Array.from({ length: sheet.columns }, (_, col) => <col key={col} style={{ width: sheet.widths?.[col] ?? 144 }} />)}</colgroup>
-        <thead className="bg-ui-bg-subtle sticky top-0 z-10"><tr>{Array.from({ length: sheet.columns }, (_, col) => <th key={col} scope="col" className="border-ui-border-base border px-3 py-2 text-left font-medium" style={{ minWidth: sheet.widths?.[col] ?? 144 }}>{sheet.headers?.[col] ?? columnLetter(col)}</th>)}</tr></thead>
+        <colgroup><col style={{ width: 48 }} />{Array.from({ length: sheet.columns }, (_, col) => <col key={col} style={{ width: sheet.widths?.[col] ?? 144 }} />)}</colgroup>
+        <thead className="bg-ui-bg-subtle sticky top-0 z-20"><tr><th scope="col" className="border-ui-border-base bg-ui-bg-subtle sticky left-0 z-30 min-w-12 border px-3 py-2 text-right font-medium">Row</th>{Array.from({ length: sheet.columns }, (_, col) => <th key={col} scope="col" className="border-ui-border-base border px-3 py-2 text-left font-medium" style={{ minWidth: sheet.widths?.[col] ?? 144 }}>{sheet.headers?.[col] ?? columnLetter(col)}</th>)}</tr></thead>
         <tbody>{sheet.rows.map((row, rowIndex) => rowIndex === sheet.headerRow ? null : <tr key={rowIndex} style={{ height: sheet.rowHeights?.[rowIndex] }}>
+          <th scope="row" className="border-ui-border-base bg-ui-bg-subtle text-ui-fg-subtle sticky left-0 z-10 border px-3 py-2 text-right align-middle font-normal tabular-nums">{rowIndex + 1}</th>
           {Array.from({ length: sheet.columns }, (_, col) => {
             const style = sheet.styles?.[`${rowIndex}:${col}`];
             const images = sheet.images?.filter(image => image.row === rowIndex && image.column === col) ?? [];

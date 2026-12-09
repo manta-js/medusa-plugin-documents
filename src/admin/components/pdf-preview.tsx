@@ -10,11 +10,22 @@ type PageSize = { width: number; height: number };
 export function PdfPreview({ pdf, onError }: { pdf: PDFDocumentProxy; onError: (message: string) => void }) {
   const viewport = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [pixelRatio, setPixelRatio] = useState(1);
   const [size, setSize] = useState<PageSize | null>(null);
   const [zoom, setZoom] = useState<number | null>(null);
   const [active, setActive] = useState<number[]>([1, 2]);
   const fail = useRef(onError);
   fail.current = onError;
+
+  useEffect(() => {
+    // Browser zoom and moving between screens can change backing pixel density.
+    const update = () => setPixelRatio(window.devicePixelRatio || 1);
+    update();
+    const density = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    density.addEventListener("change", update);
+    window.addEventListener("resize", update);
+    return () => { density.removeEventListener("change", update); window.removeEventListener("resize", update); };
+  }, [pixelRatio]);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,25 +89,26 @@ export function PdfPreview({ pdf, onError }: { pdf: PDFDocumentProxy; onError: (
       </div>
     </div>
     <div ref={viewport} className="min-h-0 min-w-0 flex-1 overflow-auto bg-ui-bg-subtle p-2" tabIndex={0} aria-label="PDF page scroll area">
-      {size && width > 0 ? <div className="flex min-w-full w-max flex-col items-center gap-2">{Array.from({ length: pdf.numPages }, (_, index) => <PdfPage key={index + 1} pdf={pdf} number={index + 1} fallback={size} width={width} zoom={zoom} active={active.includes(index + 1)} onError={onError} />)}</div> : <div role="status" className="h-96 animate-pulse bg-ui-bg-component"><span className="sr-only">Loading PDF pages</span></div>}
+      {size && width > 0 ? <div className="flex min-w-full w-max flex-col items-center gap-2">{Array.from({ length: pdf.numPages }, (_, index) => <PdfPage key={index + 1} pdf={pdf} number={index + 1} fallback={size} width={width} zoom={zoom} pixelRatio={pixelRatio} active={active.includes(index + 1)} onError={onError} />)}</div> : <div role="status" className="h-96 animate-pulse bg-ui-bg-component"><span className="sr-only">Loading PDF pages</span></div>}
     </div>
   </>;
 }
 
-function PdfPage({ pdf, number, fallback, width, zoom, active, onError }: { pdf: PDFDocumentProxy; number: number; fallback: PageSize; width: number; zoom: number | null; active: boolean; onError: (message: string) => void }) {
+function PdfPage({ pdf, number, fallback, width, zoom, pixelRatio, active, onError }: { pdf: PDFDocumentProxy; number: number; fallback: PageSize; width: number; zoom: number | null; pixelRatio: number; active: boolean; onError: (message: string) => void }) {
   const [size, setSize] = useState(fallback);
   const layout = pdfPageLayout(size, width, zoom);
   return <div data-pdf-page={number} role="img" aria-label={`PDF page ${number} of ${pdf.numPages}`} className="relative shrink-0 bg-white" style={{ width: layout.width, height: layout.height }}>
-    {active && <PdfCanvas key={`${width}:${zoom}`} pdf={pdf} number={number} width={width} zoom={zoom} onSize={setSize} onError={onError} />}
+    {active && <PdfCanvas key={`${width}:${zoom}`} pdf={pdf} number={number} width={width} zoom={zoom} pixelRatio={pixelRatio} onSize={setSize} onError={onError} />}
   </div>;
 }
 
-function PdfCanvas({ pdf, number, width, zoom, onSize, onError }: { pdf: PDFDocumentProxy; number: number; width: number; zoom: number | null; onSize: (size: PageSize) => void; onError: (message: string) => void }) {
+function PdfCanvas({ pdf, number, width, zoom, pixelRatio, onSize, onError }: { pdf: PDFDocumentProxy; number: number; width: number; zoom: number | null; pixelRatio: number; onSize: (size: PageSize) => void; onError: (message: string) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [rendering, setRendering] = useState(true);
   useEffect(() => {
     const target = canvas.current;
     if (!target) return;
+    setRendering(true);
     let cancelled = false;
     let task: RenderTask | undefined;
     let page: PDFPageProxy | undefined;
@@ -105,7 +117,7 @@ function PdfCanvas({ pdf, number, width, zoom, onSize, onError }: { pdf: PDFDocu
       if (cancelled) return;
       const base = result.getViewport({ scale: 1 });
       onSize({ width: base.width, height: base.height });
-      const layout = pdfPageLayout(base, width, zoom);
+      const layout = pdfPageLayout(base, width, zoom, pixelRatio);
       const renderViewport = result.getViewport({ scale: layout.renderScale });
       target.width = Math.min(4096, Math.ceil(renderViewport.width));
       target.height = Math.min(4096, Math.ceil(renderViewport.height));
@@ -124,6 +136,6 @@ function PdfCanvas({ pdf, number, width, zoom, onSize, onError }: { pdf: PDFDocu
       if (!task) page?.cleanup();
       else void task.promise.catch(() => undefined).finally(() => page?.cleanup());
     };
-  }, [pdf, number, width, zoom, onSize, onError]);
+  }, [pdf, number, width, zoom, pixelRatio, onSize, onError]);
   return <><canvas ref={canvas} aria-hidden="true" className="block h-full w-full" />{rendering && <span role="status" className="absolute inset-0 animate-pulse bg-ui-bg-component"><span className="sr-only">Rendering page {number}</span></span>}</>;
 }
