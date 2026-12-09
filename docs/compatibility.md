@@ -1,6 +1,6 @@
 # Compatibility — @mantajs/documents 0.2.1-sales.0
 
-Candidate target: Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React/React DOM 19.3.1 and React Router 7.18.5; Linux, PostgreSQL 16 and Redis for the staged application qualification. The qualification toolchain uses Node 24.14.1, npm 11.21.3 and TypeScript 6.0.3. Node >=22.22.0 is a declared minimum, not a claim that every admitted Node version was tested. Keep exact native peers aligned; do not use `--force` or `--legacy-peer-deps`.
+Candidate target: Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React/React DOM 19.3.1 and React Router 7.18.5; Linux, PostgreSQL 16 and Redis for the staged application qualification. The qualification toolchain uses Node 24.14.1, npm 11.21.3 and TypeScript 6.0.3. Node >=24.14.1 is the standalone source minimum, not a claim that every admitted Node version was tested. Keep exact native peers aligned; do not use `--force` or `--legacy-peer-deps`.
 
 The matched optional composition is Core 1.1.0-sales.0, Sales Representative 0.1.0, Documents 0.2.1-sales.0, shared negotiation engine 0.2.3-sales.0 and Quotation/Sales Proposals 0.1.2-sales.0. Documents remains independent of Core; the engine's Documents integration is optional and application templates/renderers are separately configured. The engine is registered once; each installed facade enables its own origin. Manta Dashboard 1.0.2 is a separate optional UI target, not the native `@medusajs/dashboard` dependency.
 

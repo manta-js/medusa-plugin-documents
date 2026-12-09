@@ -1,6 +1,6 @@
 # Installation and upgrade
 
-Candidate 0.2.1-sales.0 targets Medusa/framework/Admin SDK/icons 2.23.1, UI 4.3.1, React 19.3.1. Node>=22.22.0 is declared; the executed profile uses Node 24.14.1/npm 11.21.3/PostgreSQL 16.15. See [compatibility](compatibility.md) for the tested deployment profile and limits. This version is not published on npm: install the identified archive and verify its checksum.
+Candidate 0.2.1-sales.0 targets Medusa/framework/Admin SDK/icons 2.23.1, UI 4.3.1, React 19.3.1. Node>=24.14.1 is declared; the executed profile uses Node 24.14.1/npm 11.21.3/PostgreSQL 16.15. See [compatibility](compatibility.md) for the tested deployment profile and limits. This version is not published on npm: install the identified archive and verify its checksum.
 
 Install the distributor's exact archive and verify its checksum. Do not bypass peer dependencies with `--force` or `--legacy-peer-deps`.
 
@@ -67,4 +67,4 @@ Stop admission, drain/cancel workers and retain/export files before uninstalling
 
 Native merchant auth is required. Fine-grained native RBAC is optional and depends on its availability/licensing in the host. Without it, all authenticated merchants have the global library access provided by native Medusa. When RBAC is installed, the existing idempotent policy setup creates `manta_document` read/create policies without granting roles. Assign roles explicitly. A company-scoped policy cannot access the global document collection. Keep source-specific customer routes separate; see [security](security.md).
 
-No native Medusa file patch or postinstall rewrite is required. The exact local archive supports qualification only; public distribution is exclusively npm after a separate publication mandate and registry verification. Prior 0.2.0 acceptance is historical, not a new pass for 0.2.1-sales.0.
+No native Medusa file patch or postinstall rewrite is required. The exact local archive supports qualification only; this repository is source-only and its public open-source package is unpublished. Prior 0.2.0 acceptance is historical, not a new pass for 0.2.1-sales.0.

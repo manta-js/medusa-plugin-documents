@@ -2,7 +2,7 @@
 
 This candidate targets Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React/React DOM 19.3.1 and React Router 7.18.5, with Node 24.14.1/npm 11.21.3 used by the qualification tooling. Install the matched archives identified in the candidate receipt, following [installation](installation.md). No native Medusa file patch or postinstall rewrite is required. Candidate source and archive hashes, migrations, refusal scenarios and real application journeys must be identified by their own receipt; historical counters are not carried forward as new passes.
 
-This version is not asserted available on npm. Local archives support isolated qualification only. Public distribution is exclusively npm, after a separate authorized publication and registry verification. No site or registry publication is authorized by implementation or by this document. Keep package MIT licenses and native provenance notices, including the original versions of vendored assets.
+This version is not asserted available on npm. Local archives support isolated qualification only. The standalone repository is source-only; the package is public open source and no npm publication is performed by this extraction. No site or registry publication is authorized by implementation or by this document. Keep package MIT licenses and native provenance notices, including the original versions of vendored assets.
 
 Report problems through the host application's agreed support process with versions, archive hashes and a sanitized reproducible scenario; never include bearer tokens or private customer data.
 

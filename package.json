@@ -65,10 +65,9 @@
     "node": ">=24.14.1"
   },
   "license": "MIT",
-  "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/manta-js/medusa-plugin-document.git"
+    "url": "git+https://github.com/manta-js/medusa-plugin-documents.git"
   },
   "packageManager": "npm@11.21.3",
   "overrides": {

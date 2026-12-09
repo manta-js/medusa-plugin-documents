@@ -1,4 +1,4 @@
-> Source-only repository: `@mantajs/documents` is an unpublished future package name. This private package has no npm release.
+> Source-only repository: `@mantajs/documents` is an unpublished future package name. This public open-source package has no npm release.
 
 > Local unpublished candidate: `@mantajs/documents@0.2.1-sales.0`; Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React/React DOM 19.3.1 and React Router 7.18.5. The distribution receipt identifies the exact archives and executed qualification. Historical receipts do not qualify this candidate.
 
