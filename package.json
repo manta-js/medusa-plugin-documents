@@ -58,7 +58,7 @@
   "scripts": {
     "build": "medusa plugin:build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.admin.json",
-    "lint": "eslint --flag unstable_native_nodejs_ts_config \"src/**/*.{ts,tsx}\" eslint.config.mts --max-warnings=0",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" eslint.config.mts --max-warnings=0",
     "test:unit": "tsx --tsconfig tsconfig.tests.json --test --test-concurrency=1 tests/*.test.ts"
   },
   "peerDependencies": {

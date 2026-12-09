@@ -45,7 +45,7 @@ function snapshot(value: unknown, limit: number): Record<string, unknown> {
   let bytes = 0;
   let nodes = 0;
   const active = new Set<object>();
-  const account = (count: number) => { if ((bytes += count) > limit) throw new Error("Template input exceeds byte limit"); };
+  const account = (count: number) => { bytes += count; if (bytes > limit) throw new Error("Template input exceeds byte limit"); };
   const string = (text: string) => {
     if (text.length > limit) throw new Error("Template input exceeds byte limit");
     account(Buffer.byteLength(JSON.stringify(text), "utf8"));

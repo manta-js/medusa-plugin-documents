@@ -226,8 +226,10 @@ export function createExcelProvider(configuration: ExcelProviderOptions) {
     let sourceIndex = 0;
     for (const [source, allowed] of sourceKeys) {
       const values = data[source];
-      if (!Array.isArray(values) || values.length > MAX_ROWS || (totalRows += values.length) > MAX_ROWS
-          || !array(values)) throw new Error("Template sources must be JSON row arrays with at most 10000 rows total");
+      if (!Array.isArray(values) || values.length > MAX_ROWS || !array(values))
+        throw new Error("Template sources must be JSON row arrays with at most 10000 rows total");
+      totalRows += values.length;
+      if (totalRows > MAX_ROWS) throw new Error("Template sources must be JSON row arrays with at most 10000 rows total");
       account(`${sourceIndex++ ? "," : ""}${JSON.stringify(source)}:[]`);
       rows[source] = values.map((value, rowIndex) => {
         if (!record(value) || keys(value).length > allowed.size) throw new Error("Template rows must be plain JSON objects");
@@ -236,7 +238,10 @@ export function createExcelProvider(configuration: ExcelProviderOptions) {
           const cell = value[key];
           if (imageKeys.get(source)?.has(key) && cell !== null) {
             const image = imageData(cell);
-            if ((imageCount += imageUses.get(`${source}/${key}`) ?? 1) > 100 || (imageBytes += image.buffer.length * (imageUses.get(`${source}/${key}`) ?? 1)) > 8 * 1024 * 1024) throw new Error("Workbook image count or total byte limit exceeded");
+            const uses = imageUses.get(`${source}/${key}`) ?? 1;
+            imageCount += uses;
+            imageBytes += image.buffer.length * uses;
+            if (imageCount > 100 || imageBytes > 8 * 1024 * 1024) throw new Error("Workbook image count or total byte limit exceeded");
           }
           if (!allowed.has(key) || !(cell === null || typeof cell === "boolean" || (typeof cell === "number" && Number.isFinite(cell)) || (imageKeys.get(source)?.has(key) ? typeof cell === "string" : text(cell)))) throw new Error("Unsupported workbook cell or column: use finite numbers, booleans, null or XML-safe strings");
           row[key] = cell as Cell;
