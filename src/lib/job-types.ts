@@ -79,6 +79,6 @@ export interface AsyncDocumentProvider {
   readonly mimeTypes: Readonly<Record<string, string>>;
   listTemplates?(): readonly DocumentTemplateDescriptor[] | Promise<readonly DocumentTemplateDescriptor[]>;
   getTemplatePreviewInput?(ref: string, version?: string, mode?: "example" | "structure"): Record<string, unknown> | undefined | Promise<Record<string, unknown> | undefined>;
-  validate?(input: DocumentJobInput): void | Promise<void>;
+  validate?(input: DocumentJobInput, format?: string): void | Promise<void>;
   generate(context: DocumentGenerationContext): Promise<DocumentArtifact>;
 }

@@ -42,8 +42,8 @@ export class DocumentTemplateRuntime {
         if (!file.isFile() || !/\.(?:[cm]?js|tsx?)$/.test(file.name) || /\.d\.ts$/.test(file.name) || (compiled && !/\.[cm]?js$/.test(file.name))) continue;
         // Node's native TypeScript loader does not support all Medusa syntax; development uses its registered transpiler.
         const exports = /\.[cm]?js$/.test(file.name) ? await import(pathToFileURL(modulePath).href) : createRequire(__filename)(modulePath);
-        const values = exports.default && typeof exports.default === "object" && !isDocumentTemplate(exports.default) ? { ...exports.default, ...exports } : exports;
-        for (const [exportName, value] of Object.entries(values)) {
+        const values = [...Object.entries(exports), ...(exports.default && typeof exports.default === "object" && !isDocumentTemplate(exports.default) ? Object.entries(exports.default) : [])];
+        for (const [exportName, value] of values) {
           if (!isDocumentTemplate(value)) continue;
           defineDocumentTemplate(value);
           if (typeof value.engine !== "string") {
@@ -105,7 +105,7 @@ export class DocumentTemplateRuntime {
     mimeTypes: { pdf: "application/pdf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv" },
     listTemplates: async () => {
       await this.load();
-      return [...this.entries.values()].map(({ template }) => ({ ...describeTemplate(template.id, template.version, template.metadata ?? {}), formats: [template.format] }));
+      return [...this.entries.values()].map(({ template }) => ({ ...describeTemplate(template.id, template.version, template.metadata ?? {}), formats: [template.format], engine: typeof template.engine === "string" ? template.engine : template.engine.id }));
     },
     getTemplatePreviewInput: async (ref, version, mode = "example") => {
       await this.load();
@@ -113,9 +113,10 @@ export class DocumentTemplateRuntime {
       const data = template?.metadata?.[mode === "structure" ? "structureData" : "exampleData"];
       return !template || data === undefined ? undefined : { templateRef: ref, templateVersion: template.version, templateFingerprint: documentTemplateFingerprint(template), data };
     },
-    validate: async input => {
+    validate: async (input, format) => {
       await this.load();
       const entry = this.entry(input);
+      if (format !== undefined && format !== entry.template.format) throw new Error("Document template format mismatch");
       const provider = await this.native(entry);
       await provider.validate?.(typeof entry.template.engine === "string" ? { templateRef: entry.template.id, templateVersion: entry.template.version, data: input.data } : input.data as DocumentJobInput);
     },

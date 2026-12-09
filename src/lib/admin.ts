@@ -156,7 +156,9 @@ async function providerTemplates(provider: AsyncDocumentProvider) {
     const formats = entry.formats ?? provider.formats;
     if (!Array.isArray(formats) || !formats.length || formats.some(format => !provider.formats.includes(format)) || new Set(formats).size !== formats.length)
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid registered template output formats");
-    return { ...safe, provider_id: provider.id, formats: [...formats], engine: provider.templating?.engine ?? null };
+    if (entry.engine !== undefined && (typeof entry.engine !== "string" || !entry.engine.trim() || entry.engine.length > 200))
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid template engine metadata");
+    return { ...safe, provider_id: provider.id, formats: [...formats], engine: entry.engine ?? provider.templating?.engine ?? null };
   });
 }
 export async function templates(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {

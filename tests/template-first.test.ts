@@ -17,7 +17,7 @@ test("invalid engines and declaration metadata are rejected clearly", () => {
   assert.throws(() => defineDocumentTemplate({ id: "bad", engine: "pdfmake", format: "csv", layout: () => ({content: []}) }), /format/i);
 });
 
-import { mkdtemp, mkdir, writeFile, rm, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, readFile, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DocumentTemplateRuntime } from "../src/lib/template-runtime";
@@ -94,6 +94,9 @@ test("server submission uses imported template and a fresh worker resolves JSON 
       prepareDocumentJobDispatch: async () => null,
     };
     await submitDocumentJob({resolve:()=>service} as never, {template,data:{rows:[{name:"Fresh worker"}]},owner_scope:"merchant:one",idempotency_key:"fresh"});
+    const accepted = admitted;
+    await assert.rejects(submitDocumentJob({resolve:()=>service} as never, {...documentJobRequest(template,{data:{rows:[]},owner_scope:"merchant:one",idempotency_key:"wrong-format"}),format:"pdf",filename:"wrong.pdf"}), /format mismatch/);
+    assert.equal(admitted, accepted, "wrong format must be rejected before persistence");
     assert.deepEqual(admitted.tags, ["export"]);
     assert.equal(admitted.access,"private");
     const script = `
@@ -123,14 +126,48 @@ test("custom engines extend formats without a configuration provider list", asyn
 test("isolated React child reads a default TSX declaration through the development transpiler", async () => {
   const root = await mkdtemp(join(tmpdir(), "document-template-tsx-"));
   try {
+    await symlink(resolve("node_modules"), join(root,"node_modules"));
     const modulePath = join(root,"template.tsx");
     const rendererModulePath = join(root,"renderer.mjs");
-    await writeFile(modulePath, `export default { __document_template:'manta-document-template-v1', layout: (data: {title:string}) => data.title };`);
-    await writeFile(rendererModulePath, `import {Readable} from 'node:stream';export async function renderToStream(value){return Readable.from(['%PDF-'+value]);}`);
+    await writeFile(modulePath, `export default { __document_template:'manta-document-template-v1', layout: (data: {title:string}) => <span>{data.title}</span> };`);
+    await writeFile(rendererModulePath, `import {Readable} from 'node:stream';export async function renderToStream(value){return Readable.from(['%PDF-'+value.props.children]);}`);
     const { createReactPdfProvider } = await import("../src/providers/react-pdf");
     const provider = createReactPdfProvider({templates:{example:{"1":{modulePath,rendererModulePath,declarationLayout:true}}}});
     const outputPath = join(root,"example.pdf");
     await provider.generate({input:{templateRef:"example",templateVersion:"1",data:{title:"Development"}},format:"pdf",outputPath,signal:new AbortController().signal,reportProgress:async()=>{}} as DocumentGenerationContext);
     assert.equal(await readFile(outputPath,"utf8"),"%PDF-Development");
   } finally { await rm(root,{recursive:true,force:true}); }
+});
+
+
+test("compiled templates take precedence and test files are never imported", async () => {
+  const root = await project("throw new Error('Source should not load when build exists');");
+  try {
+    const directory = join(root,".medusa/server/src/documents");
+    await mkdir(join(directory,"__tests__"),{recursive:true});
+    await writeFile(join(directory,"example.cjs"), `exports.default={${base},id:'compiled',engine:'pdfmake',layout:data=>({content:[]})};`);
+    for (const file of ["example.test.cjs","example.spec.cjs","__tests__/unexpected.cjs"]) await writeFile(join(directory,file),"throw new Error('Test source must not load');");
+    const runtime = new DocumentTemplateRuntime(root);
+    const entries = await runtime.provider.listTemplates!();
+    assert.equal(entries.length,1);
+    assert.equal(entries[0].template_ref,"compiled");
+    assert.equal(entries[0].engine,"pdfmake");
+    const worker = new DocumentTemplateRuntime(join(root,".medusa/server"));
+    assert.deepEqual(await worker.provider.listTemplates!(),entries);
+  } finally { await rm(root,{recursive:true,force:true}); }
+});
+
+
+test("workflow request preparation rejects executable or oversized data and snapshots valid JSON", () => {
+  const template = defineDocumentTemplate({id:"safe",engine:"pdfmake",format:"pdf",layout:()=>({content:[]})});
+  const options = {owner_scope:"merchant:one",idempotency_key:"safe"};
+  const cyclic: any = {}; cyclic.self = cyclic;
+  let accessed = false;
+  const getter = {get secret(){ accessed = true; return "secret"; }};
+  for (const data of [{callback:()=>{}},{number:1n},cyclic,{items:["x".repeat(600000),"x".repeat(600000)]},getter]) assert.throws(()=>documentJobRequest(template,{...options,data:data as never}));
+  assert.equal(accessed,false);
+  const data = {nested:{title:"Original"}};
+  const request = documentJobRequest(template,{...options,data});
+  data.nested.title = "Changed";
+  assert.deepEqual(request.input.data,{nested:{title:"Original"}});
 });

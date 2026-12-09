@@ -273,7 +273,7 @@ export async function submitDocumentJob(
       MedusaError.Types.INVALID_DATA,
       "Document provider or format is not configured",
     );
-  if (request.provider_id === "documents-templates") await provider.validate?.(request.input);
+  if (request.provider_id === "documents-templates") await provider.validate?.(request.input, request.format);
   if (request.access !== "public" && !service.privateStorageVerified)
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
@@ -432,7 +432,7 @@ export async function processDocumentJob(
         "Document provider no longer configured",
       );
     await abortable(
-      Promise.resolve(provider.validate?.(job.input)),
+      Promise.resolve(provider.validate?.(job.input, job.format)),
       controller.signal,
     );
     if (job.workspace_path) {

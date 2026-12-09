@@ -14,6 +14,8 @@ export interface TemplateMetadata {
 }
 export interface DocumentTemplateDescriptor extends Omit<TemplateMetadata, "exampleData" | "structureData"> {
   template_ref: string;
+  /** Rendering technology declared by this template, when supplied. */
+  engine?: string;
   formats?: string[];
   template_version?: string;
   preview_available: boolean;

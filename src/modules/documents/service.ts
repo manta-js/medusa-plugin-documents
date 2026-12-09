@@ -1,3 +1,4 @@
+import { TEMPLATE_PROVIDER_ID } from "../../lib/document-template";
 import { DocumentTemplateRuntime } from "../../lib/template-runtime";
 import { defineDocumentTags, type DocumentTagDefinition } from "../../lib/document-tags";
 import { randomUUID } from "node:crypto";
@@ -81,6 +82,7 @@ export default class DocumentsModuleService extends MedusaService({
     this.configuredTagDefinitions = Object.freeze(defineDocumentTags(options.tags ?? []).map(tag => Object.freeze({ ...tag, label: tag.label.trim() })));
     this.privateStorageVerified = options.private_storage_verified === true;
     this.documentProviders = new Map();
+    if (options.providers?.some(provider => provider.id === TEMPLATE_PROVIDER_ID)) throw new MedusaError(MedusaError.Types.INVALID_DATA, `Reserved document provider ID: ${TEMPLATE_PROVIDER_ID}`);
     this.jobProviders = createAsyncProviderRegistry([this.templateRuntime.provider, ...(options.providers ?? [])]);
     for (const [name, value, min, max] of [
       ["max_concurrency", options.max_concurrency ?? 2, 1, 100],

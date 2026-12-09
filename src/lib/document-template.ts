@@ -1,3 +1,4 @@
+import { validateDocumentJobRequest, validateJobJson } from "./job-schema";
 import { createHash } from "node:crypto";
 import type { AsyncDocumentProvider, DocumentJobInput, DocumentJobRequest } from "./job-types";
 import type { DocumentTagDefinition } from "./document-tags";
@@ -68,12 +69,15 @@ export function documentTemplateFingerprint(template: DefinedDocumentTemplate): 
 export function documentJobRequest(template: DefinedDocumentTemplate, options: TemplateDocumentJobOptions): DocumentJobRequest {
   if (!isDocumentTemplate(template)) throw new Error("Expected a defined document template");
   const { data, filename, tags, ...controls } = options;
-  return {
+  // Apply the strict JSON property checks before a persisted workflow can serialize input.
+  validateJobJson(data, 0, "metadata");
+  const request = validateDocumentJobRequest({
     ...controls,
     provider_id: TEMPLATE_PROVIDER_ID,
     format: template.format,
     filename: filename ?? `${template.id}.${template.format}`,
     tags: normalizeDocumentTags(tags ?? template.tags?.map(tag => tag.id)),
     input: { templateRef: template.id, templateVersion: template.version, templateFingerprint: documentTemplateFingerprint(template), data },
-  };
+  });
+  return JSON.parse(JSON.stringify(request)) as DocumentJobRequest;
 }
