@@ -2,7 +2,6 @@
 
 Documents generates PDFs, Excel workbooks (XLSX) and CSV exports in Medusa from your business templates and data. Author an invoice with PDFMake, a catalogue with React PDF, a positioned form with PDFme or a line sheet with Excel. All four rendering engines are included and can run together.
 
-[Online documentation](https://mantajs.com/docs/medusa-plugins/documents/) · [Documentation en français](https://mantajs.com/fr/docs/medusa-plugins/documents/) · [Medusa plugins](https://mantajs.com/docs/medusa-plugins/)
 
 Building document generation into a store means handling more than the file itself: processing requests, tracking progress, retrying failures, storing files and making the results available to your team. Documents brings that work together inside Medusa, with one extensible engine and a dashboard to follow every document.
 

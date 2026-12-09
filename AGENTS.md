@@ -1,6 +1,6 @@
 # Integrating Documents
 
-[Online documentation](https://mantajs.com/docs/medusa-plugins/documents/) · [Documentation en français](https://mantajs.com/fr/docs/medusa-plugins/documents/) · [Medusa plugins](https://mantajs.com/docs/medusa-plugins/)
+[Documentation](https://mantajs.com/docs/medusa-plugins/documents/) · [Medusa plugins](https://mantajs.com/docs/medusa-plugins/)
 
 Use [the overview](docs/index.md) and [installation](docs/installation.md) to register `@mantajs/documents`. This package provides asynchronous document generation, built-in React PDF, PDFMake, PDFme and Excel engines and a generic Documents Admin page. The consuming application owns templates, datasets and business permissions.
 
@@ -11,3 +11,5 @@ Validate the current actor's source permissions before invoking the server API. 
 Use [the HTTP reference](docs/api.md) for request fields, filtering and control actions. Do not invent a synchronous flag, a document-ready event, outgoing webhooks, a Store endpoint or automatic Order/Customer links. Application workflows can perform delivery and business integration after the document is ready.
 
 Keep authored source and examples in TypeScript. Generated `.medusa` output is built by Medusa and is not source to edit. The reference profile and supported boundaries are described in [compatibility](docs/compatibility.md).
+
+Use the Manta site menu for language selection. Do not add language-switch links inside documentation content.

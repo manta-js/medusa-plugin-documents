@@ -4,7 +4,7 @@
 
 ## Start
 
-[Online documentation](https://mantajs.com/docs/medusa-plugins/documents/) · [Documentation en français](https://mantajs.com/fr/docs/medusa-plugins/documents/) · [Medusa plugins](https://mantajs.com/docs/medusa-plugins/)
+[Documentation](https://mantajs.com/docs/medusa-plugins/documents/) · [Medusa plugins](https://mantajs.com/docs/medusa-plugins/)
 
 - [Overview](docs/index.md)
 - [Installation and configuration](docs/installation.md)
