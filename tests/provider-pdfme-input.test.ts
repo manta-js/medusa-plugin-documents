@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createPdfmeProvider } from "../src/index.js";
+import { createPdfmeProvider } from "../src/providers/pdfme/index.js";
 
 
 test("request descriptors are rejected without executing getters or serialization hooks", () => {

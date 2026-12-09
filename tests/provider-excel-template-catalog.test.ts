@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createExcelProvider } from "../src/index.js";
+import { createExcelProvider } from "../src/providers/excel/index.js";
 test("Excel catalog exposes the actual registered schema and explicit example only", () => {
   const schema = { sheets: [{ name: "Products", source: "products", columns: [{ key: "title", header: "Title" }] }] };
   const provider = createExcelProvider({ templates: { products: { "1": schema } }, templateMetadata: { products: { "1": { exampleData: { products: [{ title: "Sample" }] } } }, ghost: { "1": { name: "Ghost" } } } });

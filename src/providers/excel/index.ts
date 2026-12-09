@@ -1,9 +1,9 @@
-import { describeTemplate, templateCatalogMetadata, type TemplateMetadataRegistry } from "./template-catalog.js";
-export type { TemplateMetadata, TemplateMetadataRegistry, DocumentTemplateDescriptor } from "./template-catalog.js";
+import { describeTemplate, templateCatalogMetadata, type TemplateMetadataRegistry } from "../../lib/template-catalog.js";
+export type { TemplateMetadata, TemplateMetadataRegistry, DocumentTemplateDescriptor } from "../../lib/template-catalog.js";
 import { open, unlink } from "node:fs/promises";
 import ExcelJS from "exceljs";
 
-/** A structural Documents port; no Medusa or Documents dependency is required. */
+/** Render context accepted by the built-in Excel provider. */
 export interface ExcelRenderContext {
   input: Record<string, unknown>;
   format: string;

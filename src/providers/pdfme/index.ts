@@ -1,10 +1,9 @@
-import { describeTemplate, templateCatalogMetadata, type TemplateMetadataRegistry } from "./template-catalog.js";
-export type { TemplateMetadata, TemplateMetadataRegistry, DocumentTemplateDescriptor } from "./template-catalog.js";
+import { describeTemplate, templateCatalogMetadata, type TemplateMetadataRegistry } from "../../lib/template-catalog.js";
+export type { TemplateMetadata, TemplateMetadataRegistry, DocumentTemplateDescriptor } from "../../lib/template-catalog.js";
 import { writeFile } from "node:fs/promises";
-import { generate } from "@pdfme/generator";
-import type { GenerateProps, Template } from "@pdfme/common";
+import type { GenerateProps, Template } from "@pdfme/common" with { "resolution-mode": "import" };
 
-/** A structural port: no runtime or type import from Medusa or Documents. */
+/** Render context accepted by the built-in pdfme provider. */
 export interface PdfmeRenderContext {
   input: Record<string, unknown>;
   outputPath: string;
@@ -94,6 +93,9 @@ export function createPdfmeProvider(configuration: PdfmeProviderOptions) {
       await context.reportProgress({ completed: 0, total: 1, phase: "rendering" });
       context.signal.throwIfAborted();
       // pdfme returns bytes in memory. Cancellation is cooperative, not CPU preemption.
+      context.signal.throwIfAborted();
+      const { generate } = await import("@pdfme/generator");
+      context.signal.throwIfAborted();
       const pdf = await generate({ template, inputs: [data], plugins, options: generatorOptions });
       context.signal.throwIfAborted();
       if (pdf.byteLength > outputLimit) throw new Error("Rendered PDF exceeds byte limit");

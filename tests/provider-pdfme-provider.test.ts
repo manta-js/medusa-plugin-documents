@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { text } from "@pdfme/schemas";
 import type { Template } from "@pdfme/common";
-import { createPdfmeProvider } from "../src/index.js";
+import { createPdfmeProvider } from "../src/providers/pdfme/index.js";
 
 const template = (title: string): Template => ({
   basePdf: { width: 210, height: 297, padding: [15, 15, 15, 15] },

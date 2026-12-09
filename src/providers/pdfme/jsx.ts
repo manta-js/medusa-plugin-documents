@@ -1,9 +1,8 @@
-import { describeTemplate, templateCatalogMetadata, type TemplateMetadataRegistry } from "./template-catalog.js";
-export type { TemplateMetadata, TemplateMetadataRegistry, DocumentTemplateDescriptor } from "./template-catalog.js";
+import { describeTemplate, templateCatalogMetadata, type TemplateMetadataRegistry } from "../../lib/template-catalog.js";
+export type { TemplateMetadata, TemplateMetadataRegistry, DocumentTemplateDescriptor } from "../../lib/template-catalog.js";
 import { writeFile } from "node:fs/promises";
-import { generate } from "@pdfme/generator";
-import type { GenerateProps } from "@pdfme/common";
-import type { RenderResult } from "@pdfme/jsx";
+import type { GenerateProps } from "@pdfme/common" with { "resolution-mode": "import" };
+import type { RenderResult } from "@pdfme/jsx" with { "resolution-mode": "import" };
 import type { PdfmeRenderContext } from "./index.js";
 
 export type PdfmeJsonValue =
@@ -205,6 +204,9 @@ export function createPdfmeJsxProvider(configuration: PdfmeJsxProviderOptions) {
       context.signal.throwIfAborted();
       // A detached result also protects a shared template object returned by trusted callbacks.
       const { template, inputs } = structuredClone(result);
+      context.signal.throwIfAborted();
+      const { generate } = await import("@pdfme/generator");
+      context.signal.throwIfAborted();
       const pdf = await generate({
         template,
         inputs,

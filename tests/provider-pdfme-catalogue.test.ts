@@ -4,19 +4,19 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { PDFDocument, PDFDict, PDFName } from "pdf-lib";
-import type { PdfmeJsonData } from "../src/jsx.js";
+import type { PdfmeJsonData } from "../src/providers/pdfme/jsx.js";
 // Explicit synthetic application-owned fixture, confined to this provider’s test suite.
 import {
   catalogueV1,
   createCatalogueProvider,
-} from "./fixtures/catalogue.js";
+} from "./fixtures/provider-pdfme/catalogue.js";
 
 test("native JSX catalogue renders six illustrations across two A4 pages, three products each", async () => {
   const dir = await mkdtemp(join(tmpdir(), "pdfme-catalogue-"));
   const data = JSON.parse(
     await readFile(
       new URL(
-        "./fixtures/products.json",
+        "./fixtures/provider-pdfme/products.json",
         import.meta.url,
       ),
       "utf8",
@@ -72,7 +72,7 @@ test("the catalogue rejects malformed product data and remote assets before rend
   const valid = JSON.parse(
     await readFile(
       new URL(
-        "./fixtures/products.json",
+        "./fixtures/provider-pdfme/products.json",
         import.meta.url,
       ),
       "utf8",

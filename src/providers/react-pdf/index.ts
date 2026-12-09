@@ -3,15 +3,17 @@ export type { TemplateMetadata, TemplateMetadataRegistry, DocumentTemplateDescri
 import { MedusaError } from "@medusajs/framework/utils";
 import { spawn } from "node:child_process";
 import { isAbsolute } from "node:path";
+import { createRequire } from "node:module";
 import type {
   AsyncDocumentProvider,
   DocumentJobProgress,
 } from "../../lib/job-types";
-/** Both module paths are trusted server configuration, never selected from request data. */
+/** Module paths are trusted server configuration, never selected from request data. */
 export interface ReactPdfTemplateRegistration {
   modulePath: string;
   exportName?: string;
-  rendererModulePath: string;
+  /** Defaults lazily to the renderer shipped with the Documents package. */
+  rendererModulePath?: string;
 }
 export interface ReactPdfProviderOptions {
   templateMetadata?: TemplateMetadataRegistry;
@@ -93,7 +95,7 @@ export function createReactPdfProvider(
         registered as Readonly<Record<string, ReactPdfTemplateRegistration>>
       )[revision];
     }
-    if (!isAbsolute(value.modulePath) || !isAbsolute(value.rendererModulePath))
+    if (!isAbsolute(value.modulePath) || (value.rendererModulePath !== undefined && !isAbsolute(value.rendererModulePath)))
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
         "React PDF module registrations require absolute paths",
@@ -124,6 +126,7 @@ export function createReactPdfProvider(
     async generate(context) {
       context.signal.throwIfAborted();
       const selected = registration(context.input);
+      const rendererModulePath = selected.rendererModulePath ?? createRequire(__filename).resolve("@react-pdf/renderer");
       const limit = options.maxOldSpaceSizeMb ?? 512;
       if (!Number.isSafeInteger(limit) || limit < 32)
         throw new MedusaError(
@@ -226,6 +229,7 @@ export function createReactPdfProvider(
           child.stdin!.end(
             JSON.stringify({
               ...selected,
+              rendererModulePath,
               data: context.input.data,
               outputPath: context.outputPath,
             }),

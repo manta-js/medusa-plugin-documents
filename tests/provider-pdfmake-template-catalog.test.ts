@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPdfmakeProvider } from "../src/index.js";
+import { createPdfmakeProvider } from "../src/providers/pdfmake/index.js";
 test("pdfmake catalog enumerates callbacks without executing or serializing their source", () => {
   const provider = createPdfmakeProvider({ templates: { report: { "1": () => { throw new Error("must not run"); } } }, templateMetadata: { report: { "1": { source: { language: "js", code: "Explicit safe application source" }, variables: [{ name: "title" }], exampleData: { title: "Example" }, structureData: { layoutPreview: true } } } } });
   const catalog = provider.listTemplates();

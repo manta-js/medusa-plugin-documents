@@ -4,7 +4,7 @@ import { mkdtemp, readFile, writeFile, rm, stat, access } from "node:fs/promises
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
-import { createPdfmakeProvider, type PdfmakeRenderContext, type PdfmakeTemplate } from "../src/index.js";
+import { createPdfmakeProvider, type PdfmakeRenderContext, type PdfmakeTemplate } from "../src/providers/pdfmake/index.js";
 
 const template: PdfmakeTemplate = data => ({ content: [{ text: String(data.title) }, { text: "Second page", pageBreak: "before" }] });
 const options = () => ({ templates: { catalog: { "1": template } } });
@@ -79,7 +79,7 @@ test("callback failure leaves no artifact and embedded image dictionaries render
   const failing = createPdfmakeProvider({ templates: { catalog: { "1": () => { throw new Error("bad data"); } } } });
   await assert.rejects(failing.generate(context), /bad data/);
   await assert.rejects(access(context.outputPath));
-  const fixture = JSON.parse(await readFile(new URL("./fixtures/products.json", import.meta.url), "utf8"));
+  const fixture = JSON.parse(await readFile(new URL("./fixtures/provider-pdfmake/products.json", import.meta.url), "utf8"));
   const provider = createPdfmakeProvider({ templates: { catalog: { "1": () => ({ images: { product: fixture.products[0].image }, content: [{ image: "product", width: 100 }] }) } } });
   assert.equal((await PDFDocument.load(await readFile((await provider.generate(context)).path))).getPageCount(), 1);
 }));

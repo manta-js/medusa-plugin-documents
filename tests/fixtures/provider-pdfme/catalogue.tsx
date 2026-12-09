@@ -14,7 +14,7 @@ import { text, image, rectangle } from "@pdfme/schemas";
 import {
   createPdfmeJsxProvider,
   type PdfmeJsonData,
-} from "../../src/jsx.js";
+} from "../../../src/providers/pdfme/jsx.js";
 
 interface Product {
   sku: string;

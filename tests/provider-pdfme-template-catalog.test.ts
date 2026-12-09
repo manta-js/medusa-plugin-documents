@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPdfmeProvider } from "../src/index.js";
-import { createPdfmeJsxProvider } from "../src/jsx.js";
+import { createPdfmeProvider } from "../src/providers/pdfme/index.js";
+import { createPdfmeJsxProvider } from "../src/providers/pdfme/jsx.js";
 test("native pdfme catalog exposes actual schema names, pages and immutable definition", () => {
   const schema = { basePdf: { width: 210, height: 297, padding: [0, 0, 0, 0] as [number, number, number, number] }, schemas: [[{ name: "title", type: "text", position: { x: 10, y: 10 }, width: 100, height: 10 }]] };
   const provider = createPdfmeProvider({ templates: { report: { "1": schema } } });

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { text } from "@pdfme/schemas";
 import { Document, Page, Text, renderToTemplate } from "@pdfme/jsx";
-import { createPdfmeJsxProvider, type PdfmeJsonData } from "../src/jsx.js";
+import { createPdfmeJsxProvider, type PdfmeJsonData } from "../src/providers/pdfme/jsx.js";
 const callback = (data: PdfmeJsonData) =>
   renderToTemplate(
     Document({

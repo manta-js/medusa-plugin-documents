@@ -4,7 +4,7 @@ import { mkdtemp, readFile, writeFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
-import { createExcelProvider, type ExcelTemplate, type ExcelRenderContext } from "../src/index.js";
+import { createExcelProvider, type ExcelTemplate, type ExcelRenderContext } from "../src/providers/excel/index.js";
 
 const template = (): ExcelTemplate => ({ sheets: [
   { name: "Products", source: "products", columns: [

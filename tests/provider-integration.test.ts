@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAsyncProviderRegistry } from "../src/lib/job-registry";
-import { createExcelProvider } from "../providers/excel/src/index";
+import { createExcelProvider } from "../src/providers/excel";
 
 test("the actual spreadsheet provider registers both XLSX and CSV in Documents", () => {
   const provider = createExcelProvider({ templates: {}, allowInlineTemplate: true });
