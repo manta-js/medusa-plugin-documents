@@ -1,72 +1,78 @@
-> Source-only repository: `@mantajs/documents` is an unpublished future package name. This public open-source package has no npm release.
+# Your commerce documents, together in Medusa
 
-> Local unpublished candidate: `@mantajs/documents@0.2.1-sales.0`; Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React/React DOM 19.3.1 and React Router 7.18.5. The distribution receipt identifies the exact archives and executed qualification. Historical receipts do not qualify this candidate.
+Give your team one place to generate, follow and find the documents that move an order forward. Create invoices, quotes, packing slips, shipping labels and US customs paperwork from your application's data, then keep the finished files within reach in Medusa.
 
-# Asynchronous document generation
+Your application supplies the data and the template. Documents generates the file in the background, stores it through Medusa File and makes its status and finished result available in the Documents dashboard.
 
-Durable jobs, progress, cancellation/retry and authorized native File downloads. Documents is independent of Manta Core; applications own templates, datasets and rendering libraries. Redis-backed execution and File storage must be configured for the qualified deployment profile.
+**[Generate your first invoice](docs/installation.md)**
 
+## From a quote to a shipped order
 
-## Build from source
+**Prepare an invoice or quote.** Use your own layouts and the amounts supplied by your application. Give the sales team a document they can find again, rather than a file detached from the work that produced it.
 
-Use Node 24.14.1 or later and npm 11.21.3. From this repository root:
+**Help the warehouse prepare the order.** Generate a packing slip from the items and packing information your application provides. Keep the document's progress visible while the team continues its work.
+
+**Prepare shipping paperwork.** Render a shipping label or US customs document from validated shipment, carrier or declaration data. Your application remains responsible for obtaining the right data and satisfying the relevant business requirements. Documents renders and stores the file; it does not purchase postage, calculate tax or duties, or certify carrier or customs compliance.
+
+**Put the file where it is useful.** Add a Generate invoice button to an order page, make a private invoice available through a customer account, or continue an application workflow after the document is Ready. These are application integrations built on the same document journey.
+
+![Documents in Medusa Admin](docs/images/documents-dashboard.png)
+
+## A dashboard for the finished work and the work in progress
+
+Open Documents in Medusa Admin to search generated documents, filter by tag, status or visibility, and see what is waiting, processing or Ready. Open a row to inspect the document and its generation details.
+
+Preview the invoice PDF without leaving Medusa, then download it. If generation fails, review the error and retry the saved request. If active work is no longer needed, request cancellation. The dashboard updates its statuses as the work progresses.
+
+Public or temporary sharing links are available when the configured File provider supports them. Your application chooses the stored file's visibility when it requests generation and enforces any customer-specific access rules.
+
+![Northstar Supply invoice in the PDF preview](docs/images/invoice-preview.png)
+
+## Product documents use the same flow
+
+The same library can hold a public product catalogue and a private sales workbook. Give a buyer an illustrated Excel line sheet with product photographs, SKUs and prices, or export a text-only CSV for another system. PDF pages and supported spreadsheet content can be reviewed in the Admin preview.
+
+The walkthrough follows the fictional merchant Northstar Supply. Its first invoice belongs to Emma Reed's Order NS-1042: two Jackets at EUR 149.00 and one Backpack at EUR 79.00, for an illustrative items total of EUR 377.00. The same product collection later supplies the catalogue and illustrated line sheet.
+
+![Read-only spreadsheet preview with product images](docs/images/line-sheet-preview.png)
+
+[Example image credits](docs/images/credits.md)
+
+## One package, four rendering engines
+
+Install `@mantajs/documents` and configure the providers your application needs. React PDF, pdfme, pdfmake and Excel are available through provider subpaths in the same package. You can configure several engines together and choose a provider for each request.
+
+Use React PDF for React-authored PDF layouts, pdfme for its PDF template and positioned-field model, pdfmake for flowing text and table definitions, and Excel for XLSX or CSV exports. Each provider owns its template format. A shared document workflow does not mean that one template source works in every engine.
+
+[Choose a provider](docs/providers/index.md)
+
+## From a button to a document
+
+1. Your application reads the relevant server-side data and selects a registered template.
+2. Documents accepts the request and a worker generates the file in the background.
+3. Your team finds the Ready file in Documents, or an application workflow continues after a successful durable wait.
+
+The [first-invoice guide](docs/installation.md) adds an application-owned order widget and server route. The button demonstrates an integration; installing the generic plugin alone does not add an order button, native order links or customer permissions.
+
+## What your integration can use
+
+- Four built-in rendering engines in one package, with provider-specific templates.
+- Background generation, visible statuses and optional provider-reported progress.
+- Durable workflow waiting when the next action needs a finished file.
+- Retry and cancellation controls.
+- Idempotent requests that reuse the same saved generation request.
+- Public or private storage selected at admission through Medusa File.
+- Authorized downloads and provider-supported public or temporary URLs.
+- Typed document tags, tag filters and generic JSON metadata.
+- Read-only PDF and spreadsheet previews in Medusa Admin.
+- Generic UI and workflow building blocks for application buttons, widgets and subscribers.
+
+Documents is a generic Medusa plugin maintained by Manta. It works independently of Manta's B2B packages. Your application owns the business templates, order/customer associations, customer access decisions and notification delivery.
+
+## Start building
 
 ```sh
-npm ci
-npm run typecheck
-npm run lint
-npm run test:unit
-npm run build
+npm install @mantajs/documents@0.5.0
 ```
 
-The build creates ignored `.medusa/server` runtime files and migration snapshots. No generated output is tracked. Application installation below requires a separately prepared local archive; no registry install is available.
-
-## Quickstart
-
-Use an existing Medusa 2.23.1 application with PostgreSQL, native File storage and Redis. The qualification toolchain is Node 24.14.1/npm 11.21.3. Set DOCUMENTS_ARCHIVE to the compatible absolute archive path for Documents 0.2.1-sales.0 from the receipt, then run from the backend root:
-
-```sh
-npm install --strict-peer-deps "${DOCUMENTS_ARCHIVE:?Set DOCUMENTS_ARCHIVE}"
-```
-
-Merge these entries into the existing `medusa-config.ts` configuration; preserve its database, HTTP, authentication, File provider and other modules. Configure the same Documents providers/options on the server and workers. `REDIS_URL` must refer to the application's durable Redis service.
-
-```ts
-plugins: [{ resolve: "@mantajs/documents", options: {} }],
-modules: [
-  {
-    resolve: "@mantajs/documents/modules/documents",
-    key: "manta_documents",
-    options: {
-      providers: [], // Add your application's configured providers before submitting jobs.
-      max_concurrency: 1,
-      max_bytes: 512 * 1024 * 1024,
-      private_storage_verified: false,
-    },
-  },
-  {
-    resolve: "@medusajs/medusa/event-bus-redis",
-    key: "event_bus",
-    options: { redisUrl: process.env.REDIS_URL },
-  },
-  {
-    resolve: "@medusajs/medusa/workflow-engine-redis",
-    key: "workflows",
-    options: { redis: { redisUrl: process.env.REDIS_URL } },
-  },
-],
-```
-
-The empty provider list permits installation but generates no document. The application must supply its real providers, templates and optional rendering libraries using [provider setup](docs/extensions.md); no business provider or renderer is bundled. Native File storage must support streaming. For private jobs, verify that its objects are outside public/static roots and deny anonymous access, then set `private_storage_verified: true`; the flag alone does not make storage private. Follow [installation](docs/installation.md) and [security](docs/security.md) for that boundary.
-
-```sh
-npx medusa db:migrate
-npx medusa build
-npx medusa start
-```
-
-Use the application's process manager and `projectConfig.workerMode` for separate server/worker execution with shared PostgreSQL, Redis and File storage, as described in [operations](docs/operations.md). Then follow the [minimal generation recipe](docs/use-cases.md) with an application-owned provider. An in-memory broker does not qualify durable recovery.
-
-Read [installation](docs/installation.md), [API](docs/api.md), [security](docs/security.md), [compatibility](docs/compatibility.md) and [release](docs/release.md). Historical illustrated-catalogue and restart proofs retain their original environment and archive identity; they do not automatically qualify this candidate. No public npm availability is claimed.
-
-Start with the [offline reference](docs/index.md) for the documented integration and operating contracts.
+[Generate an invoice from an order](docs/installation.md) · [Learn the document journey](docs/learn.md) · [Integration recipes](docs/use-cases.md) · [API reference](docs/api.md)

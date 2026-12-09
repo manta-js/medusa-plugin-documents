@@ -1,29 +1,87 @@
-> Local unpublished candidate: `@mantajs/documents@0.2.1-sales.0`; Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React/React DOM 19.3.1 and React Router 7.18.5. The distribution receipt identifies the exact archives and executed qualification. Historical receipts do not qualify this candidate.
+# Your commerce documents, together in Medusa
 
-# Documents0.2
+Give your team one place to generate, follow and find the documents that move an order forward. Create invoices, quotes, packing slips, shipping labels and US customs paperwork from your application's data, then keep the finished files within reach in Medusa.
 
-Documents is a generic asynchronous generation engine for Medusa. A trusted provider receives small JSON input, generates a file/stream, and the engine handles durable work, progress, storage and lifecycle. The consuming application owns templates, rendering libraries and datasets. No business template collection is included.
+Your application supplies the data and the template. Documents generates the file in the background, stores it through Medusa File and makes its status and finished result available in the Documents dashboard.
 
-1. [Install and migrate](installation.md).
-2. [Data and lifecycle](data.md).
-3. [HTTP and server API](api.md).
-4. [Providers, templates and libraries](extensions.md).
-5. [Integration use cases](use-cases.md).
-6. [Authorization and trust](security.md).
-7. [Operations, recovery and resource limits](operations.md).
-8. [Executed compatibility and qualification](compatibility.md).
-9. [Release and archive receipt](release.md).
+**[Generate your first invoice](installation.md)**
 
-Documents is independent of Manta Core, emails and S3. It integrates with native Medusa File, Redis Event Bus and Redis Workflow Engine. An app can use a button, backend workflow or subscriber to admit the same job. Ready files can later be attached to notifications by app code, but email delivery is not part of generation.
+## From a quote to a shipped order
 
-Previous 0.1 receipts do not prove asynchronous recovery or large illustrated catalogues. Adopt only the executed scope described in [compatibility](compatibility.md), matched to the final exact-archive distribution receipt.
+**Prepare an invoice or quote.** Use your own layouts and the amounts supplied by your application. Give the sales team a document they can find again, rather than a file detached from the work that produced it.
 
-## Optional deferred authorization
+**Help the warehouse prepare the order.** Generate a packing slip from the items and packing information your application provides. Keep the document's progress visible while the team continues its work.
 
-Documents stays independent of Company and Sales Representative modules. A consuming module may register a policy on the Documents service with `registerJobAuthorizer(id, async (job, container, stage) => { ... })`. Registration installs its callback synchronously and returns a fulfilled `Promise<void>`; invalid or duplicate registrations throw synchronously during bootstrap. Policies run at admission, before provider execution, during lease heartbeats, before upload and ready publication, and before retry. A rejection fails the attempt with `AUTHORIZATION_DENIED` and prevents publishing a file; it is not automatically retried as an authorization workaround.
+**Prepare shipping paperwork.** Render a shipping label or US customs document from validated shipment, carrier or declaration data. Your application remains responsible for obtaining the right data and satisfying the relevant business requirements. Documents renders and stores the file; it does not purchase postage, calculate tax or duties, or certify carrier or customs compliance.
 
-The durable `requested_by` contains only the initiating `{actor_type, actor_id}`. Generic HTTP derives it from native authentication and rejects a client-provided value. Other HTTP adapters set `setDocumentRequester(req.scope, req.auth_context)` before submission; trusted server facades may explicitly supply a system requester. A worker's own identity never replaces the initiator. Context identity takes precedence over a raw request identity.
+**Put the file where it is useful.** Add a Generate invoice button to an order page, make a private invoice available through a customer account, or continue an application workflow after the document is Ready. These are application integrations built on the same document journey.
 
-The first initiator remains attached to an idempotent job. It is not part of the content fingerprint and is never rewritten by a different caller. Company integrations that need independent requests per authorized caller must include that caller in their own idempotency-key derivation. A retry preserves the initiating identity and rechecks its current rights. Existing jobs without an initiating identity remain nullable for upgrade; an installed Company policy may refuse their execution when it cannot establish a trusted requester.
+![Documents in Medusa Admin](images/documents-dashboard.png)
 
-Policies must check current authority, not a historical sales-attribution snapshot. Authenticated polling and download must enforce the current resource scope independently, including for files generated before revocation. No requester metadata is exposed by the public document metadata projection. Private storage remains a prerequisite for private business documents.
+## A dashboard for the finished work and the work in progress
+
+Open Documents in Medusa Admin to search generated documents, filter by tag, status or visibility, and see what is waiting, processing or Ready. Open a row to inspect the document and its generation details.
+
+Preview the invoice PDF without leaving Medusa, then download it. If generation fails, review the error and retry the saved request. If active work is no longer needed, request cancellation. The dashboard updates its statuses as the work progresses.
+
+Public or temporary sharing links are available when the configured File provider supports them. Your application chooses the stored file's visibility when it requests generation and enforces any customer-specific access rules.
+
+![Northstar Supply invoice in the PDF preview](images/invoice-preview.png)
+
+## Product documents use the same flow
+
+The same library can hold a public product catalogue and a private sales workbook. Give a buyer an illustrated Excel line sheet with product photographs, SKUs and prices, or export a text-only CSV for another system. PDF pages and supported spreadsheet content can be reviewed in the Admin preview.
+
+The walkthrough follows the fictional merchant Northstar Supply. Its first invoice belongs to Emma Reed's Order NS-1042: two Jackets at EUR 149.00 and one Backpack at EUR 79.00, for an illustrative items total of EUR 377.00. The same product collection later supplies the catalogue and illustrated line sheet.
+
+![Read-only spreadsheet preview with product images](images/line-sheet-preview.png)
+
+[Example image credits](images/credits.md)
+
+## One package, four rendering engines
+
+Install `@mantajs/documents` and configure the providers your application needs. React PDF, pdfme, pdfmake and Excel are available through provider subpaths in the same package. You can configure several engines together and choose a provider for each request.
+
+Use React PDF for React-authored PDF layouts, pdfme for its PDF template and positioned-field model, pdfmake for flowing text and table definitions, and Excel for XLSX or CSV exports. Each provider owns its template format. A shared document workflow does not mean that one template source works in every engine.
+
+[Choose a provider](providers/index.md)
+
+## From a button to a document
+
+1. Your application reads the relevant server-side data and selects a registered template.
+2. Documents accepts the request and a worker generates the file in the background.
+3. Your team finds the Ready file in Documents, or an application workflow continues after a successful durable wait.
+
+The [first-invoice guide](installation.md) adds an application-owned order widget and server route. The button demonstrates an integration; installing the generic plugin alone does not add an order button, native order links or customer permissions.
+
+## What your integration can use
+
+- Four built-in rendering engines in one package, with provider-specific templates.
+- Background generation, visible statuses and optional provider-reported progress.
+- Durable workflow waiting when the next action needs a finished file.
+- Retry and cancellation controls.
+- Idempotent requests that reuse the same saved generation request.
+- Public or private storage selected at admission through Medusa File.
+- Authorized downloads and provider-supported public or temporary URLs.
+- Typed document tags, tag filters and generic JSON metadata.
+- Read-only PDF and spreadsheet previews in Medusa Admin.
+- Generic UI and workflow building blocks for application buttons, widgets and subscribers.
+
+Documents is a generic Medusa plugin maintained by Manta. It works independently of Manta's B2B packages. Your application owns the business templates, order/customer associations, customer access decisions and notification delivery.
+
+## Start building
+
+```sh
+npm install @mantajs/documents@0.5.0
+```
+
+[Generate an invoice from an order](installation.md) · [Learn the document journey](learn.md) · [Integration recipes](use-cases.md) · [API reference](api.md)
+
+## Find the contract you need
+
+- [Configure providers and templates](extensions.md).
+- [Submit, follow, retry and cancel](api.md).
+- [Tags, metadata and document fields](data.md).
+- [File sharing and customer access](security.md).
+- [Operate the server and worker](operations.md).
+- [Compatibility](compatibility.md) and [changes](release.md).

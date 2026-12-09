@@ -1,0 +1,9 @@
+# Example images
+
+Northstar Supply, its people, products and order values are fictional teaching data. The product photographs used in the illustrated workbook screenshots are credited below.
+
+- Jacket: [Victoria Priessnitz on Unsplash](https://unsplash.com/photos/black-suit-jacket-on-white-plastic-clothes-hanger-VsCBt8j-qg4).
+- Backpack: [Joshua Woroniecki on Unsplash](https://unsplash.com/photos/a-backpack-sitting-on-top-of-a-rocky-hill-u2Q_gr1Jfn4).
+- Bottle: [Joan Tran on Unsplash](https://unsplash.com/photos/green-bottle-on-white-table-reEySFadyJQ).
+
+[Unsplash License](https://unsplash.com/license). Photography is illustrative and does not identify a real Northstar Supply product offer.

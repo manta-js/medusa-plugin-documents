@@ -41,3 +41,8 @@ Ready resumes the waiting step with file metadata. Failed/cancelled documents fa
 Back up document records and native File objects together. Database updates and external File writes are not one cross-system transaction, so operate the reconciler and monitor failed cleanup after interruptions. Keep sufficient temporary and final-storage capacity during recovery.
 
 The plugin does not define business retention, automatically purge old ready documents or revoke copied storage signatures. Implement those policies in the application/storage integration. Drain or cancel work before removing plugin configuration, retain required records/files and do not use destructive migration rollback as a cleanup shortcut.
+
+
+## Request limits when sending images
+
+The application's HTTP body parser and any reverse proxy apply their limits before Documents receives a request. Large embedded images can receive an HTTP413 even when the provider's JSON limit is higher. Prefer loading trusted product images in an application server action. If an Admin integration intentionally submits those bytes over HTTP, configure its targeted native request-body limit and retain the Documents/provider byte limits. Do not remove authentication or make the whole application's upload size unbounded.

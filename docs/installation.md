@@ -1,70 +1,350 @@
-# Installation and upgrade
+# Generate an invoice from an order
 
-Candidate 0.2.1-sales.0 targets Medusa/framework/Admin SDK/icons 2.23.1, UI 4.3.1, React 19.3.1. Node>=24.14.1 is declared; the executed profile uses Node 24.14.1/npm 11.21.3/PostgreSQL 16.15. See [compatibility](compatibility.md) for the tested deployment profile and limits. This version is not published on npm: install the identified archive and verify its checksum.
+Add a **Generate invoice** button to an existing Medusa order page. The button calls your application server, which reads that order and customer, prepares the template data and submits a background generation request. Open the finished PDF in Documents.
 
-Install the distributor's exact archive and verify its checksum. Do not bypass peer dependencies with `--force` or `--legacy-peer-deps`.
+This guide follows the fictional merchant Northstar Supply. Emma Reed's example Order NS-1042 contains two Jackets at EUR 149.00 and one Backpack at EUR 79.00, giving an items subtotal of EUR 377.00. Tax, shipping, discounts and legally required invoice fields are excluded from this teaching layout. Your application must supply its authoritative calculations and required business fields for a customer-facing invoice.
+
+The order widget and its server route are **application integration code**. Installing Documents alone does not add this button, an order-document association or customer invoice permissions.
+
+## Before you start
+
+Use an existing compatible Medusa application with an Admin account, PostgreSQL, native Redis Event Bus and Workflow Engine, a running worker and a File integration that really stores private files. The current qualification baseline is Medusa 2.23.0, UI 4.3.0 and Node 24.14.1. Preserve the project's existing database, Redis, HTTP, authentication and File settings.
+
+This walkthrough starts from that operational project. Keep its working database, Redis, worker and File configuration in place.
+
+## 1. Install Documents
 
 ```sh
-# DOCUMENTS_ARCHIVE is the absolute compatible archive path from the receipt.
-npm install --strict-peer-deps "${DOCUMENTS_ARCHIVE:?Set DOCUMENTS_ARCHIVE}"
-# Install only the rendering library your application uses:
-npm install pdfkit
-# For a TypeScript application using PDFKit:
-npm install --save-dev @types/pdfkit
-# Or @react-pdf/renderer + react; or exceljs for XLSX.
+npm install @mantajs/documents@0.5.0
 ```
 
-## Register native modules
+React PDF, pdfme, pdfmake and Excel are available through this package's provider subpaths. This first invoice uses pdfmake and a small application-owned template.
 
-Preserve the application's existing database, HTTP, CORS, File and authentication configuration. Register Documents explicitly once and configure the same providers on server and worker. The plugin registration discovers its HTTP routes, UI, workflows, subscriber and scheduled reconciler; the module registration supplies its options.
+## 2. Register the invoice template
+
+Create `src/documents/invoice-provider.ts`:
 
 ```ts
-plugins: [{resolve:'@mantajs/documents',options:{}}],
-modules: [
-  {resolve:'@mantajs/documents/modules/documents',key:'manta_documents',options:{
-    providers: applicationDocumentProviders,
-    max_concurrency:1,
-    max_bytes:512 * 1024 * 1024,
-    lease_ms:30000,
-    max_duration_ms:900000,
-    dispatch_timeout_ms:250,
-    cleanup_timeout_ms:5000,
-  }},
-  {resolve:'@medusajs/medusa/event-bus-redis',key:'event_bus',
-    options:{redisUrl:process.env.REDIS_URL}},
-  {resolve:'@medusajs/medusa/workflow-engine-redis',key:'workflows',
-    options:{redis:{redisUrl:process.env.REDIS_URL}}},
-],
+import { defineDocumentTags } from "@mantajs/documents"
+import { createPdfmakeProvider, type TDocumentDefinitions } from "@mantajs/documents/providers/pdfmake"
+
+type InvoiceLine = { name: string; quantity: number; unitPrice: number }
+
+function readLine(value: unknown): InvoiceLine {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("An invoice line must be an object")
+  }
+  const row = value as Record<string, unknown>
+  if (
+    typeof row.name !== "string" ||
+    typeof row.quantity !== "number" || !Number.isFinite(row.quantity) || row.quantity <= 0 ||
+    typeof row.unitPrice !== "number" || !Number.isFinite(row.unitPrice) || row.unitPrice < 0
+  ) {
+    throw new Error("Invalid invoice line")
+  }
+  return { name: row.name, quantity: row.quantity, unitPrice: row.unitPrice }
+}
+
+export const documentTags = defineDocumentTags([
+  { id: "invoice", label: "Invoice" },
+] as const)
+
+export const invoiceProvider = createPdfmakeProvider({
+  id: "invoice-pdf",
+  templates: {
+    invoice: {
+      "1": (data): TDocumentDefinitions => {
+        if (
+          typeof data.reference !== "string" ||
+          typeof data.customerName !== "string" ||
+          typeof data.currency !== "string" ||
+          !Array.isArray(data.items)
+        ) {
+          throw new Error("The invoice requires its reference, customer, currency and items")
+        }
+        const lines = data.items.map(readLine)
+        const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0)
+        return {
+          content: [
+            { text: "Northstar Supply", fontSize: 12, margin: [0, 0, 0, 8] },
+            { text: `Invoice ${data.reference}`, fontSize: 24, bold: true },
+            { text: data.customerName, margin: [0, 8, 0, 16] },
+            {
+              table: {
+                headerRows: 1,
+                widths: ["*", "auto", "auto", "auto"],
+                body: [
+                  ["Item", "Quantity", `Unit price (${data.currency})`, "Line subtotal"],
+                  ...lines.map((line) => [
+                    line.name,
+                    String(line.quantity),
+                    line.unitPrice.toFixed(2),
+                    (line.quantity * line.unitPrice).toFixed(2),
+                  ]),
+                ],
+              },
+            },
+            { text: `Items subtotal: ${subtotal.toFixed(2)} ${data.currency}`, margin: [0, 16, 0, 8] },
+            { text: "Teaching example: tax, shipping, discounts and required legal fields are not included.", fontSize: 9 },
+          ],
+        }
+      },
+    },
+  },
+})
 ```
 
-Configure native Redis-backed Event Bus and Workflow Engine for durable cross-process execution. Run separate Medusa server/worker processes using `projectConfig.workerMode` and shared PostgreSQL/Redis/File storage. In-memory development adapters do not qualify restart durability or production delivery. Do not interpret an async JavaScript function as CPU isolation.
+The layout is application code. It reads a prepared data snapshot; it does not calculate the order's taxes, shipping or final legal invoice amounts. In a production template, render those authoritative values from your business source instead of extending the teaching arithmetic into a tax engine.
 
-The provider registry is empty by default. Add only configured adapters/custom providers. [Provider setup](extensions.md) explains app-owned templates, optional rendering libraries and streamed sources. Documents itself has no required PDF/Excel dependency and no dependency on Manta Core.
+## 3. Configure the plugin on the API and worker
+
+In the existing `medusa-config.ts`, import the provider and tags:
+
+```ts
+import { invoiceProvider, documentTags } from "./src/documents/invoice-provider"
+```
+
+Add one entry to the existing `plugins` array:
+
+```ts
+{
+  resolve: "@mantajs/documents",
+  options: {
+    providers: [invoiceProvider],
+    tags: documentTags,
+    private_storage_verified: true,
+    max_concurrency: 1,
+  },
+}
+```
+
+The native plugin discovers its Documents module and passes these options to it. Do not add a second Documents entry to `modules`. Keep existing native Redis, workflow and File registrations.
+
+Set `private_storage_verified: true` only after the configured File provider's private-storage behaviour has actually been verified. This setting records that prerequisite; it does not make a public directory private. The example invoice deliberately uses private access.
+
+Use the same plugin configuration and providers in the API and worker processes. In `projectConfig`, keep the native Redis URL and use the application's server/worker mode setting:
+
+```ts
+redisUrl: process.env.REDIS_URL,
+workerMode: (process.env.MEDUSA_WORKER_MODE || "server") as "server" | "worker",
+```
+
+## 4. Add the application server action
+
+Create `src/api/admin/orders/[id]/documents/invoice/route.ts`:
+
+```ts
+import type {
+  AuthenticatedMedusaRequest,
+  MedusaResponse,
+} from "@medusajs/framework/http"
+import type {
+  IOrderModuleService,
+  ICustomerModuleService,
+} from "@medusajs/framework/types"
+import { MedusaError, Modules } from "@medusajs/framework/utils"
+import { submitDocumentJob } from "@mantajs/documents"
+
+export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
+  const actorId = req.auth_context?.actor_id
+  if (!actorId) {
+    throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Admin authentication required")
+  }
+  if (req.body && (typeof req.body !== "object" || Array.isArray(req.body) || Object.keys(req.body).length)) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "This action does not accept invoice data from the browser")
+  }
+  const scope = (req as AuthenticatedMedusaRequest & {
+    rbac_context?: { scope?: unknown }
+  }).rbac_context?.scope
+  if (scope != null) {
+    throw new MedusaError(MedusaError.Types.FORBIDDEN, "This example requires global Documents permissions")
+  }
+
+  const orders = req.scope.resolve<IOrderModuleService>(Modules.ORDER)
+  const order = await orders.retrieveOrder(req.params.id, { relations: ["items"] })
+  const customer = order.customer_id
+    ? await req.scope.resolve<ICustomerModuleService>(Modules.CUSTOMER).retrieveCustomer(
+        order.customer_id, { select: ["first_name", "last_name"] }
+      )
+    : null
+
+  const rawReference = typeof order.metadata?.document_reference === "string"
+    ? order.metadata.document_reference
+    : String(order.display_id)
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(rawReference)) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid application invoice reference")
+  }
+  const reference = rawReference
+  const sourceRevision = String(order.version ?? 1)
+  const document = await submitDocumentJob(req.scope, {
+    provider_id: "invoice-pdf",
+    format: "pdf",
+    filename: `Northstar invoice ${reference}.pdf`,
+    access: "private",
+    tags: ["invoice"],
+    metadata: { order_id: order.id, customer_id: order.customer_id ?? null },
+    source_ref: order.id,
+    source_revision: sourceRevision,
+    input: {
+      templateRef: "invoice",
+      templateVersion: "1",
+      data: {
+        reference,
+        customerName: customer
+          ? [customer.first_name, customer.last_name].filter(Boolean).join(" ")
+          : "Customer",
+        currency: order.currency_code.toUpperCase(),
+        items: (order.items ?? []).map((item) => ({
+          name: item.title,
+          quantity: Number(item.quantity),
+          unitPrice: Number(item.unit_price),
+        })),
+      },
+    },
+    owner_scope: `merchant:${actorId}`,
+    idempotency_key: `invoice:${order.id}:${sourceRevision}:template-1`,
+  })
+
+  res.status(202).json({
+    document: { id: document.id, status: document.status, filename: document.filename },
+  })
+}
+```
+
+The server reads the selected order and customer. It does not trust prices, customer IDs or template code submitted by a browser. The example uses the order version as its source revision; an application whose other edits do not change that version needs its own frozen snapshot/revision strategy.
+
+For the Northstar Supply fixture, the native order's application metadata contains `document_reference: "NS-1042"`. Other orders use their actual display number unless the application supplies a valid business reference.
+
+Merge this route's middleware into the application's existing `src/api/middlewares.ts`:
+
+```ts
+import "@mantajs/documents/types/rbac"
+import {
+  authenticate, authorize, defineMiddlewares,
+  type AuthenticatedMedusaRequest, type MedusaRequest,
+  type MedusaResponse, type MedusaNextFunction,
+} from "@medusajs/framework/http"
+import { MedusaError } from "@medusajs/framework/utils"
+
+function requirePolicy(policy: Parameters<typeof authorize>[0]) {
+  const guard = authorize(policy)
+  return Object.assign(
+    (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+      if (!("auth_context" in req)) {
+        throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Admin authentication required")
+      }
+      return guard(req as AuthenticatedMedusaRequest, res, next)
+    },
+    { policies: guard.policies },
+  )
+}
+
+export default defineMiddlewares({
+  routes: [
+    {
+      matcher: /^\/admin\/orders\/[^/]+\/documents\/invoice\/?$/,
+      method: ["POST"],
+      middlewares: [
+        authenticate("user", ["session", "bearer", "api-key"]),
+        requirePolicy({ resource: "order", operation: "read" }),
+        requirePolicy({ resource: "customer", operation: "read" }),
+        requirePolicy({ resource: "manta_document", operation: "create" }),
+      ],
+    },
+  ],
+})
+```
+
+Preserve other middleware entries. This is a global merchant-Admin example. Where native RBAC is configured, grant the appropriate read/create policies to the Admin role; viewing Documents also needs its read policy. A customer-facing or narrower company-scoped feature needs its own application source-authorization rules.
+
+## 5. Add the order widget button
+
+Create `src/admin/widgets/generate-invoice.tsx`:
+
+```tsx
+import { defineWidgetConfig } from "@medusajs/admin-sdk"
+import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types"
+import { Button, Container, Heading, Text } from "@medusajs/ui"
+import { useState } from "react"
+import { Link } from "react-router-dom"
+
+type SubmittedDocument = { id: string; status: string; filename: string }
+
+export default function GenerateInvoice({ data: order }: DetailWidgetProps<HttpTypes.AdminOrder>) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [document, setDocument] = useState<SubmittedDocument | null>(null)
+
+  async function generate() {
+    setBusy(true)
+    setError("")
+    try {
+      const response = await fetch(`/admin/orders/${encodeURIComponent(order.id)}/documents/invoice`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({}),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.message || "Unable to request the invoice")
+      setDocument(result.document)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to request the invoice")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Container className="space-y-3">
+      <Heading level="h2">Invoice</Heading>
+      <Text size="small" className="text-ui-fg-subtle">
+        Generate a private PDF from this order's server-side data.
+      </Text>
+      <Button size="small" isLoading={busy} onClick={() => void generate()}>
+        Generate invoice
+      </Button>
+      {error && <Text role="alert" className="text-ui-fg-error">{error}</Text>}
+      {document && (
+        <div className="space-y-1">
+          <Text size="small">{document.filename} has been requested.</Text>
+          <Link className="text-sm text-ui-fg-interactive" to={`/documents?q=${encodeURIComponent(document.id)}`}>
+            View in Documents
+          </Link>
+        </div>
+      )}
+    </Container>
+  )
+}
+
+export const config = defineWidgetConfig({ zone: "order.details" })
+```
+
+This button only requests the invoice and links to its library record. It does not add a list of all order documents or create native module links. The [order-documents recipe](use-cases.md#1-find-the-documents-belonging-to-an-order) explains that separate application integration.
+
+## 6. Build, run and click
+
+Migrate and build using the application's normal commands:
 
 ```sh
 npx medusa db:migrate
 npm run build
-# Start the server and worker with the application's normal process manager.
 ```
 
-## File storage
+Run the server and worker with the same database, Redis, File settings and application code. For a project whose start command uses Medusa's configured worker mode:
 
-Use native File storage with upload/download stream support. `access:'public'` needs no signed URL, S3 account, or verification flag. The engine returns a File key and serves an authorized download route; it does not impose a storage provider.
+```sh
+# Server terminal
+MEDUSA_WORKER_MODE=server npm run start
+```
 
-For private documents, verify your File provider really stores outside public/static roots and denies anonymous access. Then set `private_storage_verified:true`. This records an operator-verified boundary; it does not privatize a directory. Default private requests are refused until this configuration exists. Protect application-specific documents again through source-specific authorization before each download.
+```sh
+# Worker terminal
+MEDUSA_WORKER_MODE=worker npm run start
+```
 
-Use a trusted temporary root and a consistent service account for workers. Attempt directories require private POSIX ownership/permissions; pre-existing writable/shared roots and symlink substitutions are refused. The current production profile is Linux; Windows ACL compatibility is not qualified. Set disk quotas, temporary-directory capacity and container/process RSS limits appropriate to the qualified workload. V8 heap limits do not cover all image/native memory. Share storage between worker and HTTP processes; do not place final objects in an unshared worker-local directory.
+Open an order in Medusa Admin and click **Generate invoice** in your application widget. The 202 response means the request was admitted, not that rendering has finished. Open **View in Documents**, follow the status and click the row when Ready to inspect or download the actual PDF.
 
-## Upgrade from 0.1
+For the prepared Northstar Supply data, the result is **Northstar invoice NS-1042.pdf**, with Emma Reed and the illustrative EUR 377.00 items subtotal. A fast generation can already be Ready when the library opens. Repeating the same request for the same source/template revision reuses the saved job; changed inputs need an appropriate new revision/key.
 
-Back up database and File storage together. Deploy additive job migrations; existing template/generated-file rows are retained. Register application-owned templates/providers before enabling new generation callers. Replace stored-template creation and synchronous generation with `submitDocumentJob` and follow queued/ready states. The old template API returns 410. The legacy library view and direct authorized legacy downloads remain available.
-
-Do not silently convert a0.1 failed/generating record into a0.2 job; resubmit an authorized request using a new idempotency key and frozen source. Preserve old records and File keys for audit/download. A change to template code/data revision should use a different idempotency key. Test upgrade on a synthetic populated backup before production.
-
-Stop admission, drain/cancel workers and retain/export files before uninstalling. Removing plugin configuration is not deleting data. Do not use destructive down migrations as an uninstall shortcut.
-
-## Permissions
-
-Native merchant auth is required. Fine-grained native RBAC is optional and depends on its availability/licensing in the host. Without it, all authenticated merchants have the global library access provided by native Medusa. When RBAC is installed, the existing idempotent policy setup creates `manta_document` read/create policies without granting roles. Assign roles explicitly. A company-scoped policy cannot access the global document collection. Keep source-specific customer routes separate; see [security](security.md).
-
-No native Medusa file patch or postinstall rewrite is required. The exact local archive supports qualification only; this repository is source-only and its public open-source package is unpublished. Prior 0.2.0 acceptance is historical, not a new pass for 0.2.1-sales.0.
+You now have an application button, authoritative server-side data, a registered template and an asynchronously generated document in Medusa. Customer downloads, notifications and order-document lists are the next integrations, not hidden features of this first button.

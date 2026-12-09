@@ -1,33 +1,155 @@
-# Integration use cases
+# Put documents into your application
 
-## Generate from an Admin action
+Northstar Supply first generated Emma Reed's invoice from an order button. These recipes keep that same document useful on the order page, in Emma's account and in a notification workflow. The application adds these business connections; the generic Documents plugin provides generation, lifecycle, File storage and the Admin library.
 
-An application button calls the dedicated authenticated POST route with a configured provider and small source reference. Show the returned queued job immediately. Poll status/progress, allow cancellation, and enable download only when ready. Do not make an HTTP request wait for the renderer. The native Documents page implements this follow/control pattern.
+## 1. Find the documents belonging to an order
 
-![Actual native Medusa Documents page with a running job and cancellation](images/running.png)
+**Outcome:** the team opens Order NS-1042 and sees its documents, including requests still being generated.
 
-After generation, the same library exposes the authorized download. These are screenshots from the independent native application using synthetic data, not mockups.
+The [first invoice action](installation.md) already stores `metadata.order_id` from the server's real order. An authorized application route can list that context with the native service:
 
-![Actual native Medusa Documents library with ready catalogues](images/admin.png)
+```ts
+const [documents, count] = await documentsService.listAndCountDocumentJobs(
+  { metadata: { order_id: order.id } },
+  { select: ["id", "filename", "status", "format", "access", "metadata", "tags"], take: 20, skip: 0 },
+)
+```
 
-## Generate from a workflow
+Resolve and authorize `order` before this query. The database applies the filter and pagination; tags and metadata do not authorize the caller. A widget belongs to the application and can use `@mantajs/documents/ui` to open the generic review drawer.
 
-Authorize the business source, freeze its revision, then call `submitDocumentJob`. Persist the returned job ID alongside the source if needed. A subsequent action reads the job status/File key. Documents owns its internal durable waiting workflow; the caller should not expose that workflow's completion API to the browser.
+When the application needs a native Query relation instead, declare its own link:
 
-## Application-owned PDF template
+```ts
+import { defineLink } from "@medusajs/framework/utils"
+import OrderModule from "@medusajs/medusa/order"
+import DocumentsModule from "@mantajs/documents/modules/documents"
 
-Choose the PDFKit or React PDF adapter and install that renderer in the host. Register a trusted template callback/module in configuration. Send `{templateRef,data}` to that adapter. The application controls layout/fonts/branding/translations and uses the renderer's own APIs. Changing template code does not silently change an already-ready document: use versioned registrations/idempotency keys when regeneration is needed.
+export default defineLink(
+  OrderModule.linkable.order,
+  { linkable: DocumentsModule.linkable.mantaDocumentJob, isList: true, alias: "documents" },
+)
+```
 
-## Illustrated product export
+Apply the native link migration and create the relation in the application workflow that admits the document. An order ID in metadata is context; it does not create this native link automatically. Keep association retries idempotent and verify the source before attaching a job. Query the relation before generation finishes when the UI needs to display queued work.
 
-The application prepares a frozen manifest or a revisioned paginated source. Stream rows from that source rather than embedding10000products/images in Redis payloads. PDFKit template code lays out pages and checks cancellation between products. XLSX source code provides scalar cells and trusted image paths. Use thumbnails sized for the output. Progress updates should be batched rather than writing one database transaction for every pixel/record.
+**Check the result:** NS-1042's invoice appears, a different order's document does not, and Retry keeps the intended association.
 
-The current experiment uses10000distinct160×120PNG thumbnails, not a repeated cached image. Full parse/count/image checks and measured resource budgets belong to the qualification receipt. This profile does not qualify original high-resolution photography or arbitrarily large datasets. ExcelJS's image-capable ZIP output is buffered; a paged source alone does not make XLSX constant-memory.
+## 2. Let Emma retrieve her private invoice
 
-![Page 834 of the 1667-page qualification PDF](images/catalogue-example.png)
+**Outcome:** Emma can retrieve her invoice from her customer account; another customer cannot retrieve it by guessing the document ID.
 
-This layout belongs to the experimental consuming application. It demonstrates the generated output; it is not a template installed by Documents.
+Keep the invoice private at admission and verify private File storage. Add an application Store route with customer authentication. The route below uses a trusted `metadata.order_id` written by the application's generation action, checks the real order owner, then streams the stored file. It does not expose a generic customer download endpoint for every document.
 
-## Store and share
+Register customer authentication for `/store/invoices/:id/download` in the application's middleware. The route's `[id]` is the Documents job ID. Use the normal Store API publishable-key setup required by the application.
 
-The engine stores through the configured File module and records the File key, checksum, MIME and size. An app may expose its own authorized source route or deliberately use public storage. Signed URLs are an optional File-provider/access integration, not a Documents prerequisite. Email attachments, line-sheet business layouts and buyer permissions belong to the consuming application/domain plugin.
+```ts
+import type {
+  AuthenticatedMedusaRequest,
+  MedusaResponse,
+} from "@medusajs/framework/http"
+import type {
+  IOrderModuleService,
+  IFileModuleService,
+} from "@medusajs/framework/types"
+import { MedusaError, Modules } from "@medusajs/framework/utils"
+import DocumentsModule from "@mantajs/documents/modules/documents"
+import { DOCUMENTS_MODULE } from "@mantajs/documents"
+
+type DocumentsService = InstanceType<typeof DocumentsModule.service>
+
+export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
+  if (req.auth_context?.actor_type !== "customer" || !req.auth_context.actor_id) {
+    throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer required")
+  }
+  const documents = req.scope.resolve<DocumentsService>(DOCUMENTS_MODULE)
+  const job = await documents.retrieveDocumentJob(req.params.id, {
+    select: ["id", "status", "file_id", "mime_type", "format", "metadata", "access"],
+  })
+  const orderId = (job.metadata as Record<string, unknown> | null)?.order_id
+  if (typeof orderId !== "string") {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invoice not found")
+  }
+  const orders = req.scope.resolve<IOrderModuleService>(Modules.ORDER)
+  const order = await orders.retrieveOrder(orderId, {
+    select: ["id", "customer_id"],
+  })
+  if (order.customer_id !== req.auth_context.actor_id) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invoice not found")
+  }
+  if (job.access !== "private" || job.format !== "pdf" || job.status !== "ready" || !job.file_id) {
+    throw new MedusaError(MedusaError.Types.CONFLICT, "Private invoice is not ready")
+  }
+  const files = req.scope.resolve<IFileModuleService>(Modules.FILE)
+  const stream = await files.getDownloadStream(job.file_id)
+  res.setHeader("Content-Type", job.mime_type || "application/pdf")
+  res.setHeader("Content-Disposition", 'attachment; filename="invoice.pdf"')
+  res.setHeader("Cache-Control", "private, no-store")
+  res.setHeader("X-Content-Type-Options", "nosniff")
+  res.once("close", () => stream.destroy())
+  stream.once("error", () => res.destroy())
+  stream.pipe(res)
+}
+```
+
+For a temporary URL, repeat the same customer, source ownership and Ready/private checks, then call `files.retrieveFile(job.file_id)` and return its supported URL with `Cache-Control: private, no-store`. Never use the merchant Admin URL endpoint from the storefront or place an Admin credential in browser code.
+
+The File provider owns URL signing and validity. With S3, configure its download duration; Documents has no universal per-request expiry argument. A signed URL is usable by its holder during its validity. Use authenticated streaming when each read must check current application permissions. Do not store or log temporary URLs.
+
+**Check the result:** Emma succeeds, an anonymous request is refused, another customer gets no file or URL, a not-Ready invoice is unavailable, and a fresh authorized request can obtain a new link after expiry. This example does not grant guest-order access; an application needs its own verified guest access flow.
+
+## 3. Continue only after the document is ready
+
+**Outcome:** the application sends a ready message after the file exists, never merely because a generation request was accepted.
+
+A persisted parent workflow submits the document, waits durably and then performs its application action. This example emits an application event; its subscriber can send a notification or invoke an application-owned webhook.
+
+```ts
+import {
+  createStep,
+  createWorkflow,
+  StepResponse,
+  WorkflowResponse,
+} from "@medusajs/framework/workflows-sdk"
+import { Modules } from "@medusajs/framework/utils"
+import type { IEventBusModuleService } from "@medusajs/framework/types"
+import type { DocumentJobRequest } from "@mantajs/documents"
+import {
+  submitDocumentJobStep,
+  awaitDocumentJobStep,
+  type DocumentJobResult,
+} from "@mantajs/documents/workflows"
+
+const announceReady = createStep(
+  "app-announce-report-ready",
+  async (document: DocumentJobResult, { container }) => {
+    const events = container.resolve<IEventBusModuleService>(Modules.EVENT_BUS)
+    await events.emit({
+      name: "app.document.ready",
+      data: { job_id: document.job_id, file_id: document.file_id },
+    })
+    return new StepResponse({ job_id: document.job_id })
+  },
+)
+
+export const generateReportWorkflow = createWorkflow(
+  {
+    name: "app-generate-report",
+    store: true,
+    retentionTime: 604800,
+    idempotent: true,
+  },
+  (input: { request: DocumentJobRequest }) => {
+    const job = submitDocumentJobStep({ request: input.request })
+    const ready = awaitDocumentJobStep({ job_id: job.id })
+    return new WorkflowResponse(announceReady(ready))
+  },
+)
+```
+
+The application prepares and authorizes `input.request` on the server. Keep the parent workflow's retention at least as long as the configured Documents continuation window. Do not expose this privileged workflow through the generic HTTP workflow runner.
+
+`app.document.ready` belongs to this recipe. The plugin does not automatically emit that public event or deliver webhooks. Failed or cancelled jobs fail the wait step and skip the success action. Retrying a failed document does not automatically rerun a parent that already failed. A notification subscriber must deduplicate by the document/job identity and manage its own delivery retries.
+
+**Check the result:** success continues with a stored File ID, failure/cancellation does not send a ready message, and a repeated delivery does not notify twice.
+
+[Interfaces and errors](api.md) · [File and access boundaries](security.md) · [Provider choices](providers/index.md)

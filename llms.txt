@@ -1,6 +1,6 @@
 # @mantajs/documents 0.5.0
 
-> Asynchronous document generation for Medusa. One plugin provides React PDF, pdfme, pdfmake and ExcelJS providers, native File storage integration and document previews. Applications supply their own templates and business data.
+> Manage commerce documents in Medusa: invoices, quotes, packing slips, shipping paperwork and spreadsheet exports. One plugin provides React PDF, pdfme, pdfmake and ExcelJS providers, native File storage integration and document previews. Applications supply their own templates and business data.
 
 ## Start
 
