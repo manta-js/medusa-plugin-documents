@@ -63,7 +63,7 @@ export function documentTemplateFingerprint(template: DefinedDocumentTemplate): 
     seen.delete(value);
     return result;
   }
-  return createHash("sha256").update(JSON.stringify(stable(template))).digest("hex");
+  return createHash("sha256").update(JSON.stringify(stable({ id: template.id, version: template.version, engine: template.engine, format: template.format, layout: template.layout, engine_options: "engine_options" in template ? template.engine_options : undefined }))).digest("hex");
 }
 /** Call in trusted server code before entering a persisted workflow. Only the returned JSON enters workflow storage. */
 export function documentJobRequest(template: DefinedDocumentTemplate, options: TemplateDocumentJobOptions): DocumentJobRequest {

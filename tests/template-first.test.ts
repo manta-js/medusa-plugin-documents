@@ -110,7 +110,7 @@ const input=${JSON.stringify(admitted.input)};
   } finally { await rm(root,{recursive:true,force:true}); }
 });
 test("custom engines extend formats without a configuration provider list", async () => {
-  const root = await project(`exports.text={__document_template:'manta-document-template-v1',id:'text',version:'1',format:'txt',engine:{id:'text-engine',formats:['txt'],mimeTypes:{txt:'text/plain'},validate(input,format){if(format!=='txt'||input.title!=='Custom engine')throw new Error('Custom validation requires data and declared format')},async generate(context){await require('node:fs/promises').writeFile(context.outputPath,context.input.title);return {path:context.outputPath,mime_type:'text/plain'}}}};`);
+  const root = await project(`exports.text={__document_template:'manta-document-template-v1',id:'text',version:'1',format:'txt',layout:{prefix:'Layout: '},engine:{id:'text-engine',formats:['txt'],mimeTypes:{txt:'text/plain'},validate(input,format,layout){if(format!=='txt'||input.title!=='Custom engine'||layout.prefix!=='Layout: ')throw new Error('Custom validation requires data and declared format')},async generate(context){await require('node:fs/promises').writeFile(context.outputPath,context.template.prefix+context.input.title);return {path:context.outputPath,mime_type:'text/plain'}}}};`);
   try {
     const runtime = new DocumentTemplateRuntime(root);
     await runtime.load();
@@ -120,7 +120,7 @@ test("custom engines extend formats without a configuration provider list", asyn
     const request = documentJobRequest(template,{data:{title:"Custom engine"},owner_scope:"merchant:one",idempotency_key:"custom"});
     await runtime.provider.validate!(request.input, "txt");
     await runtime.provider.generate({input:request.input,format:"txt",outputPath:join(root,"custom.txt"),signal:new AbortController().signal} as DocumentGenerationContext);
-    assert.equal(await readFile(join(root,"custom.txt"),"utf8"),"Custom engine");
+    assert.equal(await readFile(join(root,"custom.txt"),"utf8"),"Layout: Custom engine");
   } finally { await rm(root,{recursive:true,force:true}); }
 });
 
@@ -148,7 +148,7 @@ test("compiled templates take precedence and test files are never imported", asy
     await mkdir(join(directory,"__tests__"),{recursive:true});
     await writeFile(join(directory,"example.cjs"), `exports.default={${base},id:'compiled',engine:'pdfmake',layout:data=>({content:[]})};`);
     for (const file of ["example.test.cjs","example.spec.cjs","__tests__/unexpected.cjs"]) await writeFile(join(directory,file),"throw new Error('Test source must not load');");
-    const runtime = new DocumentTemplateRuntime(root);
+    const runtime = new DocumentTemplateRuntime(root, true);
     const entries = await runtime.provider.listTemplates!();
     assert.equal(entries.length,1);
     assert.equal(entries[0].template_ref,"compiled");
@@ -171,4 +171,30 @@ test("workflow request preparation rejects executable or oversized data and snap
   const request = documentJobRequest(template,{...options,data});
   data.nested.title = "Changed";
   assert.deepEqual(request.input.data,{nested:{title:"Original"}});
+});
+
+
+test("development source templates are selected ahead of stale compiled output", async () => {
+  const root = await project(`exports.live={${base},id:'live',engine:'pdfmake',layout:data=>({content:[]})};`);
+  try {
+    await mkdir(join(root,".medusa/server/src/documents"),{recursive:true});
+    await writeFile(join(root,".medusa/server/src/documents/stale.cjs"),"throw new Error('Stale compiled template must not load in development');");
+    const runtime = new DocumentTemplateRuntime(root, false);
+    assert.equal((await runtime.provider.listTemplates!())[0].template_ref,"live");
+  } finally { await rm(root,{recursive:true,force:true}); }
+});
+test("render fingerprints tolerate editorial metadata and label edits while detecting layout changes", () => {
+  const original = defineDocumentTemplate({id:"invoice",engine:"pdfmake",format:"pdf",tags:[{id:"invoice",label:"Invoice"}],metadata:{name:"Original"},layout:()=>({content:["Original"]})});
+  const edited = defineDocumentTemplate({...original,tags:[{id:"invoice",label:"Facture"}],metadata:{name:"Edited",description:"New text"}});
+  const changedLayout = defineDocumentTemplate({...original,layout:()=>({content:["Changed"]})});
+  const options = {data:{},owner_scope:"merchant:one",idempotency_key:"fingerprint"};
+  assert.equal(documentJobRequest(original,options).input.templateFingerprint,documentJobRequest(edited,options).input.templateFingerprint);
+  assert.notEqual(documentJobRequest(original,options).input.templateFingerprint,documentJobRequest(changedLayout,options).input.templateFingerprint);
+});
+test("legacy provider submission does not load unrelated template files", async () => {
+  let admitted = false;
+  const legacy = {id:"legacy",formats:["csv"],mimeTypes:{csv:"text/csv"},generate:async()=>({path:"unused",mime_type:"text/csv"})};
+  const service = {ensureDocumentTemplates:async()=>{throw new Error("Unrelated template discovery");},tagDefinitions:[],jobProviders:new Map([["legacy",legacy]]),privateStorageVerified:true,admitDocumentJob:async(request:unknown)=>{admitted=true;return {...request as object,id:"legacy-job",status:"queued"};},prepareDocumentJobDispatch:async()=>null};
+  await submitDocumentJob({resolve:()=>service} as never,{provider_id:"legacy",format:"csv",filename:"legacy.csv",input:{rows:[]},owner_scope:"merchant:one",idempotency_key:"legacy"});
+  assert.equal(admitted,true);
 });

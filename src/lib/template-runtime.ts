@@ -13,7 +13,7 @@ type Entry = { template: DefinedDocumentTemplate; modulePath: string; exportName
 export class DocumentTemplateRuntime {
   private entries = new Map<string, Entry>();
   private loading?: Promise<void>;
-  constructor(private readonly projectRoot = process.cwd()) {
+  constructor(private readonly projectRoot = process.cwd(), private readonly production = process.env.NODE_ENV === "production") {
     Object.defineProperties(this.provider, {
       formats: { get: () => [...new Set(["pdf", "xlsx", "csv", ...[...this.entries.values()].flatMap(({ template }) => typeof template.engine === "string" ? [] : [...template.engine.formats])])] },
       mimeTypes: { get: () => Object.assign({ pdf: "application/pdf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv" }, ...[...this.entries.values()].map(({ template }) => typeof template.engine === "string" ? {} : template.engine.mimeTypes)) },
@@ -25,8 +25,10 @@ export class DocumentTemplateRuntime {
     return this.loading;
   }
   private async discover() {
-    // Production is launched from .medusa/server. From a project root, prefer its compiled output.
-    const candidates = [join(this.projectRoot, ".medusa/server/src/documents"), join(this.projectRoot, "src/documents")];
+    // Development must not load a stale build. Production prefers the compiled release.
+    const source = join(this.projectRoot, "src/documents");
+    const compiledRoot = join(this.projectRoot, ".medusa/server/src/documents");
+    const candidates = this.production ? [compiledRoot, source] : [source, compiledRoot];
     let directory: string | undefined;
     for (const candidate of candidates) {
       try { if ((await stat(candidate)).isDirectory()) { directory = candidate; break; } }
@@ -118,7 +120,7 @@ export class DocumentTemplateRuntime {
       const entry = this.entry(input);
       if (format !== undefined && format !== entry.template.format) throw new Error("Document template format mismatch");
       const provider = await this.native(entry);
-      await provider.validate?.(typeof entry.template.engine === "string" ? { templateRef: entry.template.id, templateVersion: entry.template.version, data: input.data } : input.data as DocumentJobInput, entry.template.format);
+      await provider.validate?.(typeof entry.template.engine === "string" ? { templateRef: entry.template.id, templateVersion: entry.template.version, data: input.data } : input.data as DocumentJobInput, entry.template.format, typeof entry.template.engine === "string" ? undefined : entry.template.layout);
     },
     generate: async context => {
       await this.load();
@@ -126,7 +128,7 @@ export class DocumentTemplateRuntime {
       if (context.format !== entry.template.format) throw new Error("Document template format mismatch");
       const provider = await this.native(entry);
       const input = typeof entry.template.engine === "string" ? { templateRef: entry.template.id, templateVersion: entry.template.version, data: context.input.data } : context.input.data as DocumentJobInput;
-      return provider.generate({ ...context, input });
+      return provider.generate({ ...context, input, ...(typeof entry.template.engine === "string" ? {} : { template: entry.template.layout }) });
     },
   };
 }

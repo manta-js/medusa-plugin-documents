@@ -63,6 +63,8 @@ export interface DocumentGenerationContext {
   attempt_id: string;
   container: MedusaContainer;
   checkpoint: DocumentJobInput | null;
+  /** Trusted server template layout for custom template engines; never persisted as job input. */
+  template?: unknown;
   reportProgress(progress: DocumentJobProgress): Promise<void>;
   saveCheckpoint(checkpoint: DocumentJobInput): Promise<void>;
 }
@@ -79,6 +81,6 @@ export interface AsyncDocumentProvider {
   readonly mimeTypes: Readonly<Record<string, string>>;
   listTemplates?(): readonly DocumentTemplateDescriptor[] | Promise<readonly DocumentTemplateDescriptor[]>;
   getTemplatePreviewInput?(ref: string, version?: string, mode?: "example" | "structure"): Record<string, unknown> | undefined | Promise<Record<string, unknown> | undefined>;
-  validate?(input: DocumentJobInput, format?: string): void | Promise<void>;
+  validate?(input: DocumentJobInput, format?: string, template?: unknown): void | Promise<void>;
   generate(context: DocumentGenerationContext): Promise<DocumentArtifact>;
 }

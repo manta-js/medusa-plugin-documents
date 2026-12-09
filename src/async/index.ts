@@ -1,4 +1,4 @@
-import { documentJobRequest, type TemplateDocumentJobRequest } from "../lib/document-template";
+import { documentJobRequest, TEMPLATE_PROVIDER_ID, type TemplateDocumentJobRequest } from "../lib/document-template";
 import { validateRegisteredDocumentTags } from "../lib/document-tags";
 import { nativeFileUrl } from "../lib/file-url";
 import { drainDocumentJobContinuations } from "../lib/continuations";
@@ -259,7 +259,7 @@ export async function submitDocumentJob(
 ): Promise<DocumentJob> {
   const request = validateDocumentJobRequest("template" in raw ? documentJobRequest(raw.template, (({ template: _template, ...options }) => options)(raw)) : raw);
   const service = serviceOf(container);
-  await service.ensureDocumentTemplates?.();
+  if (request.provider_id === TEMPLATE_PROVIDER_ID) await service.ensureDocumentTemplates?.();
   const tags = validateRegisteredDocumentTags(request.tags, service.tagDefinitions);
   // Empty tags are equivalent to old requests, keeping historical idempotency fingerprints valid.
   if (tags.length) request.tags = tags;
@@ -273,7 +273,7 @@ export async function submitDocumentJob(
       MedusaError.Types.INVALID_DATA,
       "Document provider or format is not configured",
     );
-  if (request.provider_id === "documents-templates") await provider.validate?.(request.input, request.format);
+  if (request.provider_id === TEMPLATE_PROVIDER_ID) await provider.validate?.(request.input, request.format);
   if (request.access !== "public" && !service.privateStorageVerified)
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
@@ -424,7 +424,7 @@ export async function processDocumentJob(
         controller.signal,
       );
     }
-    await service.ensureDocumentTemplates?.();
+    if (job.provider_id === TEMPLATE_PROVIDER_ID) await service.ensureDocumentTemplates?.();
     const provider = service.jobProviders.get(job.provider_id);
     if (!provider)
       throw new MedusaError(
