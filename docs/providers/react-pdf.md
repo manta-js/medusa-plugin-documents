@@ -6,7 +6,6 @@ Create `src/documents/catalogue.tsx`:
 
 ```tsx
 import { defineDocumentTemplate } from "@mantajs/documents"
-import { Document, Page, Text } from "@react-pdf/renderer"
 
 export const catalogue = defineDocumentTemplate({
   id: "catalogue",
@@ -14,7 +13,8 @@ export const catalogue = defineDocumentTemplate({
   engine: "react-pdf",
   format: "pdf",
   tags: [{ id: "catalogue", label: "Catalogue" }],
-  layout: (data) => {
+  layout: async (data) => {
+    const { Document, Page, Text } = await import("@react-pdf/renderer")
     if (typeof data.title !== "string") throw new Error("Catalogue title required")
     return (
       <Document>
