@@ -2,6 +2,8 @@
 
 Documents is a Medusa plugin that adds a document generation engine to your commerce backend. Generate PDF files, Excel workbooks (XLSX) and CSV exports from your own templates and business data.
 
+[Online documentation](https://mantajs.com/docs/medusa-plugins/documents/) · [Documentation en français](https://mantajs.com/fr/docs/medusa-plugins/documents/) · [Medusa plugins](https://mantajs.com/docs/medusa-plugins/)
+
 Building document generation into a store means handling more than the file itself: processing requests, tracking progress, retrying failures, storing files and making the results available to your team. Documents brings that work together inside Medusa, with one extensible engine and a dashboard to follow every document.
 
 Install it in your Medusa project, choose your rendering engines and connect your templates and data. Documents works independently of Manta's B2B packages. You can also add providers for other document formats as your needs grow.

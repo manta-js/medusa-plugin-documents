@@ -1,5 +1,7 @@
 # Integrating Documents
 
+[Online documentation](https://mantajs.com/docs/medusa-plugins/documents/) · [Documentation en français](https://mantajs.com/fr/docs/medusa-plugins/documents/) · [Medusa plugins](https://mantajs.com/docs/medusa-plugins/)
+
 Use [the overview](docs/index.md) and [installation](docs/installation.md) to register `@mantajs/documents`. This package provides asynchronous document generation, built-in rendering providers and a generic Documents Admin page. The consuming application owns templates, datasets and business permissions.
 
 Use the public package entries described in [extensions](docs/extensions.md). New generation uses `submitDocumentJob` or `submitDocumentJobStep`; a persisted parent workflow can compose `awaitDocumentJobStep`. Keep provider and template registrations consistent on the API and worker. Select each request with `provider_id` and `format`.

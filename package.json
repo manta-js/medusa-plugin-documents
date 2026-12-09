@@ -111,6 +111,7 @@
     "pdfmake": "0.2.23",
     "@types/pdfmake": "0.2.13"
   },
+  "homepage": "https://mantajs.com/docs/medusa-plugins/documents/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/manta-js/medusa-plugin-documents.git"
