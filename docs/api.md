@@ -13,7 +13,13 @@ import { invoice } from "./documents/invoice"
 // After authorizing the actor and reading the source data:
 const document = await submitDocumentJob(container, {
   template: invoice,
-  data: { reference: "NS-1042", customer: "Emma Reed" },
+  data: {
+    reference: "NS-1042", customerName: "Emma Reed", currency: "EUR",
+    items: [
+      { name: "Jacket", quantity: 2, unitPrice: 149 },
+      { name: "Backpack", quantity: 1, unitPrice: 79 },
+    ],
+  },
   owner_scope: "merchant:authorized-actor",
   idempotency_key: "invoice:NS-1042:1",
   filename: "Invoice NS-1042.pdf",
