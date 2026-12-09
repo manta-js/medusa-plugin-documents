@@ -1,3 +1,4 @@
+export * from "./await-job";
 export * from "./async";
 import { MedusaError } from "@medusajs/framework/utils";
 import {
@@ -47,7 +48,7 @@ export const mantaGenerateDocumentFileStep = createStep(
         if (!renderer)
           throw new MedusaError(
             MedusaError.Types.INVALID_DATA,
-            "Document provider not registered",
+            "Legacy synchronous document generation is not configured. Use submitDocumentJobStep and awaitDocumentJobStep with an asynchronous provider.",
           );
         return generateDocument(
           {

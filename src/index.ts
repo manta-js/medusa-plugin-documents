@@ -7,4 +7,7 @@ export * from "./lib/schema";
 export * from "./lib/generate";
 export { DOCUMENTS_MODULE } from "./modules/documents";
 
-export * from "./lib/job-authorization";
+export type { DocumentTemplateDescriptor, TemplateMetadata, TemplateMetadataRegistry } from "./lib/template-catalog";
+
+export { defineDocumentTags } from "./lib/document-tags";
+export type { DocumentTagDefinition, DocumentTagId } from "./lib/document-tags";

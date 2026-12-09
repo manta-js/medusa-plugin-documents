@@ -10,8 +10,8 @@ for (const path of [
   "/admin/workflows-executions/%6danta-generate-document/steps/failure",
   "/admin/workflows-executions/manta-generate-document-file/run",
 ]) {
-  test(`generic workflow API refuses privileged generation ${path}`, () => {
-    assert.throws(
+  test(`generic workflow API refuses privileged generation ${path}`, async () => {
+    await assert.rejects(
       () =>
         guardDocumentWorkflowMutation(
           { originalUrl: path } as never,
@@ -24,9 +24,9 @@ for (const path of [
     );
   });
 }
-test("unrelated custom workflows keep their generic runner", () => {
+test("unrelated custom workflows keep their generic runner", async () => {
   let continued = false;
-  guardDocumentWorkflowMutation(
+  await guardDocumentWorkflowMutation(
     {
       originalUrl:
         "/admin/workflows-executions/custom-manta-generate-document/run?x=1",

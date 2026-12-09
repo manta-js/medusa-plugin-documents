@@ -44,7 +44,7 @@ test("reconciliation capacity excludes live leases even when one hundred running
   } as never);
   assert.deepEqual(
     jobs.map((job: any) => job.id),
-    ["queued", "terminal", "expired"],
+    ["expired", "queued", "terminal"],
   );
   db.close();
 });
@@ -245,4 +245,19 @@ test("upload cleanup reads the canonical reference and lease under the transacti
     "unreferenced",
   );
   db.close();
+});
+
+test("retry clears the previous attempt progress before the job is queued again", async () => {
+  const row: any = { id: "job-retry", status: "failed", progress: { completed: 6, total: 6 }, error_code: "GENERATION_FAILED" };
+  let pending: any;
+  const manager = {
+    execute: async () => [{ ...row }],
+    flush: async () => { Object.assign(row, pending); },
+  };
+  const service = Object.create(DocumentsModuleService.prototype) as DocumentsModuleService;
+  service.updateDocumentJobs = (async (data: any) => { pending = data; }) as any;
+  const retried = await service.controlDocumentJob("job-retry", "retry", { manager, transactionManager: manager } as never);
+  assert.equal(retried.status, "queued");
+  assert.equal(retried.progress, null);
+  assert.equal(retried.error_code, null);
 });

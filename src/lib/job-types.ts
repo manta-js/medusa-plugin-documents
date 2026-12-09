@@ -1,3 +1,5 @@
+import type { DocumentTemplateDescriptor } from "./template-catalog";
+export type { DocumentTemplateDescriptor, TemplateMetadata, TemplateMetadataRegistry } from "./template-catalog";
 import type { Readable } from "node:stream";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { JsonValue } from "./types";
@@ -5,12 +7,11 @@ import type { JsonValue } from "./types";
 export type DocumentJobStatus =
   "queued" | "running" | "uploading" | "ready" | "failed" | "cancelled";
 export type DocumentJobInput = Record<string, JsonValue>;
-export type DocumentRequester = {
-  actor_type: "user" | "customer" | "api-key" | "system";
-  actor_id: string;
-};
-export interface DocumentJobRequest {
-  requested_by?: DocumentRequester | null;
+/** Generic application-owned JSON, separate from provider input and authorization. */
+export type DocumentMetadata = Record<string, JsonValue>;
+export interface DocumentJobRequest<Tag extends string = string> {
+  tags?: readonly Tag[];
+  metadata?: DocumentMetadata | null;
   provider_id: string;
   format: string;
   filename: string;
@@ -32,9 +33,11 @@ export interface DocumentJob extends DocumentJobRequest {
   fingerprint: string;
   attempt_id: string | null;
   attempt_count: number;
+  recovery_count?: number;
   progress: DocumentJobProgress | null;
   checkpoint: DocumentJobInput | null;
   file_id: string | null;
+  public_url?: string | null;
   mime_type: string | null;
   byte_size: number | null;
   checksum: string | null;
@@ -63,10 +66,19 @@ export interface DocumentGenerationContext {
   reportProgress(progress: DocumentJobProgress): Promise<void>;
   saveCheckpoint(checkpoint: DocumentJobInput): Promise<void>;
 }
+/** Describes provider-owned authoring; the engine does not interpret templates. */
+export interface DocumentTemplateEngine {
+  readonly engine: string;
+  readonly format: string;
+  readonly documentation?: string;
+}
 export interface AsyncDocumentProvider {
+  readonly templating?: DocumentTemplateEngine;
   readonly id: string;
   readonly formats: readonly string[];
   readonly mimeTypes: Readonly<Record<string, string>>;
+  listTemplates?(): readonly DocumentTemplateDescriptor[] | Promise<readonly DocumentTemplateDescriptor[]>;
+  getTemplatePreviewInput?(ref: string, version?: string, mode?: "example" | "structure"): Record<string, unknown> | undefined | Promise<Record<string, unknown> | undefined>;
   validate?(input: DocumentJobInput): void | Promise<void>;
   generate(context: DocumentGenerationContext): Promise<DocumentArtifact>;
 }

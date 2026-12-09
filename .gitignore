@@ -1,7 +1,7 @@
-node_modules/
+node_modules
 .medusa/
-.cache/
-*.tsbuildinfo
+**/dist/
+.env*
 *.tgz
-.env
-.env.*
+
+.cache

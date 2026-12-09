@@ -1,3 +1,5 @@
+import { describeTemplate, templateCatalogMetadata, type TemplateMetadataRegistry } from "../../lib/template-catalog";
+export type { TemplateMetadata, TemplateMetadataRegistry, DocumentTemplateDescriptor } from "../../lib/template-catalog";
 import { MedusaError } from "@medusajs/framework/utils";
 import { spawn } from "node:child_process";
 import { isAbsolute } from "node:path";
@@ -12,8 +14,15 @@ export interface ReactPdfTemplateRegistration {
   rendererModulePath: string;
 }
 export interface ReactPdfProviderOptions {
+  templateMetadata?: TemplateMetadataRegistry;
   id?: string;
-  templates: Readonly<Record<string, ReactPdfTemplateRegistration>>;
+  templates: Readonly<
+    Record<
+      string,
+      | ReactPdfTemplateRegistration
+      | Readonly<Record<string, ReactPdfTemplateRegistration>>
+    >
+  >;
   maxOldSpaceSizeMb?: number;
 }
 const renderer = `
@@ -60,14 +69,30 @@ process.disconnect();
 export function createReactPdfProvider(
   options: ReactPdfProviderOptions,
 ): AsyncDocumentProvider {
+  // Server-owned registrations stay stable for this provider instance.
+  const templates = structuredClone(options.templates);
   const registration = (input: Record<string, unknown>) => {
     const ref = input.templateRef;
-    if (typeof ref !== "string" || !Object.hasOwn(options.templates, ref))
+    if (typeof ref !== "string" || !Object.hasOwn(templates, ref))
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
         "Unknown React PDF template registration",
       );
-    const value = options.templates[ref];
+    const registered = templates[ref];
+    let value: ReactPdfTemplateRegistration;
+    if (typeof registered.modulePath === "string") {
+      value = registered as ReactPdfTemplateRegistration;
+    } else {
+      const revision = input.templateVersion;
+      if (typeof revision !== "string" || !Object.hasOwn(registered, revision))
+        throw new MedusaError(
+          MedusaError.Types.INVALID_DATA,
+          "Unknown React PDF template revision",
+        );
+      value = (
+        registered as Readonly<Record<string, ReactPdfTemplateRegistration>>
+      )[revision];
+    }
     if (!isAbsolute(value.modulePath) || !isAbsolute(value.rendererModulePath))
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
@@ -75,9 +100,23 @@ export function createReactPdfProvider(
       );
     return value;
   };
+  const metadata = templateCatalogMetadata(options.templateMetadata);
+  const catalogEntries = () => Object.entries(templates).flatMap<{ ref: string; version: string | undefined }>(([ref, value]) => typeof value.modulePath === "string" ? [{ ref, version: undefined }] : Object.keys(value).map(version => ({ ref, version })));
   return {
     id: options.id ?? "react-pdf",
+    templating: {
+      engine: "@react-pdf/renderer",
+      format: "react-pdf-component",
+      documentation: "https://react-pdf.org/",
+    },
     formats: ["pdf"],
+
+    listTemplates() { return catalogEntries().map(({ ref, version }) => describeTemplate(ref, version, metadata(ref, version))); },
+    getTemplatePreviewInput(ref: string, version?: string, mode: "example" | "structure" = "example") {
+      if (!catalogEntries().some(entry => entry.ref === ref && entry.version === version)) return undefined;
+      const data = metadata(ref, version)[mode === "structure" ? "structureData" : "exampleData"];
+      return data === undefined ? undefined : { templateRef: ref, ...(version === undefined ? {} : { templateVersion: version }), data };
+    },
     mimeTypes: { pdf: "application/pdf" },
     validate(input) {
       registration(input);

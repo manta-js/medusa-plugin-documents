@@ -1,0 +1,168 @@
+{
+  "react-pdf:en": [
+    {
+      "provider_id": "react-pdf",
+      "format": "pdf",
+      "filename": "report.pdf",
+      "input": {
+        "templateRef": "report",
+        "templateVersion": "1",
+        "data": {
+          "title": "Report"
+        }
+      },
+      "idempotency_key": "example-react-pdf-report-v1-pdf",
+      "access": "public"
+    }
+  ],
+  "react-pdf:fr": [
+    {
+      "provider_id": "react-pdf",
+      "format": "pdf",
+      "filename": "report.pdf",
+      "input": {
+        "templateRef": "report",
+        "templateVersion": "1",
+        "data": {
+          "title": "Report"
+        }
+      },
+      "idempotency_key": "example-react-pdf-report-v1-pdf",
+      "access": "public"
+    }
+  ],
+  "pdfme:en": [
+    {
+      "provider_id": "pdfme",
+      "format": "pdf",
+      "filename": "catalogue-boutique.pdf",
+      "input": {
+        "templateRef": "catalogue-boutique",
+        "templateVersion": "1",
+        "data": {
+          "name": "Collection boutique 2027"
+        }
+      },
+      "idempotency_key": "boutique-pdfme-native-v1",
+      "access": "public"
+    },
+    {
+      "provider_id": "pdfme-jsx",
+      "format": "pdf",
+      "filename": "catalogue-boutique.pdf",
+      "input": {
+        "templateRef": "catalogue-boutique",
+        "templateVersion": "1",
+        "data": {
+          "name": "Collection boutique 2027"
+        }
+      },
+      "idempotency_key": "boutique-pdfme-jsx-v1",
+      "access": "public"
+    }
+  ],
+  "pdfme:fr": [
+    {
+      "provider_id": "pdfme",
+      "format": "pdf",
+      "filename": "catalogue-boutique.pdf",
+      "input": {
+        "templateRef": "catalogue-boutique",
+        "templateVersion": "1",
+        "data": {
+          "name": "Collection boutique 2027"
+        }
+      },
+      "idempotency_key": "boutique-pdfme-native-v1",
+      "access": "public"
+    },
+    {
+      "provider_id": "pdfme-jsx",
+      "format": "pdf",
+      "filename": "catalogue-boutique.pdf",
+      "input": {
+        "templateRef": "catalogue-boutique",
+        "templateVersion": "1",
+        "data": {
+          "name": "Collection boutique 2027"
+        }
+      },
+      "idempotency_key": "boutique-pdfme-jsx-v1",
+      "access": "public"
+    }
+  ],
+  "pdfmake:en": [
+    {
+      "provider_id": "pdfmake",
+      "format": "pdf",
+      "filename": "receipt.pdf",
+      "input": {
+        "templateRef": "receipt",
+        "templateVersion": "1",
+        "data": {
+          "order": "ORDER-1001"
+        }
+      },
+      "idempotency_key": "example-pdfmake-receipt-v1-pdf",
+      "access": "public"
+    }
+  ],
+  "pdfmake:fr": [
+    {
+      "provider_id": "pdfmake",
+      "format": "pdf",
+      "filename": "receipt.pdf",
+      "input": {
+        "templateRef": "receipt",
+        "templateVersion": "1",
+        "data": {
+          "order": "ORDER-1001"
+        }
+      },
+      "idempotency_key": "example-pdfmake-receipt-v1-pdf",
+      "access": "public"
+    }
+  ],
+  "excel:en": [
+    {
+      "provider_id": "excel",
+      "format": "csv",
+      "filename": "prices.csv",
+      "input": {
+        "templateRef": "prices",
+        "templateVersion": "1",
+        "data": {
+          "products": [
+            {
+              "sku": "CUP-001",
+              "price": 12.5
+            }
+          ]
+        }
+      },
+      "idempotency_key": "example-excel-prices-v1-csv",
+      "access": "public"
+    }
+  ],
+  "excel:fr": [
+    {
+      "provider_id": "excel",
+      "format": "csv",
+      "filename": "prices.csv",
+      "input": {
+        "templateRef": "prices",
+        "templateVersion": "1",
+        "data": {
+          "products": [
+            {
+              "sku": "CUP-001",
+              "price": 12.5
+            }
+          ]
+        }
+      },
+      "idempotency_key": "example-excel-prices-v1-csv",
+      "access": "public"
+    }
+  ]
+}

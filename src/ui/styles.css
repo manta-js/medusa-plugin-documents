@@ -1,0 +1,16 @@
+/* Optional shared styles for generic Documents UI components. Native Medusa supplies the theme. */
+.documents-progress {
+  height: 4px;
+  width: 100%;
+  max-width: 128px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--bg-component);
+}
+.documents-progress > div {
+  height: 100%;
+  background: var(--fg-interactive);
+}
+@media (prefers-reduced-motion: reduce) {
+  .documents-activity svg { animation: none; }
+}

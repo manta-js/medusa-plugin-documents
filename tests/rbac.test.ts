@@ -22,6 +22,12 @@ const cases = [
     operation: "read",
   },
   {
+    path: "/ADMIN/MANTA/DOCUMENTS/doc_1/url",
+    method: "GET",
+    resource: "manta_document",
+    operation: "read",
+  },
+  {
     path: "/admin/manta/documents/templates",
     method: "GET",
     resource: "manta_document_template",
@@ -33,6 +39,7 @@ const cases = [
     resource: "manta_document_template",
     operation: "create",
   },
+  { path: "/admin/manta/documents/templates/preview", method: "POST", resource: "manta_document", operation: "create" },
 ];
 function guardFor(entry: (typeof cases)[number]) {
   const handlers = config.routes
@@ -65,7 +72,7 @@ for (const entry of cases)
         auth_context: { actor_type: "user", actor_id: "user_limited" },
         rbac_context: {
           role_ids: ["role_limited"],
-          permissions: ["order:read"],
+          permissions: ["unrelated:read"],
         },
       };
       await assert.rejects(

@@ -1,6 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
-import type { DocumentJobInput, DocumentJobRequest } from "./job-types";
+import { normalizeDocumentTags } from "./document-tags";
+import type { DocumentJobInput, DocumentJobRequest, DocumentMetadata } from "./job-types";
 
 const identifier = z
   .string()
@@ -8,14 +9,8 @@ const identifier = z
   .max(200);
 const requestSchema = z
   .object({
-    requested_by: z
-      .object({
-        actor_type: z.enum(["user", "customer", "api-key", "system"]),
-        actor_id: identifier,
-      })
-      .strict()
-      .nullable()
-      .optional(),
+    tags: z.unknown().optional(),
+    metadata: z.unknown().optional(),
     provider_id: identifier,
     format: z
       .string()
@@ -41,18 +36,19 @@ const requestSchema = z
 export function validateJobJson(
   value: unknown,
   depth = 0,
+  kind: "input" | "metadata" = "input",
 ): asserts value is DocumentJobInput {
   if (depth > 24)
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      "Document input nesting too deep",
+      `Document ${kind} nesting too deep`,
     );
   if (value === null || typeof value === "boolean") return;
   if (typeof value === "string") {
     if (value.length > 1_000_000)
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
-        "Document input string too large",
+        `Document ${kind} string too large`,
       );
     return;
   }
@@ -60,7 +56,7 @@ export function validateJobJson(
   if (typeof value !== "object" || value === undefined)
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      "Document input must be serializable JSON",
+      `Document ${kind} must be serializable JSON`,
     );
   if (
     !Array.isArray(value) &&
@@ -69,22 +65,46 @@ export function validateJobJson(
   )
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      "Document input must be plain JSON",
+      `Document ${kind} must be plain JSON`,
     );
+  if (kind === "metadata") {
+    // These JavaScript-only members would disappear or execute during JSON serialization.
+    const descriptors = Object.getOwnPropertyDescriptors(value);
+    if (Object.getOwnPropertySymbols(value).length || Object.entries(descriptors).some(([key, descriptor]) =>
+      !(Array.isArray(value) && key === "length") && (!descriptor.enumerable || !("value" in descriptor))))
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Document metadata must contain plain JSON properties");
+    if (Array.isArray(value)) {
+      const keys = Object.keys(value);
+      if (keys.length !== value.length || keys.some((key, index) => key !== String(index)))
+        throw new MedusaError(MedusaError.Types.INVALID_DATA, "Document metadata arrays must contain only defined JSON elements");
+    }
+  }
   const entries = Object.entries(value);
   if (entries.length > 10_000)
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      "Document input collection too large",
+      `Document ${kind} collection too large`,
     );
   for (const [key, item] of entries) {
     if (["__proto__", "constructor", "prototype"].includes(key))
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
-        "Unsafe document input key",
+        `Unsafe document ${kind} key`,
       );
-    validateJobJson(item, depth + 1);
+    validateJobJson(item, depth + 1, kind);
   }
+}
+
+/** Null and omitted metadata mean an empty object, without interpreting application-specific keys. */
+export function normalizeDocumentMetadata(value: unknown): DocumentMetadata {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== "object" || Array.isArray(value))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Document metadata must be a JSON object");
+  validateJobJson(value, 0, "metadata");
+  const serialized = JSON.stringify(value);
+  if (Buffer.byteLength(serialized, "utf8") > 64 * 1024)
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Document metadata exceeds 64 KiB");
+  return JSON.parse(serialized) as DocumentMetadata;
 }
 
 export function validateDocumentJobRequest(raw: unknown): DocumentJobRequest {
@@ -95,6 +115,8 @@ export function validateDocumentJobRequest(raw: unknown): DocumentJobRequest {
       parsed.error.issues.map((issue) => issue.message).join("; "),
     );
   const request = parsed.data;
+  if (request.tags !== undefined) request.tags = normalizeDocumentTags(request.tags);
+  if (request.metadata !== undefined) request.metadata = normalizeDocumentMetadata(request.metadata);
   validateJobJson(request.input);
   if (Buffer.byteLength(JSON.stringify(request.input)) > 1024 * 1024)
     throw new MedusaError(

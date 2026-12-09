@@ -1,0 +1,44 @@
+{
+  "name": "@mantajs/documents-excel",
+  "version": "0.1.0",
+  "description": "Application-owned ExcelJS workbook templates through the Documents provider contract",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      },
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-cjs.mts",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "tsc -p tsconfig.check.json",
+    "prepack": "node scripts/check-package.mts"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0"
+  },
+  "devDependencies": {
+    "tsx": "4.20.6",
+    "typescript": "6.0.3",
+    "@types/node": "22.20.5"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

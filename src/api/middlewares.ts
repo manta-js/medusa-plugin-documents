@@ -77,7 +77,7 @@ export default defineMiddlewares({
     },
     {
       matcher:
-        /^\/admin\/manta\/documents\/(?!templates(?:\/|$))[^/]+(?:\/download)?\/?$/i,
+        /^\/admin\/manta\/documents\/(?!templates(?:\/|$))[^/]+(?:\/(?:download|url))?\/?$/i,
       method: ["GET"],
       middlewares: [
         merchant(),
@@ -105,6 +105,11 @@ export default defineMiddlewares({
           operation: "read",
         }),
       ],
+    },
+    {
+      matcher: /^\/admin\/manta\/documents\/templates\/preview\/?$/i,
+      method: ["POST"],
+      middlewares: [merchant(), requireGlobalDocumentScope, authorizeDocument({ resource: "manta_document", operation: "create" })],
     },
     {
       matcher: /^\/admin\/manta\/documents\/templates\/?$/i,

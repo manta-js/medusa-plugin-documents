@@ -1,0 +1,29 @@
+/* Medusa wraps extension icons in a raised tile. Keep this icon aligned with native navigation. */
+div:has(> div > svg[data-documents-nav-icon]) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.documents-pagination > div {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+
+.documents-progress {
+  height: 4px;
+  width: 100%;
+  max-width: 128px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--bg-component);
+}
+.documents-progress > div {
+  height: 100%;
+  background: var(--fg-interactive);
+  transition: width 150ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .documents-progress > div { transition: none; }
+  .documents-activity svg { animation: none; }
+}

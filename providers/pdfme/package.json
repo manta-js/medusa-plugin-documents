@@ -1,0 +1,60 @@
+{
+  "name": "@mantajs/documents-pdfme",
+  "version": "0.1.0",
+  "description": "Application-owned pdfme templates through the Documents provider contract",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      },
+      "default": "./dist/index.js"
+    },
+    "./jsx": {
+      "import": {
+        "types": "./dist/jsx.d.ts",
+        "default": "./dist/jsx.js"
+      },
+      "require": {
+        "types": "./dist/jsx.d.cts",
+        "default": "./dist/jsx.cjs"
+      },
+      "default": "./dist/jsx.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-cjs.mts",
+    "test": "tsx --tsconfig tsconfig.tests.json --test tests/*.test.ts",
+    "check": "tsc -p tsconfig.tests.json",
+    "prepack": "node scripts/check-package.mts"
+  },
+  "dependencies": {
+    "@pdfme/common": "6.2.8",
+    "@pdfme/generator": "6.2.8",
+    "@pdfme/jsx": "6.2.8",
+    "@pdfme/schemas": "6.2.8"
+  },
+  "devDependencies": {
+    "pdf-lib": "1.17.1",
+    "tsx": "4.20.6",
+    "typescript": "6.0.3",
+    "@types/node": "^24.0.0",
+    "@types/fontkit": "2.0.9"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -894,150 +894,45 @@ test(
   },
 );
 
-test("deferred authorization refuses a revoked requester before provider execution", async () => {
-  let generated = false;
-  const f = workerFixture(
-    async () => {
-      generated = true;
-      return { stream: Readable.from(["private"]), mime_type: "text/csv" };
-    },
-    {
-      jobAuthorizers: new Map([
-        [
-          "sales",
-          async () => {
-            throw new Error("revoked");
-          },
-        ],
-      ]),
-    },
-  );
-  f.row.owner_scope = "company:a";
-  f.row.requested_by = { actor_type: "user", actor_id: "bob" };
-  await assert.rejects(
-    processDocumentJob(f.container, f.row.id),
-    /authorization/i,
-  );
-  assert.equal(generated, false);
-  assert.equal(f.row.status, "failed");
-  assert.equal(f.row.error_code, "AUTHORIZATION_DENIED");
-  assert.equal(f.uploads(), 0);
-});
-test("revocation while rendering prevents upload and publication", async () => {
-  let allowed = true;
-  const f = workerFixture(
-    async () => {
-      allowed = false;
-      return { stream: Readable.from(["private"]), mime_type: "text/csv" };
-    },
-    {
-      jobAuthorizers: new Map([
-        [
-          "sales",
-          async () => {
-            if (!allowed) throw new Error("revoked");
-          },
-        ],
-      ]),
-    },
-  );
-  await assert.rejects(
-    processDocumentJob(f.container, f.row.id),
-    /authorization/i,
-  );
-  assert.equal(f.row.status, "failed");
-  assert.equal(f.row.error_code, "AUTHORIZATION_DENIED");
-  assert.equal(f.uploads(), 0);
-});
-test("revocation after upload prevents the ready commit and cleans the private file", async () => {
-  let allowed = true;
-  const f = workerFixture(
-    async () => ({ stream: Readable.from(["private"]), mime_type: "text/csv" }),
-    {
-      jobAuthorizers: new Map([
-        [
-          "sales",
-          async () => {
-            if (!allowed) throw new Error("revoked");
-          },
-        ],
-      ]),
-    },
-  );
-  const allocate = f.files.getUploadStream;
-  f.files.getUploadStream = async () => {
-    const upload = await allocate();
-    const original = upload.promise;
-    upload.promise = original.then((value) => {
-      allowed = false;
-      return value;
-    });
-    return upload;
-  };
-  await assert.rejects(
-    processDocumentJob(f.container, f.row.id),
-    /authorization/i,
-  );
-  assert.equal(f.row.status, "failed");
-  assert.equal(f.row.file_id, undefined);
-  assert.deepEqual(f.deleted, ["file-key"]);
+test("ready jobs persist only native permanent public upload URLs, with visibility passed to File", async () => {
+  for (const [access, allocationUrl, completionUrl, expected] of [
+    ["public", "https://cdn.test/allocated.csv", "https://cdn.test/completed.csv", "https://cdn.test/allocated.csv"],
+    ["public", undefined, "https://cdn.test/completed.csv", "https://cdn.test/completed.csv"],
+    ["private", "https://files.test/private?X-Amz-Signature=secret", undefined, null],
+    ["public", undefined, undefined, null],
+    ["public", "javascript:alert(1)", undefined, null],
+    ["public", "https://files.test/file?X-Amz-Signature=secret", undefined, null],
+  ] as const) {
+    const f = workerFixture(async () => ({ stream: Readable.from(["data"]), mime_type: "text/csv" }));
+    f.row.access = access;
+    const original = f.files.getUploadStream;
+    f.files.getUploadStream = async (data?: any) => {
+      assert.equal(data.access, access);
+      const upload = await original();
+      return { ...upload, url: allocationUrl, promise: upload.promise.then(() => ({ url: completionUrl })) };
+    };
+    const result = await processDocumentJob(f.container, f.row.id);
+    assert.equal(result?.status, "ready");
+    assert.equal(result?.public_url, expected);
+    assert.equal(f.row.public_url, expected);
+    // Replayed worker delivery cannot render/upload again or change the saved URL.
+    await processDocumentJob(f.container, f.row.id);
+    assert.equal(f.uploads(), 1);
+    assert.equal(f.row.public_url, expected);
+  }
 });
 
-test("a revoked original requester cannot retry under a worker identity", async () => {
-  const { retryDocumentJob } = await import("../src/async");
-  const f = workerFixture(
-    async () => ({ stream: Readable.from(["private"]), mime_type: "text/csv" }),
-    {
-      jobAuthorizers: new Map([
-        [
-          "sales",
-          async () => {
-            throw new Error("revoked");
-          },
-        ],
-      ]),
-    },
-  );
-  f.row.status = "failed";
-  let controlled = false;
-  f.service.controlDocumentJob = async () => {
-    controlled = true;
-    return f.row;
+test("a stale attempt cannot publish its native public URL", async () => {
+  const f = workerFixture(async () => ({ stream: Readable.from(["data"]), mime_type: "text/csv" }));
+  f.row.access = "public";
+  const originalUpload = f.files.getUploadStream;
+  f.files.getUploadStream = async () => ({ ...await originalUpload(), url: "https://cdn.test/stale.csv" });
+  const originalFence = f.service.fenceDocumentJob;
+  f.service.fenceDocumentJob = async (id: string, attempt: string, data: any) => {
+    if (data.status === "ready") f.row.attempt_id = "replacement";
+    return originalFence(id, attempt, data);
   };
-  await assert.rejects(
-    retryDocumentJob(f.container, f.row.id),
-    /authorization/i,
-  );
-  assert.equal(controlled, false);
-  assert.equal(f.row.status, "failed");
-});
-test("heartbeat revocation aborts a provider which is still rendering", async () => {
-  let allowed = true;
-  const f = workerFixture(
-    async (ctx) => {
-      allowed = false;
-      await new Promise<void>((resolve) =>
-        ctx.signal.addEventListener("abort", () => resolve(), { once: true }),
-      );
-      ctx.signal.throwIfAborted();
-      return { stream: Readable.from(["private"]), mime_type: "text/csv" };
-    },
-    {
-      jobAuthorizers: new Map([
-        [
-          "sales",
-          async () => {
-            if (!allowed) throw new Error("revoked");
-          },
-        ],
-      ]),
-    },
-  );
-  await assert.rejects(
-    processDocumentJob(f.container, f.row.id),
-    /authorization/i,
-  );
-  assert.equal(f.row.status, "failed");
-  assert.equal(f.row.error_code, "AUTHORIZATION_DENIED");
-  assert.equal(f.uploads(), 0);
+  await assert.rejects(processDocumentJob(f.container, f.row.id), /fence rejected/);
+  assert.equal(f.row.public_url, undefined);
+  assert.notEqual(f.row.status, "ready");
 });

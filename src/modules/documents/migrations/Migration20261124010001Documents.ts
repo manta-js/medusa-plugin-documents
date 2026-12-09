@@ -1,4 +1,4 @@
-import { Migration20261124010000 } from "./Migration20261124010000";
+import { Migration20261124010000 } from "../schema/document-tables";
 
 // The historical timestamp is shared by Documents and Purchase Rules. Medusa
 // uses a shared migration ledger, so initialize this module under its own name.

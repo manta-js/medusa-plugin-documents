@@ -24,7 +24,9 @@
     "swc": true
   },
   "include": [
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    ".medusa/types/*"
   ],
   "exclude": [
     "node_modules",
@@ -34,6 +36,7 @@
     ".cache",
     "eslint.config.*",
     "tests",
-    "build"
+    "build",
+    "providers"
   ]
 }

@@ -1,3 +1,6 @@
+import { validateRegisteredDocumentTags } from "../lib/document-tags";
+import { nativeFileUrl } from "../lib/file-url";
+import { drainDocumentJobContinuations } from "../lib/continuations";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, rmdir, rm, realpath, lstat } from "node:fs/promises";
@@ -19,11 +22,6 @@ import type {
 import type DocumentsModuleService from "../modules/documents/service";
 import { validateDocumentJobRequest, validateJobJson } from "../lib/job-schema";
 import type { DocumentJob, DocumentJobRequest } from "../lib/job-types";
-import {
-  assertDocumentJobAuthorized,
-  getDocumentRequester,
-  DocumentJobAuthorizationError,
-} from "../lib/job-authorization";
 export const DOCUMENT_JOB_WORKFLOW = "manta-document-job";
 export const DOCUMENT_JOB_STEP = "manta-document-job-await-worker";
 export const DOCUMENT_JOB_EVENT = "manta.documents.job.requested";
@@ -258,13 +256,15 @@ export async function submitDocumentJob(
   container: MedusaContainer,
   raw: DocumentJobRequest,
 ): Promise<DocumentJob> {
-  const initiatingActor = getDocumentRequester(container);
-  const request = validateDocumentJobRequest({
-    ...raw,
-    ...(initiatingActor ? { requested_by: initiatingActor } : {}),
-  });
+  const request = validateDocumentJobRequest(raw);
   const service = serviceOf(container);
-  await assertDocumentJobAuthorized(container, request, "submit");
+  const tags = validateRegisteredDocumentTags(request.tags, service.tagDefinitions);
+  // Empty tags are equivalent to old requests, keeping historical idempotency fingerprints valid.
+  if (tags.length) request.tags = tags;
+  else delete request.tags;
+  const metadata = request.metadata ?? {};
+  // Preserve fingerprints from before metadata existed; all empty forms are equivalent.
+  if (!Object.keys(metadata).length) delete request.metadata;
   const provider = service.jobProviders.get(request.provider_id);
   if (!provider || !provider.formats.includes(request.format))
     throw new MedusaError(
@@ -277,10 +277,12 @@ export async function submitDocumentJob(
       "Private File storage must be verified in Documents module options",
     );
   const fingerprint = createHash("sha256")
-    .update(canonical({ ...request, requested_by: undefined }))
+    .update(canonical(request))
     .digest("hex");
   const job = (await service.admitDocumentJob({
     ...request,
+    tags,
+    metadata,
     fingerprint,
   })) as unknown as DocumentJob;
   if (job.status === "queued") {
@@ -302,39 +304,45 @@ export async function submitDocumentJob(
   return job;
 }
 
+function providerFailureCode(error: unknown): string {
+  if (error && typeof error === "object") {
+    const descriptor = Object.getOwnPropertyDescriptor(error, "code");
+    if (descriptor && "value" in descriptor && descriptor.value === "CSV_REQUIRES_SINGLE_SHEET") return descriptor.value;
+  }
+  return "GENERATION_FAILED";
+}
+
 async function acknowledge(container: MedusaContainer, job: DocumentJob) {
-  if (!job.workflow_transaction_id) return;
-  const engine = container.resolve<IWorkflowEngineService>(
-    Modules.WORKFLOW_ENGINE,
-  );
-  const response = {
-    idempotencyKey: {
-      workflowId: DOCUMENT_JOB_WORKFLOW,
-      transactionId: job.workflow_transaction_id,
-      stepId: DOCUMENT_JOB_STEP,
-      action: "invoke" as const,
-    },
-    stepResponse: new StepResponse({ job_id: job.id, status: job.status }),
-  };
-  try {
-    await engine.setStepSuccess(response);
-  } catch (error) {
-    // Cancellation may commit in the admission/dispatch crash gap, before the execution exists.
-    // Starting the same transaction is idempotent; a terminal job cannot be claimed by the emitted worker.
+  if (!job.workflow_transaction_id || job.workflow_step_id === "acknowledged") return;
+  const engine = container.resolve<IWorkflowEngineService>(Modules.WORKFLOW_ENGINE);
+  const accepted = async () => {
     try {
-      await engine.run(DOCUMENT_JOB_WORKFLOW, {
-        input: { job_id: job.id },
-        transactionId: job.workflow_transaction_id,
-      });
-      await engine.setStepSuccess(response);
-    } catch {
-      throw error;
+      const execution = await engine.retrieveWorkflowExecution({ workflow_id: DOCUMENT_JOB_WORKFLOW, transaction_id: job.workflow_transaction_id! });
+      const steps = Object.values(execution.execution?.steps ?? {}) as any[];
+      return steps.some(step => step.definition?.action === DOCUMENT_JOB_STEP && step.invoke?.state === "done" && step.invoke?.status === "ok");
+    } catch { return false; }
+  };
+  const deliver = async () => {
+    const result = await engine.setStepSuccess({
+      idempotencyKey: { workflowId: DOCUMENT_JOB_WORKFLOW, transactionId: job.workflow_transaction_id!, stepId: DOCUMENT_JOB_STEP, action: "invoke" },
+      stepResponse: new StepResponse({ job_id: job.id, status: job.status }),
+    });
+    if (result?.thrownError) throw result.thrownError;
+  };
+  if (!(await accepted())) {
+    try { await deliver(); }
+    catch (error) {
+      if (!(await accepted())) {
+        // Cancellation can commit before the internal execution exists. Reusing its
+        // persisted identity here is safe; Retry creates an entirely new identity.
+        try {
+          await engine.run(DOCUMENT_JOB_WORKFLOW, { input: { job_id: job.id }, transactionId: job.workflow_transaction_id });
+          await deliver();
+        } catch { if (!(await accepted())) throw error; }
+      }
     }
   }
-  await serviceOf(container).acknowledgeDocumentJob(
-    job.id,
-    job.workflow_transaction_id,
-  );
+  await serviceOf(container).acknowledgeDocumentJob(job.id, job.workflow_transaction_id);
 }
 
 export async function processDocumentJob(
@@ -348,6 +356,13 @@ export async function processDocumentJob(
     "Document claim timed out",
   )) as (DocumentJob & { workspace_path?: string }) | null;
   if (!job) return null;
+  if (job.status !== "running") {
+    // A reclaimed crash can exhaust its recovery budget atomically at claim time.
+    await bounded(acknowledge(container, job), cleanupMs(service), "Lost worker acknowledgement timed out").catch(() => undefined);
+    await bounded(drainDocumentJobContinuations(container, id), cleanupMs(service), "Lost worker continuation timed out").catch(() => undefined);
+    await wakeQueuedWork(container).catch(() => undefined);
+    return job;
+  }
   const attempt = job.attempt_id!;
   const controller = new AbortController();
   let heartbeat: ReturnType<typeof setInterval> | undefined;
@@ -373,7 +388,6 @@ export async function processDocumentJob(
     controller.abort(error);
   }, service.maxDurationMs);
   const beat = async () => {
-    await assertDocumentJobAuthorized(container, job, "heartbeat");
     await fence({
       heartbeat_at: new Date(),
       lease_expires_at: new Date(Date.now() + service.leaseMs),
@@ -407,10 +421,6 @@ export async function processDocumentJob(
         controller.signal,
       );
     }
-    await abortable(
-      assertDocumentJobAuthorized(container, job, "execute"),
-      controller.signal,
-    );
     const provider = service.jobProviders.get(job.provider_id);
     if (!provider)
       throw new MedusaError(
@@ -505,10 +515,6 @@ export async function processDocumentJob(
           "Document artifact must belong to its attempt workspace",
         );
     }
-    await abortable(
-      assertDocumentJobAuthorized(container, job, "publish"),
-      controller.signal,
-    );
     await fence({ status: "uploading" });
     const allocation = files.getUploadStream({
       filename: `${id}-${attempt}.${job.format}`,
@@ -596,13 +602,17 @@ export async function processDocumentJob(
     const result = await abortable(uploadResult, controller.signal);
     if ("error" in result) throw result.error;
     controller.signal.throwIfAborted();
-    await abortable(
-      assertDocumentJobAuthorized(container, job, "publish"),
-      controller.signal,
-    );
     const ready = (await fence({
       status: "ready",
       file_id: upload.fileKey,
+      public_url: job.access === "public"
+        ? nativeFileUrl(upload.url, true) ?? nativeFileUrl(
+            result.value && typeof result.value === "object" && "url" in result.value
+              ? result.value.url
+              : null,
+            true,
+          )
+        : null,
       mime_type: artifact.mime_type,
       upload_file_id: null,
       byte_size: bytes,
@@ -610,11 +620,6 @@ export async function processDocumentJob(
       lease_expires_at: null,
     })) as unknown as DocumentJob;
     committed = true;
-    void bounded(
-      acknowledge(container, ready),
-      cleanupMs(service),
-      "Document workflow acknowledgement timed out",
-    ).catch(() => undefined); // Reconciler owns the durable completion gap.
     return ready;
   } catch (error) {
     originalError ??= error;
@@ -627,11 +632,6 @@ export async function processDocumentJob(
       // The transaction committed but its response was lost. The persisted
       // canonical File must survive; never use a local boolean as its authority.
       committed = true;
-      void bounded(
-        acknowledge(container, current),
-        cleanupMs(service),
-        "Recovered document acknowledgement timed out",
-      ).catch(() => undefined);
       return current;
     }
     if (
@@ -644,11 +644,9 @@ export async function processDocumentJob(
             status: current.cancel_requested ? "cancelled" : "failed",
             error_code: current.cancel_requested
               ? "CANCELLED"
-              : originalError instanceof DocumentJobAuthorizationError
-                ? "AUTHORIZATION_DENIED"
-                : timedOut
-                  ? "GENERATION_TIMEOUT"
-                  : "GENERATION_FAILED",
+              : timedOut
+                ? "GENERATION_TIMEOUT"
+                : providerFailureCode(originalError),
             lease_expires_at: null,
           }),
           cleanupMs(service),
@@ -662,6 +660,11 @@ export async function processDocumentJob(
   } finally {
     clearTimeout(deadline);
     if (heartbeat) clearInterval(heartbeat);
+    // Preserve the internal execution identity until every terminal outcome is accepted.
+    const terminalJob = await bounded(service.retrieveDocumentJob(id), cleanupMs(service), "Terminal acknowledgement lookup timed out").catch(() => null) as unknown as DocumentJob | null;
+    if (terminalJob && ["ready", "failed", "cancelled"].includes(terminalJob.status))
+      await bounded(acknowledge(container, terminalJob), cleanupMs(service), "Terminal acknowledgement timed out").catch(() => undefined);
+    void drainDocumentJobContinuations(container, id).catch(() => undefined);
     if (!committed) {
       sourceStream?.destroy();
       uploadStream?.destroy(
@@ -723,14 +726,11 @@ export async function cancelDocumentJob(
   return serviceOf(container).controlDocumentJob(id, "cancel");
 }
 export async function retryDocumentJob(container: MedusaContainer, id: string) {
-  const existing = (await serviceOf(container).retrieveDocumentJob(
-    id,
-  )) as unknown as DocumentJob;
-  await assertDocumentJobAuthorized(container, existing, "retry");
-  const job = (await serviceOf(container).controlDocumentJob(
-    id,
-    "retry",
-  )) as unknown as DocumentJob;
+  const service = serviceOf(container);
+  const previous = await service.retrieveDocumentJob(id) as unknown as DocumentJob;
+  if (["failed", "cancelled"].includes(previous.status) && previous.workflow_transaction_id && previous.workflow_step_id !== "acknowledged")
+    await bounded(acknowledge(container, previous), cleanupMs(service), "Previous document execution acknowledgement timed out");
+  const job = await service.controlDocumentJob(id, "retry") as unknown as DocumentJob;
   try {
     await bounded(
       dispatch(container, job),
@@ -746,6 +746,12 @@ export async function retryDocumentJob(container: MedusaContainer, id: string) {
 }
 export async function reconcileDocumentJobs(container: MedusaContainer) {
   const service = serviceOf(container);
+  await bounded(Promise.resolve().then(() => service.expireDocumentContinuations()), cleanupMs(service), "Document continuation expiry timed out").catch(() => undefined);
+  await bounded(
+    drainDocumentJobContinuations(container),
+    cleanupMs(service),
+    "Document parent continuation reconciliation timed out",
+  ).catch(() => undefined);
   const orphans = await bounded(
     service.listOrphanDocumentUploads(),
     cleanupMs(service),
@@ -822,9 +828,9 @@ export async function reconcileDocumentJobs(container: MedusaContainer) {
           "Document terminal workflow acknowledgement timed out",
         );
     } catch (error) {
-      container
-        .resolve<any>(ContainerRegistrationKeys.LOGGER)
-        .error(`Document reconciliation failed for ${job.id}`, error);
+      // A broken terminal cleanup must not monopolize the bounded reconciliation page.
+      await bounded(Promise.resolve().then(() => service.deferDocumentJobReconciliation(job.id)), cleanupMs(service), "Document reconciliation rotation timed out").catch(() => undefined);
+      container.resolve<any>(ContainerRegistrationKeys.LOGGER).error(`Document reconciliation failed for ${job.id}`, error);
     }
   }
 }
