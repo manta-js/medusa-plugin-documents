@@ -1,4 +1,4 @@
-import { Drawer, Input, StatusBadge, Text } from "@medusajs/ui";
+import { Drawer, Input, StatusBadge, Text, TooltipProvider } from "@medusajs/ui";
 import { Spinner } from "@medusajs/icons";
 import { useId, useRef, type ReactNode } from "react";
 import { DocumentPreviewPane } from "./document-preview";
@@ -38,7 +38,7 @@ export function DocumentReviewDrawer({ document, actions, link, error, tagDefini
   const state = document && statusPresentation(document);
   const percentage = document && generationProgress(document);
   const active = !!document && isDocumentActive(document);
-  return <Drawer open={!!document} onOpenChange={open => { if (!open) onClose(); }}>
+  return <TooltipProvider><Drawer open={!!document} onOpenChange={open => { if (!open) onClose(); }}>
     <Drawer.Content className="min-w-0 overflow-hidden sm:w-[calc(100vw-64px)] sm:max-w-6xl" aria-describedby="document-review-description" onOpenAutoFocus={() => { const active = window.document.activeElement; if (active instanceof HTMLElement) opener.current = active; }} onCloseAutoFocus={event => { if (opener.current?.isConnected) { event.preventDefault(); opener.current.focus(); } }}>
       <Drawer.Header className="min-w-0"><Drawer.Title className="truncate">{document?.filename || "Document"}</Drawer.Title><Drawer.Description id="document-review-description">Document information and preview</Drawer.Description></Drawer.Header>
       {document && state && <>
@@ -61,5 +61,5 @@ export function DocumentReviewDrawer({ document, actions, link, error, tagDefini
         <Drawer.Footer className="shrink-0 justify-end">{actions}</Drawer.Footer>
       </>}
     </Drawer.Content>
-  </Drawer>;
+  </Drawer></TooltipProvider>;
 }
