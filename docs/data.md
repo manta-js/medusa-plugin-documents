@@ -4,7 +4,9 @@ A generation request produces one durable job. When rendering and File upload su
 
 ## Choose the request identity
 
-Use `provider_id` to select a configured renderer and `format` to select one of its outputs. Several PDF providers can coexist. Each provider owns its `input` schema, template references and template versions; React PDF, pdfme, pdfmake and Excel templates are not interchangeable.
+A business template declares its engine, output format, version, tags and native layout. Submit it with `template` and `data` from trusted server code. Several PDF engines can coexist alongside Excel. React PDF, PDFme, PDFMake and Excel layouts keep their own authoring models.
+
+The saved job retains a serializable engine/template reference and data. Its `provider_id`, `format` and `input` fields also support the lower-level provider admission contract; application buttons can use the template-first API.
 
 Give every intended document a stable `idempotency_key`. Trusted server callers also assign `owner_scope`; HTTP derives it from the merchant actor. Together they identify an admission. An identical canonical request returns the same job. A changed request with the same owner/key conflicts. Use a new key when data, template revision or intended output changes.
 
@@ -27,7 +29,7 @@ Progress is optional. `completed`, optional `total`, and optional `phase` descri
 
 ## Classify with tags
 
-Declare the application's allowed tags using `defineDocumentTags`. `DocumentTagId<typeof definitions>` and `DocumentJobRequest<Tag>` preserve those IDs in TypeScript. A registry accepts up to 100 definitions. IDs are lowercase slugs beginning with a letter, at most 64 characters; labels are nonempty and at most 100 characters. Requests may select up to 20 registered IDs. IDs are normalized to a sorted unique list before idempotency checks.
+Declare default tags with `tags: [{ id, label }]` in each template. Shared application tags can also use `defineDocumentTags`. `DocumentTagId<typeof definitions>` and `DocumentJobRequest<Tag>` preserve those IDs in TypeScript. A registry accepts up to 100 definitions. IDs are lowercase slugs beginning with a letter, at most 64 characters; labels are nonempty and at most 100 characters. Requests may select up to 20 registered IDs. IDs are normalized to a sorted unique list before idempotency checks.
 
 The Admin displays registered labels and filters by one exact tag. Retired labels do not erase saved IDs. A tag describes a document; it does not grant access or attach a Medusa business entity.
 

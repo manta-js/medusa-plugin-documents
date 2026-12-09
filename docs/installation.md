@@ -18,15 +18,15 @@ This walkthrough starts from that operational project. Keep its working database
 npm install @mantajs/documents@0.5.0
 ```
 
-React PDF, pdfme, pdfmake and Excel are available through this package's provider subpaths. This first invoice uses pdfmake and a small application-owned template.
+React PDF, PDFMake, PDFme and Excel are included. This first invoice declares PDFMake as its rendering engine.
 
-## 2. Register the invoice template
+## 2. Declare the invoice template
 
-Create `src/documents/invoice-provider.ts`:
+Create `src/documents/invoice.ts`:
 
 ```ts
-import { defineDocumentTags } from "@mantajs/documents"
-import { createPdfmakeProvider, type TDocumentDefinitions } from "@mantajs/documents/providers/pdfmake"
+import { defineDocumentTemplate } from "@mantajs/documents"
+import { type TDocumentDefinitions } from "@mantajs/documents/providers/pdfmake"
 
 type InvoiceLine = { name: string; quantity: number; unitPrice: number }
 
@@ -45,51 +45,47 @@ function readLine(value: unknown): InvoiceLine {
   return { name: row.name, quantity: row.quantity, unitPrice: row.unitPrice }
 }
 
-export const documentTags = defineDocumentTags([
-  { id: "invoice", label: "Invoice" },
-] as const)
-
-export const invoiceProvider = createPdfmakeProvider({
-  id: "invoice-pdf",
-  templates: {
-    invoice: {
-      "1": (data): TDocumentDefinitions => {
-        if (
-          typeof data.reference !== "string" ||
-          typeof data.customerName !== "string" ||
-          typeof data.currency !== "string" ||
-          !Array.isArray(data.items)
-        ) {
-          throw new Error("The invoice requires its reference, customer, currency and items")
-        }
-        const lines = data.items.map(readLine)
-        const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0)
-        return {
-          content: [
-            { text: "Northstar Supply", fontSize: 12, margin: [0, 0, 0, 8] },
-            { text: `Invoice ${data.reference}`, fontSize: 24, bold: true },
-            { text: data.customerName, margin: [0, 8, 0, 16] },
-            {
-              table: {
-                headerRows: 1,
-                widths: ["*", "auto", "auto", "auto"],
-                body: [
-                  ["Item", "Quantity", `Unit price (${data.currency})`, "Line subtotal"],
-                  ...lines.map((line) => [
-                    line.name,
-                    String(line.quantity),
-                    line.unitPrice.toFixed(2),
-                    (line.quantity * line.unitPrice).toFixed(2),
-                  ]),
-                ],
-              },
-            },
-            { text: `Items subtotal: ${subtotal.toFixed(2)} ${data.currency}`, margin: [0, 16, 0, 8] },
-            { text: "Teaching example: tax, shipping, discounts and required legal fields are not included.", fontSize: 9 },
-          ],
-        }
-      },
-    },
+export const invoice = defineDocumentTemplate({
+  id: "invoice",
+  version: "1",
+  engine: "pdfmake",
+  format: "pdf",
+  tags: [{ id: "invoice", label: "Invoice" }],
+  layout: (data): TDocumentDefinitions => {
+    if (
+      typeof data.reference !== "string" ||
+      typeof data.customerName !== "string" ||
+      typeof data.currency !== "string" ||
+      !Array.isArray(data.items)
+    ) {
+      throw new Error("The invoice requires its reference, customer, currency and items")
+    }
+    const lines = data.items.map(readLine)
+    const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0)
+    return {
+      content: [
+        { text: "Northstar Supply", fontSize: 12, margin: [0, 0, 0, 8] },
+        { text: `Invoice ${data.reference}`, fontSize: 24, bold: true },
+        { text: data.customerName, margin: [0, 8, 0, 16] },
+        {
+          table: {
+            headerRows: 1,
+            widths: ["*", "auto", "auto", "auto"],
+            body: [
+              ["Item", "Quantity", `Unit price (${data.currency})`, "Line subtotal"],
+              ...lines.map((line) => [
+                line.name,
+                String(line.quantity),
+                line.unitPrice.toFixed(2),
+                (line.quantity * line.unitPrice).toFixed(2),
+              ]),
+            ],
+          },
+        },
+        { text: `Items subtotal: ${subtotal.toFixed(2)} ${data.currency}`, margin: [0, 16, 0, 8] },
+        { text: "Teaching example: tax, shipping, discounts and required legal fields are not included.", fontSize: 9 },
+      ],
+    }
   },
 })
 ```
@@ -98,20 +94,12 @@ The layout is application code. It reads a prepared data snapshot; it does not c
 
 ## 3. Configure the plugin on the API and worker
 
-In the existing `medusa-config.ts`, import the provider and tags:
-
-```ts
-import { invoiceProvider, documentTags } from "./src/documents/invoice-provider"
-```
-
 Add one entry to the existing `plugins` array:
 
 ```ts
 {
   resolve: "@mantajs/documents",
   options: {
-    providers: [invoiceProvider],
-    tags: documentTags,
     private_storage_verified: true,
     max_concurrency: 1,
   },
@@ -122,7 +110,9 @@ The native plugin discovers its Documents module and passes these options to it.
 
 Set `private_storage_verified: true` only after the configured File provider's private-storage behaviour has actually been verified. This setting records that prerequisite; it does not make a public directory private. The example invoice deliberately uses private access.
 
-Use the same plugin configuration and providers in the API and worker processes. In `projectConfig`, keep the native Redis URL and use the application's server/worker mode setting:
+Keep the same application build, template revisions and plugin configuration on the API and worker. Templates live in `src/documents/` and are compiled by the application build. Export each template declaration from its file. No template or built-in engine registration is needed in `medusa-config.ts`.
+
+In `projectConfig`, keep the native Redis URL and use the application's server/worker mode setting:
 
 ```ts
 redisUrl: process.env.REDIS_URL,
@@ -144,6 +134,7 @@ import type {
 } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { submitDocumentJob } from "@mantajs/documents"
+import { invoice } from "../../../../../../documents/invoice"
 
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const actorId = req.auth_context?.actor_id
@@ -177,29 +168,23 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   const reference = rawReference
   const sourceRevision = String(order.version ?? 1)
   const document = await submitDocumentJob(req.scope, {
-    provider_id: "invoice-pdf",
-    format: "pdf",
+    template: invoice,
     filename: `Northstar invoice ${reference}.pdf`,
     access: "private",
-    tags: ["invoice"],
     metadata: { order_id: order.id, customer_id: order.customer_id ?? null },
     source_ref: order.id,
     source_revision: sourceRevision,
-    input: {
-      templateRef: "invoice",
-      templateVersion: "1",
-      data: {
-        reference,
-        customerName: customer
-          ? [customer.first_name, customer.last_name].filter(Boolean).join(" ")
-          : "Customer",
-        currency: order.currency_code.toUpperCase(),
-        items: (order.items ?? []).map((item) => ({
-          name: item.title,
-          quantity: Number(item.quantity),
-          unitPrice: Number(item.unit_price),
-        })),
-      },
+    data: {
+      reference,
+      customerName: customer
+        ? [customer.first_name, customer.last_name].filter(Boolean).join(" ")
+        : "Customer",
+      currency: order.currency_code.toUpperCase(),
+      items: (order.items ?? []).map((item) => ({
+        name: item.title,
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.unit_price),
+      })),
     },
     owner_scope: `merchant:${actorId}`,
     idempotency_key: `invoice:${order.id}:${sourceRevision}:template-1`,
@@ -347,4 +332,4 @@ Open an order in Medusa Admin and click **Generate invoice** in your application
 
 For the prepared Northstar Supply data, the result is **Northstar invoice NS-1042.pdf**, with Emma Reed and the illustrative EUR 377.00 items subtotal. A fast generation can already be Ready when the library opens. Repeating the same request for the same source/template revision reuses the saved job; changed inputs need an appropriate new revision/key.
 
-You now have an application button, authoritative server-side data, a registered template and an asynchronously generated document in Medusa. Customer downloads, notifications and order-document lists are the next integrations, not hidden features of this first button.
+You now have an application button, authoritative server-side data, a business template and an asynchronously generated document in Medusa. Customer downloads, notifications and order-document lists are the next integrations, not hidden features of this first button.

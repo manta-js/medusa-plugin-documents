@@ -6,13 +6,13 @@ Emma Reed has ordered two Jackets and one Backpack from Northstar Supply. The te
 
 The order holds the products, quantities and amounts. The invoice layout decides where that information appears on the page. These are separate inputs: changing a layout does not change what Emma ordered.
 
-The application reads the order on the server, prepares a snapshot and chooses a registered template. The browser's Generate invoice button requests that action. It does not supply authoritative prices, customer ownership or executable template code.
+The application reads the order on the server, prepares a snapshot and imports its invoice template. The browser's Generate invoice button requests that action. It does not supply authoritative prices, customer ownership or executable template code.
 
-In the [first invoice](installation.md), PDFMake interprets a template callback. The request names its provider, template reference and version. Documents can then keep the request even after the original HTTP action returns.
+In the [first invoice](installation.md), PDFMake interprets a template callback. The invoice declaration selects PDFMake, its PDF format, tags and layout version. The action submits that template with the order data. Documents keeps the serializable request after the original HTTP action returns.
 
 ## 2. Know what the team is waiting for
 
-An accepted request is not yet a finished PDF. It may wait for a worker, run through the selected provider and then upload through Medusa File. Ready means the generation has committed a stored file reference.
+An accepted request is not yet a finished PDF. It may wait for a worker, run through the template's rendering engine and then upload through Medusa File. Ready means the generation has committed a stored file reference.
 
 The Documents table shows this journey. Open the row to review the request and its file. A PDF preview stays inside the Admin; a spreadsheet uses a read-only sheet view.
 
@@ -32,8 +32,20 @@ To show Emma her invoice in a customer account, the application authenticates he
 
 A quote, packing slip or customs document can use another template and data snapshot. The application supplies the required business data and decides when generation should happen. Documents supplies the common request, lifecycle, File storage and Admin library.
 
-An illustrated line sheet uses the Excel provider's sheets and columns. A React PDF layout uses React PDF components. PDFme uses its own PDF template model. These formats keep their own authoring rules while sharing the same generation lifecycle.
+An illustrated line sheet uses the Excel template's sheets and columns. A React PDF layout uses React PDF components. PDFme uses its own PDF template model. These formats keep their own authoring rules while sharing the same generation lifecycle.
 
 The application can continue immediately after submission, or let a native persisted workflow wait for Ready before its next step. A notification after generation is an application step following that successful wait. Documents does not independently send the message or emit a public Ready webhook.
 
-[Choose a provider](providers/index.md) · [Build an integration](use-cases.md) · [Look up an interface](api.md)
+[Choose a template technology](providers/index.md) · [Build an integration](use-cases.md) · [Look up an interface](api.md)
+
+## How the Medusa pieces work together
+
+The **Documents module** keeps the saved request, status, attempts and File reference. It gives the Admin library a durable record to display.
+
+A **workflow** coordinates an action. A simple action submits generation and returns; a persisted parent workflow can wait for Ready before sending a message or continuing another business task.
+
+The **queue** carries accepted work to a worker so the button can return while the file is generated. The worker reads the saved request and uses the matching application template version.
+
+The **rendering engine** turns that template's layout and data into file bytes. React PDF composes React document components, PDFMake lays out text and tables, PDFme fills positioned fields, and Excel builds sheets and rows.
+
+**Medusa File** stores the completed bytes through the application's configured storage provider. Documents retains its File ID. The application decides who may receive the file and checks that permission when serving a customer.

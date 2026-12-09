@@ -2,9 +2,9 @@
 
 [Online documentation](https://mantajs.com/docs/medusa-plugins/documents/) · [Documentation en français](https://mantajs.com/fr/docs/medusa-plugins/documents/) · [Medusa plugins](https://mantajs.com/docs/medusa-plugins/)
 
-Use [the overview](docs/index.md) and [installation](docs/installation.md) to register `@mantajs/documents`. This package provides asynchronous document generation, built-in rendering providers and a generic Documents Admin page. The consuming application owns templates, datasets and business permissions.
+Use [the overview](docs/index.md) and [installation](docs/installation.md) to register `@mantajs/documents`. This package provides asynchronous document generation, built-in React PDF, PDFMake, PDFme and Excel engines and a generic Documents Admin page. The consuming application owns templates, datasets and business permissions.
 
-Use the public package entries described in [extensions](docs/extensions.md). New generation uses `submitDocumentJob` or `submitDocumentJobStep`; a persisted parent workflow can compose `awaitDocumentJobStep`. Keep provider and template registrations consistent on the API and worker. Select each request with `provider_id` and `format`.
+Use the public package entries described in [extensions](docs/extensions.md). Declare business templates with `defineDocumentTemplate` under `src/documents/`. Each declares its engine, format, version, tags and native layout. New server actions use `submitDocumentJob(container, { template, data, owner_scope, idempotency_key, ... })`. Use `documentJobRequest` to prepare a serializable request for `submitDocumentJobStep({ request })`; a persisted parent workflow can compose `awaitDocumentJobStep`. Deploy matching application code and retained template versions on API and worker. Built-in engines need no provider list in `medusa-config.ts`. The lower-level `provider_id` contract remains available for advanced and existing integrations.
 
 Validate the current actor's source permissions before invoking the server API. HTTP admission derives `owner_scope`; metadata and tags are descriptive, not authorization rules. Download and URL access use native Medusa authentication and the configured File provider. See [security](docs/security.md).
 

@@ -15,7 +15,7 @@ The 0.5.0 interfaces target this native Medusa profile:
 | npm used for validation | `11.21.3` |
 | TypeScript | `6.0.3` |
 
-One package exposes the React PDF, pdfme JSON/JSX, pdfmake and ExcelJS factories. Their template types are native to each provider. Public entry points and compatibility adapters are listed in [extensions](extensions.md).
+One package exposes the React PDF, pdfme JSON/JSX, pdfmake and ExcelJS factories. Business templates select their engine and retain its native layout type. The template-first server API coexists with the existing provider admission contract. Public entry points and compatibility adapters are listed in [extensions](extensions.md).
 
 Use the declared peer versions when installing into a Medusa application. Do not bypass conflicts with `--force` or `--legacy-peer-deps`. Other Medusa/UI patch releases, operating systems and storage adapters require application verification rather than an assumed compatibility claim.
 

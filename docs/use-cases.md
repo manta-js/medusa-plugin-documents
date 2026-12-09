@@ -146,10 +146,10 @@ export const generateReportWorkflow = createWorkflow(
 )
 ```
 
-The application prepares and authorizes `input.request` on the server. Keep the parent workflow's retention at least as long as the configured Documents continuation window. Do not expose this privileged workflow through the generic HTTP workflow runner.
+The application authorizes the source on the server and prepares `input.request` with `documentJobRequest(template, { data, owner_scope, idempotency_key, ... })` before invoking this workflow. The request is serializable; template callbacks stay in application files. Keep the parent workflow's retention at least as long as the configured Documents continuation window. Do not expose this privileged workflow through the generic HTTP workflow runner.
 
 `app.document.ready` belongs to this recipe. The plugin does not automatically emit that public event or deliver webhooks. Failed or cancelled jobs fail the wait step and skip the success action. Retrying a failed document does not automatically rerun a parent that already failed. A notification subscriber must deduplicate by the document/job identity and manage its own delivery retries.
 
 **Check the result:** success continues with a stored File ID, failure/cancellation does not send a ready message, and a repeated delivery does not notify twice.
 
-[Interfaces and errors](api.md) · [File and access boundaries](security.md) · [Provider choices](providers/index.md)
+[Interfaces and errors](api.md) · [File and access boundaries](security.md) · [Template technology choices](providers/index.md)

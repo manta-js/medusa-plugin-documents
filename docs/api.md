@@ -2,11 +2,37 @@
 
 All paths below start with `/admin/manta/documents`. They require a native Admin user session, bearer token or secret API key. Fine-grained access uses native Medusa RBAC when installed. [Security](security.md) describes the global library boundary.
 
-## Submit a generation
+## Submit a business template from server code
+
+An application button calls an authorized server action. That action imports its business template and supplies data:
+
+```ts
+import { submitDocumentJob, documentJobRequest } from "@mantajs/documents"
+import { invoice } from "./documents/invoice"
+
+// After authorizing the actor and reading the source data:
+const document = await submitDocumentJob(container, {
+  template: invoice,
+  data: { reference: "NS-1042", customer: "Emma Reed" },
+  owner_scope: "merchant:authorized-actor",
+  idempotency_key: "invoice:NS-1042:1",
+  filename: "Invoice NS-1042.pdf",
+  access: "private",
+  source_ref: "order_123",
+  source_revision: "1",
+  metadata: { order_id: "order_123" },
+})
+```
+
+The template declaration supplies engine, format, version and default tags. `filename` defaults to its ID plus the format extension. `access` defaults to private. Optional `tags` overrides the template defaults with allowed tag IDs. Business metadata and source references have the same limits as the HTTP contract below. The server caller supplies a trusted `owner_scope` and authorizes source access before submission.
+
+For a persisted workflow, call `documentJobRequest(invoice, { data, owner_scope, idempotency_key, ... })` in trusted server code and pass that serializable request to the workflow. The existing submission and await steps below then handle it. Keep executable template declarations outside persisted workflow input.
+
+## Submit through the provider HTTP contract
 
 `POST /admin/manta/documents` returns `202` with `{ document }` after admission. Rendering happens in the worker. A successful admission can later become a failed document, so follow its status.
 
-This example assumes the application has registered the `react-pdf` provider, the `summary` template revision `1`, and the `export` tag:
+This lower-level compatibility example assumes the application has registered the `react-pdf` provider, the `summary` template revision `1`, and the `export` tag:
 
 ```json
 {
@@ -90,7 +116,7 @@ export async function requestSummary(
 }
 ```
 
-The server request has the same fields as HTTP admission plus required `owner_scope`. This scope is an idempotency namespace, not a customer-access policy. The backend API is privileged: do not forward untrusted request bodies to it unchanged.
+The lower-level `DocumentJobRequest` has the same fields as HTTP admission plus required `owner_scope`. Template-first calls are normalized to that serializable request. This scope is an idempotency namespace, not a customer-access policy. The backend API is privileged: do not forward untrusted request bodies to it unchanged.
 
 ## Continue a persisted workflow after Ready
 
@@ -119,7 +145,7 @@ The Admin displays documents, without a template menu. Applications can still us
 
 - `GET /templates`: `{ templates, count, limit, offset }`. Optional `q`, `provider_id`, `format`, `limit` (default 25, maximum 200) and `offset` filters. It lists registered references and safe optional descriptors.
 - `POST /templates/preview`: fields `provider_id`, `template_ref`, optional `template_version`, `format`, optional `mode` (`example` by default or `structure`) and optional `idempotency_key`. Returns `202 { document }`. Only server-configured example/layout inputs are used. Missing example/layout support returns a conflict.
-- `POST /templates`: returns `410`. Register templates in application code instead of creating stored legacy definitions.
+- `POST /templates`: returns `410`. Declare business templates in application code instead of creating stored legacy definitions.
 
 ## Handle errors
 

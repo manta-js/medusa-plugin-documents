@@ -1,12 +1,12 @@
 # Generate PDF, Excel and CSV documents in Medusa
 
-Documents is a Medusa plugin that adds a document generation engine to your commerce backend. Generate PDF files, Excel workbooks (XLSX) and CSV exports from your own templates and business data.
+Documents generates PDFs, Excel workbooks (XLSX) and CSV exports in Medusa from your business templates and data. Author an invoice with PDFMake, a catalogue with React PDF, a positioned form with PDFme or a line sheet with Excel. All four rendering engines are included and can run together.
 
 [Online documentation](https://mantajs.com/docs/medusa-plugins/documents/) · [Documentation en français](https://mantajs.com/fr/docs/medusa-plugins/documents/) · [Medusa plugins](https://mantajs.com/docs/medusa-plugins/)
 
 Building document generation into a store means handling more than the file itself: processing requests, tracking progress, retrying failures, storing files and making the results available to your team. Documents brings that work together inside Medusa, with one extensible engine and a dashboard to follow every document.
 
-Install it in your Medusa project, choose your rendering engines and connect your templates and data. Documents works independently of Manta's B2B packages. You can also add providers for other document formats as your needs grow.
+Each template declares its rendering engine, format, version, tags and layout. Your application calls that template with its business data; Documents handles background generation and stores the result through Medusa File. It works independently of Manta's B2B packages and supports additional rendering engines.
 
 **[Generate your first invoice](installation.md)**
 
@@ -48,19 +48,17 @@ The same library can hold a public product catalogue and a private sales workboo
 
 [Explore the Products and Summary worksheets](providers/excel.md#review-the-workbook-in-medusa).
 
-[Example image credits](images/credits.md)
-
 ## One package, four rendering engines
 
-Install `@mantajs/documents` and configure the providers your application needs. React PDF, pdfme, pdfmake and Excel are available through provider subpaths in the same package. You can configure several engines together and choose a provider for each request.
+Install `@mantajs/documents` once. An invoice template can declare PDFMake while a catalogue declares React PDF and a sales workbook declares Excel. The template selects its engine; the button supplies the data. There is no built-in provider list to repeat in `medusa-config.ts`.
 
-Use React PDF for React-authored PDF layouts, pdfme for its PDF template and positioned-field model, pdfmake for flowing text and table definitions, and Excel for XLSX or CSV exports. Each provider owns its template format. A shared document workflow does not mean that one template source works in every engine.
+Use React PDF for React-authored PDF layouts, pdfme for its PDF template and positioned-field model, pdfmake for flowing text and table definitions, and Excel for XLSX or CSV exports. Each engine interprets its own layout format. A shared document workflow does not mean that one template source works in every engine.
 
-[Choose a provider](providers/index.md)
+[Choose a template technology](providers/index.md)
 
 ## From a button to a document
 
-1. Your application reads the relevant server-side data and selects a registered template.
+1. Your application reads the relevant server-side data and calls its business template.
 2. Documents accepts the request and a worker generates the file in the background.
 3. Your team finds the Ready file in Documents, or an application workflow continues after a successful durable wait.
 
@@ -68,7 +66,7 @@ The [first-invoice guide](installation.md) adds an application-owned order widge
 
 ## What your integration can use
 
-- Four built-in rendering engines in one package, with provider-specific templates.
+- Four built-in rendering engines in one package, selected by business templates.
 - Background generation, visible statuses and optional provider-reported progress.
 - Durable workflow waiting when the next action needs a finished file.
 - Retry and cancellation controls.
@@ -91,7 +89,7 @@ npm install @mantajs/documents@0.5.0
 
 ## Find the contract you need
 
-- [Configure providers and templates](extensions.md).
+- [Declare templates and extend rendering](extensions.md).
 - [Submit, follow, retry and cancel](api.md).
 - [Tags, metadata and document fields](data.md).
 - [File sharing and customer access](security.md).

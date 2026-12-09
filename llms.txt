@@ -1,6 +1,6 @@
 # @mantajs/documents 0.5.0
 
-> Documents is a Medusa plugin for generating and managing PDF files, Excel (XLSX) workbooks and CSV exports. It adds an extensible generation engine, background job tracking, retries, native Medusa File storage and an Admin document library to a Medusa project. Applications supply their own templates and business data. The plugin works independently of Manta B2B packages; custom providers can add other document formats.
+> Documents is a Medusa plugin for generating and managing PDF files, Excel (XLSX) workbooks and CSV exports. React PDF, PDFMake, PDFme and Excel are included. Application-owned business templates declare their engine, format, version, tags and layout; application actions submit a template with business data. Documents handles background jobs, retries, native Medusa File storage and an Admin document library. The plugin works independently of Manta B2B packages; custom providers can add other document formats.
 
 ## Start
 
@@ -15,7 +15,7 @@
 - [HTTP API and workflow usage](docs/api.md)
 - [HTTP route inventory](docs/api-route-inventory.md)
 - [Document data, states, tags and metadata](docs/data.md)
-- [Providers and public extensions](docs/extensions.md)
+- [Templates, engines and public extensions](docs/extensions.md)
 - [Authentication and File access](docs/security.md)
 - [Operating workers and handling recovery](docs/operations.md)
 - [Compatibility and boundaries](docs/compatibility.md)

@@ -2,7 +2,7 @@
 
 ## Changes
 
-- One `@mantajs/documents` plugin contains React PDF, pdfme, pdfmake and ExcelJS providers. Select each request by provider ID, including multiple PDF providers in the same application.
+- One `@mantajs/documents` plugin includes React PDF, PDFMake, PDFme and Excel. Business templates declare their engine, format, version, tags and native layout. An application action imports a template and submits its data. Multiple technologies coexist without listing built-in providers in `medusa-config.ts`.
 - Typed project-owned tags classify and filter documents. Generic JSON metadata stores application references independently of rendering input.
 - Asynchronous admission, progress, cancellation, retry and persisted workflow continuation share the same job API.
 - Native File references support authenticated downloads, public URLs and private-provider URLs.
@@ -20,16 +20,16 @@ Use the built-in entries instead of separate provider packages:
 | `@mantajs/documents-pdfme/jsx` | `@mantajs/documents/providers/pdfme/jsx` |
 | `@mantajs/documents-pdfmake` | `@mantajs/documents/providers/pdfmake` |
 
-Factory names remain `createExcelProvider`, `createPdfmeProvider`, `createPdfmeJsxProvider` and `createPdfmakeProvider`. React PDF remains at `/providers/react-pdf`; an explicit renderer module path is optional. Templates and data stay in the application.
+Advanced provider factory names remain `createExcelProvider`, `createPdfmeProvider`, `createPdfmeJsxProvider` and `createPdfmakeProvider`. React PDF remains at `/providers/react-pdf`; an explicit renderer module path is optional. Templates and data stay in the application.
 
 ## Upgrade an application
 
 1. Back up the document database and File storage together.
-2. Install compatible dependencies and follow [installation](installation.md) for the plugin configuration. Register matching providers/templates on API and worker.
+2. Install compatible dependencies and follow [installation](installation.md) for the plugin configuration. Deploy the same application build and retained template versions to API and worker.
 3. Run native Medusa migrations. The added job metadata and tag fields preserve historical records; removing code is not deleting files.
 4. Check admission, Ready/download, a failed request, cancellation/retry and any parent workflow in the application. Verify public/private File access and real roles.
 5. Keep existing template versions and source revisions stable. Submit a new idempotency key when changing an intended document.
 
-Legacy generated-document records remain available for authorized read/download. Stored-template creation returns `410`; new templates are provider registrations. The old Buffer renderer classes, low-level generation utilities and legacy workflow aliases are compatibility exports, not a `forceSync` job option. Use the asynchronous submission and await steps for new integrations.
+Legacy generated-document records remain available for authorized read/download. Stored-template creation returns `410`; new business templates are exported application declarations. The old Buffer renderer classes, low-level generation utilities and legacy workflow aliases are compatibility exports, not a `forceSync` job option. Use the asynchronous submission and await steps for new integrations.
 
 See [compatibility](compatibility.md), [security](security.md) and [operations](operations.md) before choosing deployment limits. When reporting an issue, include package/Medusa/provider versions, the document ID, sanitized error code and a reproducible input/template description. Exclude credentials, signatures and private customer data.

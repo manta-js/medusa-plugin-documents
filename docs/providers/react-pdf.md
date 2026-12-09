@@ -1,56 +1,37 @@
 # React PDF: reusable React layouts
 
-Choose React PDF when your team composes invoices, quotes or catalogues from React PDF components. Its renderer is included in Documents. The template is application-owned JavaScript that the worker can load as a server module.
+Choose React PDF for invoices, quotes or catalogues composed from React PDF components. Its renderer is included alongside PDFMake, PDFme and Excel.
 
-## Create the template module
+Create `src/documents/catalogue.tsx`:
 
-Save this as an application asset named `invoice.mjs` and deploy it with both the API and worker:
-
-```js
-import React from "react"
+```tsx
+import { defineDocumentTemplate } from "@mantajs/documents"
 import { Document, Page, Text } from "@react-pdf/renderer"
 
-export default function invoice(data) {
-  if (typeof data.reference !== "string") throw new Error("Invoice reference required")
-  return React.createElement(
-    Document,
-    null,
-    React.createElement(
-      Page,
-      { size: "A4", style: { padding: 40 } },
-      React.createElement(Text, { style: { fontSize: 24 } }, "Northstar Supply"),
-      React.createElement(Text, null, `Invoice ${data.reference}`),
-    ),
-  )
-}
-```
-
-The module returns a React PDF element. It does not return browser HTML, a React Email component or a finished file. You may author it in JSX if your application compiles that source to a server-loadable JavaScript module. The provider loads the resulting module; it does not compile raw TSX.
-
-## Register and select it
-
-Set `INVOICE_TEMPLATE_MODULE` to the absolute path of the deployed `invoice.mjs` file. Configure the provider on both processes:
-
-```ts
-import { createReactPdfProvider } from "@mantajs/documents/providers/react-pdf"
-
-const modulePath = process.env.INVOICE_TEMPLATE_MODULE
-if (!modulePath) throw new Error("Set INVOICE_TEMPLATE_MODULE")
-
-export const invoiceProvider = createReactPdfProvider({
-  id: "invoice-react",
-  templates: { invoice: { "1": { modulePath } } },
+export const catalogue = defineDocumentTemplate({
+  id: "catalogue",
+  version: "1",
+  engine: "react-pdf",
+  format: "pdf",
+  tags: [{ id: "catalogue", label: "Catalogue" }],
+  layout: (data) => {
+    if (typeof data.title !== "string") throw new Error("Catalogue title required")
+    return (
+      <Document>
+        <Page size="A4" style={{ padding: 40 }}>
+          <Text style={{ fontSize: 24 }}>Northstar Supply</Text>
+          <Text>{data.title}</Text>
+        </Page>
+      </Document>
+    )
+  },
 })
 ```
 
-Add it to `options.providers`, then request `provider_id: "invoice-react"`, `format: "pdf"` and:
+Import `catalogue` in a trusted server action and submit it with `{ template: catalogue, data: { title: "Winter collection" }, owner_scope, idempotency_key }`. No rendering-engine selection is needed in that action. The [first invoice guide](../installation.md) shows a complete server action and Admin button.
 
-```json
-{ "templateRef": "invoice", "templateVersion": "1", "data": { "reference": "NS-1042" } }
-```
+The callback returns React PDF elements. Use React PDF components for layout; browser HTML and React Email components have different rendering models. The normal application build compiles TSX. Deploy the same application and retained template versions to the API and worker.
 
-The renderer resolves the installed React PDF engine by default. `rendererModulePath` remains an optional trusted override. `exportName` selects a named template export when it is not the default. Module paths are absolute server configuration, never browser request fields. `maxOldSpaceSizeMb` controls the renderer child process's heap budget.
+`engine_options` accepts supported React PDF provider options. Keep fonts and engine configuration in trusted server code. Templates can report meaningful rendering progress through their rendering context. Documents owns the job status, cancellation, upload and File reference.
 
-Templates can receive a second argument with `reportProgress`. Report actual progress when your template has meaningful stages. Documents owns the job status, cancellation, upload and stored File reference.
-
-Use the [first invoice guide](../installation.md) for the application button, server-side data lookup and complete generation request.
+For advanced integrations the `createReactPdfProvider` factory remains available from `@mantajs/documents/providers/react-pdf`, including its trusted module-path template contract. See [extensions](../extensions.md).

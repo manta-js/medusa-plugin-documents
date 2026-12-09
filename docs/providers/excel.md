@@ -1,64 +1,60 @@
 # Excel: illustrated line sheets and exports
 
-Choose Excel for product line sheets, operational exports or workbooks with named sheets. One provider supports XLSX and CSV. XLSX can include embedded product images; CSV is a single sheet of values.
+Choose Excel for product line sheets, operational exports or workbooks with named sheets. The engine supports XLSX and CSV. XLSX can include embedded product images; CSV is a single sheet of values.
 
-## Register a workbook
+## Declare an illustrated workbook
+
+Create `src/documents/line-sheet.ts`:
 
 ```ts
-import { createExcelProvider } from "@mantajs/documents/providers/excel"
+import { defineDocumentTemplate } from "@mantajs/documents"
 
-export const salesWorkbookProvider = createExcelProvider({
-  id: "sales-workbook",
-  templates: {
-    "line-sheet": {
-      "1": {
-        sheets: [{
-          name: "Products", source: "products",
-          columns: [
-            { key: "image", header: "Image", width: 20, image: { width: 112, height: 112 } },
-            { key: "sku", header: "SKU", width: 20 },
-            { key: "name", header: "Product", width: 30 },
-            { key: "price", header: "Price (EUR)", width: 18, numFmt: "0.00" },
-          ],
-        }],
-      },
-    },
-    "price-list": {
-      "1": {
-        sheets: [{ name: "Prices", source: "products", columns: [
-          { key: "sku", header: "SKU" },
-          { key: "name", header: "Product" },
-          { key: "price", header: "Price (EUR)", numFmt: "0.00" },
-        ] }],
-      },
-    },
+export const lineSheet = defineDocumentTemplate({
+  id: "line-sheet",
+  version: "1",
+  engine: "excel",
+  format: "xlsx",
+  tags: [{ id: "catalogue", label: "Catalogue" }],
+  layout: {
+    sheets: [{
+      name: "Products", source: "products",
+      columns: [
+        { key: "image", header: "Image", width: 20, image: { width: 112, height: 112 } },
+        { key: "sku", header: "SKU", width: 20 },
+        { key: "name", header: "Product", width: 30 },
+        { key: "price", header: "Price (EUR)", width: 18, numFmt: "0.00" },
+      ],
+    }],
   },
 })
 ```
 
-Add this provider to `options.providers`. Use `provider_id: "sales-workbook"`, `format: "xlsx"` and select `line-sheet` revision `1`. Supply product rows in `input.data.products`. Each image value is an embedded PNG/JPEG data URI prepared by trusted application code. A remote product image address is not an embedded workbook image.
+Import `lineSheet` in your server action and submit `{ template: lineSheet, data: { products }, owner_scope, idempotency_key }`. Each row supplies the schema's column keys. Each image value is an embedded PNG/JPEG data URI prepared by trusted application code. A remote image address is not an embedded workbook image.
 
-For a scalar price list, use this input with `format: "csv"` or `format: "xlsx"`:
+A text-only export is a separate business template. It can coexist with the illustrated workbook:
 
-```json
-{
-  "templateRef": "price-list",
-  "templateVersion": "1",
-  "data": { "products": [
-    { "sku": "NS-JACKET", "name": "Jacket", "price": 149 },
-    { "sku": "NS-BACKPACK", "name": "Backpack", "price": 79 },
-    { "sku": "NS-BOTTLE", "name": "Bottle", "price": 29 },
-    { "sku": "NS-CAP", "name": "Cap", "price": 39 },
-    { "sku": "NS-TOTE-BAG", "name": "Tote bag", "price": 49 }
-  ] }
-}
+```ts
+export const priceList = defineDocumentTemplate({
+  id: "price-list",
+  version: "1",
+  engine: "excel",
+  format: "csv",
+  tags: [{ id: "catalogue", label: "Catalogue" }],
+  layout: { sheets: [{ name: "Prices", source: "products", columns: [
+    { key: "sku", header: "SKU" },
+    { key: "name", header: "Product" },
+    { key: "price", header: "Price (EUR)" },
+  ] }] },
+})
 ```
+
+Submit `priceList` with rows such as `{ sku: "NS-JACKET", name: "Jacket", price: 149 }`. The template selects CSV; the button only supplies its data and admission controls.
 
 ## Sheets, inline schemas and preview
 
 A workbook can contain several registered sheets, each with a data source and column definitions. CSV requires exactly one sheet and cannot contain images, extra sheets or workbook formatting.
 
-Registered server templates are the default. Trusted applications can opt in to inline workbook schemas with `allowInlineTemplate: true`; they must still validate and authorize the request. This is data describing a workbook, never executable browser code.
+Keep sheets and columns in the template. Engine limits can be set through `engine_options`. Advanced provider integrations can opt into inline workbook schemas with `allowInlineTemplate: true`; they must validate and authorize their request.
 
 The Admin preview is read only, supports sheet tabs and horizontal scrolling, and displays supported embedded images and formatting. An untitled fixed gutter numbers the displayed data rows from 1. Column headers remain above the data; this preview counter does not add a column to the downloaded workbook. Saved formula results can be displayed; the preview does not recalculate formulas or reproduce every Excel feature.
 

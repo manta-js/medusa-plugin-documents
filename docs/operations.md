@@ -1,6 +1,6 @@
 # Operate generation workers
 
-Run API and worker processes with matching provider/template registrations, shared PostgreSQL, native durable Redis-backed Workflow Engine/Event Bus and shared File storage. A process-local workflow/event adapter is useful for development but does not provide durable cross-process delivery. Use [installation](installation.md) for registration.
+Run API and worker processes with the same application build and retained template versions, shared PostgreSQL, native durable Redis-backed Workflow Engine/Event Bus and shared File storage. A process-local workflow/event adapter is useful for development but does not provide durable cross-process delivery. Keep exported template declarations under `src/documents/` and deploy the compiled application to both processes. Use [installation](installation.md) for setup.
 
 ## Set resource limits deliberately
 

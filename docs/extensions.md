@@ -1,39 +1,62 @@
-# Providers and public extensions
+# Templates, rendering engines and extensions
 
-Use `@mantajs/documents` for the job API and import rendering factories from its provider subpaths. One package contains the four main rendering engines. Applications supply their own templates, data and provider registrations.
+A template is a business document: an invoice, catalogue, packing slip or price list. Its declaration keeps the layout, rendering technology, output format, version and default tags together. An application action imports that template and submits its data.
 
-## Choose a built-in provider
+## Declare a business template
 
-| Import | Factory | Template and output |
-| --- | --- | --- |
-| `@mantajs/documents/providers/react-pdf` | `createReactPdfProvider` | A trusted compiled React PDF template module. PDF output. |
-| `@mantajs/documents/providers/pdfme` | `createPdfmeProvider` | A registered native pdfme JSON template and revision. PDF output. |
-| `@mantajs/documents/providers/pdfme/jsx` | `createPdfmeJsxProvider` | A native pdfme JSX callback. PDF output; this is not React PDF JSX. |
-| `@mantajs/documents/providers/pdfmake` | `createPdfmakeProvider` | A callback returning a native pdfmake document definition. PDF output. |
-| `@mantajs/documents/providers/excel` | `createExcelProvider` | A typed sheets/columns schema. XLSX, or text-only single-sheet CSV. |
-
-React PDF's renderer is resolved when a generation uses it. Its template registration accepts a trusted absolute `modulePath`, optional `exportName`, and optional explicit `rendererModulePath`. Compile application TSX to loadable JavaScript before registering that template path. Other provider factories retain their native authoring formats; no universal React-to-pdfme/pdfmake conversion is performed.
-
-Several providers can expose `pdf` at the same time. Give each instance a unique ID and select it through the request's `provider_id`. Register matching instances/templates on API and worker. See [installation](installation.md) for plugin options.
-
-Use a new template version when its layout or behavior changes. Retrying a job reuses its saved input and template reference, not a private copy of application source code. Template metadata is optional; declare any reviewable variables or source deliberately rather than exposing arbitrary callbacks.
-
-## Declare typed tags
+Create `src/documents/invoice.ts`:
 
 ```ts
-import { defineDocumentTags, type DocumentTagId, type DocumentJobRequest } from '@mantajs/documents'
+import { defineDocumentTemplate, submitDocumentJob } from "@mantajs/documents"
 
-export const documentTags = defineDocumentTags([
-  { id: 'export', label: 'Export' },
-  { id: 'summary', label: 'Summary' },
-])
-export type ApplicationTag = DocumentTagId<typeof documentTags>
-export type ApplicationDocumentRequest = DocumentJobRequest<ApplicationTag>
+export const invoice = defineDocumentTemplate({
+  id: "invoice",
+  version: "1",
+  engine: "pdfmake",
+  format: "pdf",
+  tags: [{ id: "invoice", label: "Invoice" }],
+  layout: (data) => ({ content: [{ text: String(data.reference) }] }),
+})
+
+// In an authorized server action:
+// await submitDocumentJob(container, {
+//   template: invoice,
+//   data: { reference: "NS-1042" },
+//   owner_scope: "merchant:authorized-actor",
+//   idempotency_key: "invoice:NS-1042:1",
+// })
 ```
 
-Pass these definitions as the `tags` option and use their IDs in requests. The server validates registration as well as TypeScript call sites. Tags created dynamically elsewhere do not automatically become compile-time union members.
+Export declarations from `.ts` or `.tsx` files under `src/documents/`. Deploy the same application build to API and worker processes. The standard application build compiles those files. Keep older template versions available for queued requests and retries.
+
+| Declaration | Meaning |
+| --- | --- |
+| `id` | Stable business template identifier. |
+| `version` | Immutable layout revision; defaults to `"1"`. |
+| `engine` | `"react-pdf"`, `"pdfmake"`, `"pdfme"`, `"excel"`, or a custom `AsyncDocumentProvider` object. |
+| `format` | Output supported by that engine, such as `pdf`, `xlsx` or `csv`. |
+| `layout` | Engine-native callback or schema. |
+| `tags` | Default tag definitions with `id` and `label`. A request can override the default selection with tag IDs. |
+| `engine_options` | Optional native engine options, such as fonts or size limits. Excludes provider `id`, `templates` and `templateMetadata`. |
+| `metadata` | Optional safe template description and example/layout preview metadata. Separate from generated-document metadata. |
+
+An invoice can use PDFMake while a catalogue uses React PDF and a workbook uses Excel in the same application. The submission does not select a rendering engine or duplicate the template's format and tags. `filename` defaults to the template ID plus its format extension; supply a business filename when useful.
+
+Each engine keeps its own authoring language. See the [engine guides](providers/index.md). Use a new version when layout or behavior changes; saved requests retain a version reference, not a private copy of application code. Duplicate template identities and unknown engines are configuration errors.
+
+## Compose a persisted workflow
+
+`documentJobRequest(template, { data, owner_scope, idempotency_key, ... })` produces a JSON-safe `DocumentJobRequest` for `submitDocumentJobStep({ request })`. Prepare that request in trusted server code before invoking a persisted workflow. Pass serializable requests into workflow inputs; template callbacks belong in application files.
+
+Follow submission with `awaitDocumentJobStep({ job_id: job.id })` when the next application step needs the finished File. See [the workflow recipe](use-cases.md#3-continue-only-after-the-document-is-ready).
+
+## Additional tag definitions
+
+Templates declare their own default tags. Applications can also define shared tags with `defineDocumentTags` and pass those definitions in the plugin's `tags` option. `DocumentTagId<typeof definitions>` preserves the IDs in TypeScript. Tag IDs describe documents; they never grant business access.
 
 ## Implement another provider
+
+An additional engine implements `AsyncDocumentProvider`. A business template can use that object as its `engine`; `layout` remains the engine's own authoring contract. Existing integrations can also register providers explicitly through the advanced `options.providers` array and submit the lower-level `provider_id`, `format` and `input` request. The example below shows that lower-level input contract.
 
 ```ts
 import { writeFile } from 'node:fs/promises'
@@ -80,6 +103,6 @@ The consuming application adds its own buttons, entity widgets and source-specif
 | `/providers/async-xlsx` | `createXlsxProvider` accepts an asynchronous row source, plus a trusted workbook module or factory. Image-capable XLSX still retains workbook/archive data in memory. |
 | `/providers/pdfmake`, `/providers/exceljs`, `/providers/csv` | The older `PdfmakeDocumentProvider`, `ExceljsDocumentProvider` and `CsvDocumentProvider` classes use the legacy Buffer contract. They are not `AsyncDocumentProvider` registrations. The pdfmake class/default export remains compatible alongside its new factory. |
 
-New integrations use `submitDocumentJob` and the asynchronous factories. Root exports such as `generateDocument`, `generateInputSchema`, `validateData`, `canonical` and the legacy generated-document types remain low-level compatibility utilities; they do not enable a synchronous job mode or auto-register stored templates. Legacy workflow aliases `generateDocumentStep` and `generateDocumentWorkflow` are not the new submission API.
+New integrations submit a business template with `submitDocumentJob`. The asynchronous provider factories remain available for advanced engine integration. Root exports such as `generateDocument`, `generateInputSchema`, `validateData`, `canonical` and the legacy generated-document types remain low-level compatibility utilities; they do not enable a synchronous job mode or auto-register stored templates. Legacy workflow aliases `generateDocumentStep` and `generateDocumentWorkflow` are not the new submission API.
 
 `validateDocumentJobRequest`, `normalizeDocumentMetadata`, `validateJobJson` and `createAsyncProviderRegistry` validate the public request/provider contracts. The exported `processDocumentJob`, `reconcileDocumentJobs` and internal workflow/event constants support worker integration. Normal plugin installation wires those operations; applications should submit work rather than treating a worker entry point as an inline renderer.
