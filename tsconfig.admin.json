@@ -3,6 +3,13 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["src/admin/**/*.tsx", "src/admin/**/*.ts"],
-  "exclude": ["node_modules", ".medusa"]
+  "include": [
+    "src/admin/**/*.tsx",
+    "src/admin/**/*.ts",
+    "src/ui/**/*.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".medusa"
+  ]
 }

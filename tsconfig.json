@@ -8,9 +8,9 @@
     "experimentalDecorators": true,
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
-    "declaration": false,
+    "declaration": true,
     "sourceMap": false,
-    "inlineSourceMap": true,
+    "inlineSourceMap": false,
     "outDir": "./.medusa/server",
     "rootDir": "./",
     "jsx": "react-jsx",
@@ -18,7 +18,11 @@
     "resolveJsonModule": true,
     "checkJs": false,
     "strictNullChecks": true,
-    "strict": true
+    "strict": true,
+    "lib": [
+      "ES2024",
+      "DOM"
+    ]
   },
   "ts-node": {
     "swc": true
@@ -34,9 +38,6 @@
     ".medusa/admin",
     "src/admin",
     ".cache",
-    "eslint.config.*",
-    "tests",
-    "build",
-    "providers"
+    "eslint.config.*"
   ]
 }
