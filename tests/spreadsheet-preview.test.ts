@@ -20,9 +20,17 @@ test('header-only view names columns and describes empty data', () => {
   assert.match(html, /No data rows/);
 });
 
-test('worksheet row headers preserve original one-based row numbers after promoting the header', () => {
+test('worksheet gutter starts at one after promoting headers and has an empty corner', () => {
   const html = renderToStaticMarkup(createElement(SpreadsheetPreview, { sheets: [{name:'Products', columns:1, rows:[['Product'], ['Jacket'], [], ['Bottle']], headers:['Product'], headerRow:0, truncated:false}] }));
-  assert.match(html, /scope="col"[^>]*>Row<\/th>/);
-  for (const number of [2,3,4]) assert.match(html, new RegExp('scope="row"[^>]*>'+number+'<\\/th>'));
-  assert.doesNotMatch(html, /scope="row"[^>]*>1<\/th>/);
+  assert.match(html, /scope="col" aria-label="Row numbers"[^>]*><\/th>/);
+  assert.doesNotMatch(html, />Row<\/th>/);
+  for (const number of [1,2,3]) assert.match(html, new RegExp('scope="row"[^>]*>'+number+'<\\/th>'));
+  assert.doesNotMatch(html, /scope="row"[^>]*>4<\/th>/);
+});
+
+test('worksheet gutter also starts at one when there is no promoted header', () => {
+  const html = renderToStaticMarkup(createElement(SpreadsheetPreview, { sheets: [{name:'Values',columns:1,rows:[['12'],['34']],truncated:false}] }));
+  assert.match(html, /scope="row"[^>]*>1<\/th>/);
+  assert.match(html, /scope="row"[^>]*>2<\/th>/);
+  assert.match(html, />A<\/th>/);
 });
