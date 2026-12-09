@@ -1,3 +1,4 @@
+import { DocumentTemplateRuntime } from "../../lib/template-runtime";
 import { defineDocumentTags, type DocumentTagDefinition } from "../../lib/document-tags";
 import { randomUUID } from "node:crypto";
 import type { Context } from "@medusajs/framework/types";
@@ -50,7 +51,10 @@ export default class DocumentsModuleService extends MedusaService({
   declare protected baseRepository_: {
     serialize<T>(value: unknown): Promise<T>;
   };
-  readonly tagDefinitions: readonly DocumentTagDefinition[];
+  private readonly configuredTagDefinitions: readonly DocumentTagDefinition[];
+  private readonly templateRuntime = new DocumentTemplateRuntime();
+  get tagDefinitions(): readonly DocumentTagDefinition[] { return this.templateRuntime.tags(this.configuredTagDefinitions); }
+  async ensureDocumentTemplates(): Promise<void> { await this.templateRuntime.load(); this.templateRuntime.tags(this.configuredTagDefinitions); }
   readonly jobProviders: ReadonlyMap<string, AsyncDocumentProvider>;
   readonly maxConcurrency: number;
   readonly maxRecoveryAttempts: number;
@@ -74,10 +78,10 @@ export default class DocumentsModuleService extends MedusaService({
     options: DocumentsModuleOptions = {},
   ) {
     super(...arguments);
-    this.tagDefinitions = Object.freeze(defineDocumentTags(options.tags ?? []).map(tag => Object.freeze({ ...tag, label: tag.label.trim() })));
+    this.configuredTagDefinitions = Object.freeze(defineDocumentTags(options.tags ?? []).map(tag => Object.freeze({ ...tag, label: tag.label.trim() })));
     this.privateStorageVerified = options.private_storage_verified === true;
     this.documentProviders = new Map();
-    this.jobProviders = createAsyncProviderRegistry(options.providers);
+    this.jobProviders = createAsyncProviderRegistry([this.templateRuntime.provider, ...(options.providers ?? [])]);
     for (const [name, value, min, max] of [
       ["max_concurrency", options.max_concurrency ?? 2, 1, 100],
       ["max_recovery_attempts", options.max_recovery_attempts ?? 2, 0, 100],

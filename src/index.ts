@@ -11,3 +11,6 @@ export type { DocumentTemplateDescriptor, TemplateMetadata, TemplateMetadataRegi
 
 export { defineDocumentTags } from "./lib/document-tags";
 export type { DocumentTagDefinition, DocumentTagId } from "./lib/document-tags";
+
+export { defineDocumentTemplate, documentJobRequest } from "./lib/document-template";
+export type { DocumentTemplateDeclaration, DefinedDocumentTemplate, TemplateDocumentJobRequest, TemplateDocumentJobOptions, BuiltinDocumentEngine } from "./lib/document-template";

@@ -168,6 +168,7 @@ export async function templates(req: AuthenticatedMedusaRequest, res: MedusaResp
   const parsed = templateQuery.safeParse(req.query);
   if (!parsed.success) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid template pagination or filters");
   const { limit, offset, q, provider_id, format } = parsed.data;
+  await service(req).ensureDocumentTemplates?.();
   const providers = [...service(req).jobProviders.values()].filter(provider => (!provider_id || provider.id === provider_id) && (!format || provider.formats.includes(format)));
   const matches = [];
   for (const provider of providers) {
@@ -189,6 +190,7 @@ export async function templatePreview(req: AuthenticatedMedusaRequest, res: Medu
   const parsed = z.object({ provider_id: catalogIdentifier, template_ref: catalogIdentifier, template_version: catalogIdentifier.optional(), format: z.string().regex(/^[a-z0-9][a-z0-9_-]*$/).max(32), mode: z.enum(["example", "structure"]).default("example"), idempotency_key: catalogIdentifier.optional() }).strict().safeParse(req.body);
   if (!parsed.success) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid template preview request: only provider, template reference/version, format, preview mode and idempotency key are accepted");
   const { provider_id, template_ref, template_version, format, mode, idempotency_key } = parsed.data;
+  await service(req).ensureDocumentTemplates?.();
   const provider = service(req).jobProviders.get(provider_id);
   if (!provider || !provider.formats.includes(format)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unknown provider or unsupported preview format");
   const entries = await providerTemplates(provider);
@@ -359,5 +361,6 @@ export async function documentUrl(
 /** Safe project-owned tag definitions; covered by the generic document-read middleware. */
 export async function documentTags(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   actor(req);
+  await service(req).ensureDocumentTemplates?.();
   res.json({ tags: service(req).tagDefinitions ?? [] });
 }

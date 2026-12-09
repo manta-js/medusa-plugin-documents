@@ -12,6 +12,8 @@ import type {
 export interface ReactPdfTemplateRegistration {
   modulePath: string;
   exportName?: string;
+  /** Internal template declaration export; the child invokes its layout. */
+  declarationLayout?: boolean;
   /** Defaults lazily to the renderer shipped with the Documents package. */
   rendererModulePath?: string;
 }
@@ -29,16 +31,19 @@ export interface ReactPdfProviderOptions {
 }
 const renderer = `
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 let raw='';for await(const chunk of process.stdin)raw+=chunk;
 const config=JSON.parse(raw);
-const template=await import(pathToFileURL(config.modulePath).href);
+const template=/\.tsx?$/.test(config.modulePath)?createRequire(config.modulePath)(config.modulePath):await import(pathToFileURL(config.modulePath).href);
 const renderer=await import(pathToFileURL(config.rendererModulePath).href);
 const name=config.exportName||'default';
 const exported=template[name];
 const commonJs=template.default;
-const render=typeof exported==='function'?exported:commonJs!=null&&Object.hasOwn(commonJs,name)?commonJs[name]:undefined;
+const fallback=commonJs!=null&&Object.hasOwn(commonJs,name)?commonJs[name]:undefined;
+const selected=config.declarationLayout?(exported?.__document_template==='manta-document-template-v1'?exported:fallback):(typeof exported==='function'?exported:fallback);
+const render=config.declarationLayout?selected?.layout:selected;
 if(typeof render!=='function')throw new Error('Template export must be a function');
 // One in-flight message and one coalesced pending value. Unawaited calls share the
 // pending promise instead of allocating an unbounded IPC/SQL queue.
@@ -137,6 +142,7 @@ export function createReactPdfProvider(
         process.execPath,
         [
           `--max-old-space-size=${limit}`,
+          ...(/\.tsx?$/.test(selected.modulePath) ? ["--require", createRequire(__filename).resolve("ts-node/register/transpile-only")] : []),
           "--input-type=module",
           "--eval",
           renderer,
