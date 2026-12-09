@@ -56,7 +56,7 @@
   },
   "scripts": {
     "build": "medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts && node build/sanitize-admin.mts && node build/build-ui.mts",
-    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "test:unit": "tsx --tsconfig tsconfig.admin.json --test --test-concurrency=1 tests/*.test.ts",
     "prepack": "node build/check-package.mts",
     "build:ui": "node build/build-ui.mts",
     "check:build": "tsc -p tsconfig.build.json",
