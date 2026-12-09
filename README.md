@@ -30,11 +30,13 @@ Public or temporary sharing links are available when the configured File provide
 
 ## Product documents use the same flow
 
-The same library can hold a public product catalogue and a private sales workbook. Give a buyer an illustrated Excel line sheet with product photographs, SKUs and prices, or export a text-only CSV for another system. PDF pages and supported spreadsheet content can be reviewed in the Admin preview.
+The same library can hold a public product catalogue and a private sales workbook. Give a buyer an illustrated Excel line sheet with five product photographs, SKUs and prices, or export a text-only CSV for another system. PDF pages and supported spreadsheet content can be reviewed in the Admin preview.
 
 The walkthrough follows the fictional merchant Northstar Supply. Its first invoice belongs to Emma Reed's Order NS-1042: two Jackets at EUR 149.00 and one Backpack at EUR 79.00, for an illustrative items total of EUR 377.00. The same product collection later supplies the catalogue and illustrated line sheet.
 
-![Read-only spreadsheet preview with product images](docs/images/line-sheet-preview.png)
+![Read-only spreadsheet preview with five product images](docs/images/line-sheet-preview.png)
+
+[Explore the Products and Summary worksheets](docs/providers/excel.md#review-the-workbook-in-medusa).
 
 [Example image credits](docs/images/credits.md)
 

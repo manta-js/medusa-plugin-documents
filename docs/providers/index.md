@@ -54,7 +54,7 @@ The [first-invoice guide](../installation.md) uses this approach. Its server rea
 import { createExcelProvider } from "@mantajs/documents/providers/excel"
 ```
 
-Use Excel for an illustrated line sheet, product selection or operational export. Register the sheets and columns in application code. For Northstar Supply, Products contains the same Jacket, Backpack and Bottle, with a product photograph, SKU and price in each row; Summary describes that collection.
+Use Excel for an illustrated line sheet, product selection or operational export. Register the sheets and columns in application code. For Northstar Supply, Products contains Jacket, Backpack, Bottle, Cap and Tote bag, with a product photograph, SKU and price in each row; Summary describes that collection.
 
 XLSX can hold multiple worksheets and supported embedded images. CSV represents a single sheet of values and has no workbook formatting or embedded pictures. An illustrated two-sheet line sheet therefore uses XLSX; a text-only CSV is a separate export choice.
 

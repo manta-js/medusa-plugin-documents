@@ -47,7 +47,9 @@ For a scalar price list, use this input with `format: "csv"` or `format: "xlsx"`
   "data": { "products": [
     { "sku": "NS-JACKET", "name": "Jacket", "price": 149 },
     { "sku": "NS-BACKPACK", "name": "Backpack", "price": 79 },
-    { "sku": "NS-BOTTLE", "name": "Bottle", "price": 29 }
+    { "sku": "NS-BOTTLE", "name": "Bottle", "price": 29 },
+    { "sku": "NS-CAP", "name": "Cap", "price": 39 },
+    { "sku": "NS-TOTE-BAG", "name": "Tote bag", "price": 49 }
   ] }
 }
 ```
@@ -58,6 +60,16 @@ A workbook can contain several registered sheets, each with a data source and co
 
 Registered server templates are the default. Trusted applications can opt in to inline workbook schemas with `allowInlineTemplate: true`; they must still validate and authorize the request. This is data describing a workbook, never executable browser code.
 
-The Admin preview is read only, supports sheet tabs and horizontal scrolling, and displays supported embedded images and formatting. A fixed row-number column keeps the original worksheet indexes visible. When row 1 supplies the column headers, the first data row is numbered 2, matching the workbook. Saved formula results can be displayed; the preview does not recalculate formulas or reproduce every Excel feature.
+The Admin preview is read only, supports sheet tabs and horizontal scrolling, and displays supported embedded images and formatting. An untitled fixed gutter numbers the displayed data rows from 1. Column headers remain above the data; this preview counter does not add a column to the downloaded workbook. Saved formula results can be displayed; the preview does not recalculate formulas or reproduce every Excel feature.
 
 `maxInputBytes` and `maxOutputBytes` bound request and output size. Individual workbooks are also subject to provider row, sheet, image and template validation limits. See the [provider contract](../extensions.md) before accepting large datasets.
+
+## Review the workbook in Medusa
+
+The Northstar Supply example contains five products with embedded photographs, SKUs and EUR prices. Open the document to browse the Products sheet. Its row gutter starts at 1 and remains visible when you scroll horizontally.
+
+![Five products in the read-only line sheet](../images/line-sheet-preview.png)
+
+Use the sheet tabs at the bottom to switch to Summary. This sheet shows the collection, currency and product count. Switching back returns to the product grid without opening another document or changing the workbook.
+
+![The Summary worksheet with a product count of five](../images/line-sheet-summary.png)
