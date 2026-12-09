@@ -18,27 +18,31 @@ Install it in your Medusa project, choose your rendering engines and connect you
 
 **Put the file where it is useful.** Add a Generate invoice button to an order page, make a private invoice available through a customer account, or continue an application workflow after the document is Ready. These are application integrations built on the same document journey.
 
-![Documents in Medusa Admin](images/documents-dashboard.png)
-
 ## A dashboard for the finished work and the work in progress
+
+![Documents in Medusa Admin](images/documents-dashboard.png)
 
 Open Documents in Medusa Admin to search generated documents, filter by tag, status or visibility, and see what is waiting, processing or Ready. Open a row to inspect the document and its generation details.
 
-Preview the invoice PDF without leaving Medusa, then download it. If generation fails, review the error and retry the saved request. If active work is no longer needed, request cancellation. The dashboard updates its statuses as the work progresses.
+If generation fails, review the error and retry the saved request. If active work is no longer needed, request cancellation. The dashboard updates its statuses as the work progresses.
 
 Public or temporary sharing links are available when the configured File provider supports them. Your application chooses the stored file's visibility when it requests generation and enforces any customer-specific access rules.
 
-The invoice shown uses a styled application-owned PDFMake template with embedded Poppins fonts. Your templates control typography, spacing and branding; the first-invoice guide starts with a minimal layout.
+## Preview an invoice without leaving Medusa
 
 ![Northstar Supply invoice in the PDF preview](images/invoice-preview.png)
 
+Preview the invoice PDF inside the Admin, then download it or copy a sharing link when your File provider supports it.
+
+The example follows the fictional merchant Northstar Supply. Emma Reed's Order NS-1042 contains two Jackets at EUR 149.00 and one Backpack at EUR 79.00, for an illustrative items total of EUR 377.00.
+
+The invoice shown uses a styled application-owned PDFMake template with embedded Poppins fonts. Your templates control typography, spacing and branding; the first-invoice guide starts with a minimal layout.
+
 ## Product documents use the same flow
 
-The same library can hold a public product catalogue and a private sales workbook. Give a buyer an illustrated Excel line sheet with five product photographs, SKUs and prices, or export a text-only CSV for another system. PDF pages and supported spreadsheet content can be reviewed in the Admin preview.
-
-The walkthrough follows the fictional merchant Northstar Supply. Its first invoice belongs to Emma Reed's Order NS-1042: two Jackets at EUR 149.00 and one Backpack at EUR 79.00, for an illustrative items total of EUR 377.00. The same product collection later supplies the catalogue and illustrated line sheet.
-
 ![Read-only spreadsheet preview with five product images](images/line-sheet-preview.png)
+
+The same library can hold a public product catalogue and a private sales workbook. Give a buyer an illustrated Excel line sheet with five product photographs, SKUs and prices, or export a text-only CSV for another system. PDF pages and supported spreadsheet content can be reviewed in the Admin preview.
 
 [Explore the Products and Summary worksheets](providers/excel.md#review-the-workbook-in-medusa).
 

@@ -66,10 +66,13 @@ The Admin preview is read only, supports sheet tabs and horizontal scrolling, an
 
 ## Review the workbook in Medusa
 
+![Five products in the read-only line sheet](../images/line-sheet-preview.png)
+
 The Northstar Supply example contains five products with embedded photographs, SKUs and EUR prices. Open the document to browse the Products sheet. Its row gutter starts at 1 and remains visible when you scroll horizontally.
 
-![Five products in the read-only line sheet](../images/line-sheet-preview.png)
+### Switch to Summary
+
+![The Summary worksheet with a product count of five](../images/line-sheet-summary.png)
 
 Use the sheet tabs at the bottom to switch to Summary. This sheet shows the collection, currency and product count. Switching back returns to the product grid without opening another document or changing the workbook.
 
-![The Summary worksheet with a product count of five](../images/line-sheet-summary.png)
