@@ -1,14 +1,21 @@
 # HTTP route inventory
 
-This inventory reconciles route files shipped by this package with the HTTP reference. Export counts include aliases; they do not prove middleware execution, schema coverage, archive installation or HTTP success. Authentication, bodies, errors and native guards remain in [API](api.md).
+The plugin exports 9 route files with 11 method/path combinations. All routes use native merchant authentication. Additional RBAC policies apply when native RBAC is installed. See [the HTTP reference](api.md) for complete fields, filtering and errors.
 
-| Methods | Path | Delegation |
-| --- | --- | --- |
-| POST | `/admin/manta/documents/:id/cancel` | `cancel as POST` |
-| POST | `/admin/manta/documents/:id/retry` | `retry as POST` |
-| GET | `/admin/manta/documents/:id/download` | `export { download as GET } from "../../../../../../lib/admin";` |
-| GET | `/admin/manta/documents/:id` | `export { document as GET } from "../../../../../lib/admin";` |
-| GET, POST | `/admin/manta/documents` | `export { documents as GET, documents as POST } from "../../../../lib/admin";` |
-| GET, POST | `/admin/manta/documents/templates` | `export { templates as GET, templates as POST } from "../../../../../lib/admin";` |
+| Method | Path | Purpose | Native policy |
+| --- | --- | --- | --- |
+| `POST` | `/admin/manta/documents` | Admit a generation. | `manta_document:create` |
+| `GET` | `/admin/manta/documents` | List/filter jobs, or request the separate legacy list. | `manta_document:read` |
+| `GET` | `/admin/manta/documents/:id` | Safe document metadata. | `manta_document:read` |
+| `POST` | `/admin/manta/documents/:id/cancel` | Request cancellation. | `manta_document:create` |
+| `POST` | `/admin/manta/documents/:id/retry` | Retry a failed/cancelled job. | `manta_document:create` |
+| `GET` | `/admin/manta/documents/:id/download` | Authorized ready-file stream. | `manta_document:read` |
+| `GET` | `/admin/manta/documents/:id/url` | Native public or private-provider URL. | `manta_document:read` |
+| `GET` | `/admin/manta/documents/tags` | Registered tag IDs and labels. | `manta_document:read` |
+| `GET` | `/admin/manta/documents/templates` | Safe registered-template catalogue. | `manta_document_template:read` |
+| `POST` | `/admin/manta/documents/templates/preview` | Admit a private example/layout generation. | `manta_document:create` |
+| `POST` | `/admin/manta/documents/templates` | Legacy creation compatibility response, `410`. | `manta_document_template:create` |
 
-Total: 6 route files; 8 method/path exports. Middleware added to native routes is outside these counts.
+Read/create policies for this global library must be unscoped. The plugin does not add Store/customer, Order or Customer entity routes. The visible Admin route is `/app/documents`.
+
+Middleware also protects native generic workflow run/completion endpoints against direct HTTP mutation of Documents' internal work. Those native endpoints are not an alternative submission API.

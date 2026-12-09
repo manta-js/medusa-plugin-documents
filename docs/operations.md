@@ -1,25 +1,43 @@
-# Operations and recovery
+# Operate generation workers
 
-Run dedicated native Medusa server/worker processes against shared PostgreSQL, durable Redis Workflow Engine/Event Bus and shared File storage. Configure identical provider registrations and rendering dependencies. A process-local event bus or in-memory workflow engine does not provide the qualified durability boundary.
+Run API and worker processes with matching provider/template registrations, shared PostgreSQL, native durable Redis-backed Workflow Engine/Event Bus and shared File storage. A process-local workflow/event adapter is useful for development but does not provide durable cross-process delivery. Use [installation](installation.md) for registration.
 
-## Capacity and resources
+## Set resource limits deliberately
 
-`max_concurrency` bounds active leases across workers through PostgreSQL. It is not an HTTP queue-length limit or a container RAM reservation. Use conservative capacity for image-heavy XLSX/React PDF rendering. `max_bytes` caps final upload bytes; a provider can need temporary disk before upload, so impose filesystem quotas and monitor temporary storage. `lease_ms` controls stale-attempt recovery, not total document duration. Separate V8 heap limits from total process-tree RSS. Run each worker in a process group/container whose shutdown terminates renderer descendants as well; a parent-only SIGKILL is not a complete process-tree shutdown.
+| Documents option | Default | What it controls |
+| --- | --- | --- |
+| `max_concurrency` | `2` | Global active generation capacity. It is not a RAM reservation or admission queue limit. |
+| `max_recovery_attempts` | `2` | Automatic recoveries of abandoned work. It does not erase the total attempt history. |
+| `max_bytes` | `536870912` | Final artifact upload bytes. Provider limits may be lower. |
+| `lease_ms` | `30000` | Time before abandoned work can be recovered. |
+| `max_duration_ms` | `900000` | Generation deadline. It does not sandbox synchronous application code. |
+| `dispatch_timeout_ms` | `250` | Bounded wait for delivery/dispatch operations. |
+| `cleanup_timeout_ms` | `5000` | Bounded cleanup and shutdown work. |
+| `continuation_retention_ms` | `604800000` | Retention window for pending parent-workflow continuations. |
+| `private_storage_verified` | `false` | Operator confirmation of actual private File isolation. |
 
-Configure job deadlines and application/container watchdogs. Heartbeat RPCs are bounded to a fraction of the lease: a renewal that stops answering aborts cooperative/isolated rendering before the lease can be reclaimed. Providers must observe cancellation; process-isolated adapters can be forcibly terminated, whereas arbitrary synchronous in-process application code can block its Node worker. Do not run unrelated critical work in the same constrained rendering process.
+Use a private worker `TMPDIR` with sufficient space, trusted ownership and restrictive permissions. Generated artifacts can exist temporarily before File upload. Set disk and process-tree memory limits for the application; byte limits and renderer heap limits do not cap all native/image memory.
 
-## Recovery
+XLSX workbooks with images can retain substantial workbook/ZIP data even when their source is paged. React PDF creates a layout tree. Choose limits using the application's real templates, fonts, image sizes and datasets rather than assuming a constant-memory renderer.
 
-The job row is persisted before dispatch. Completing an attempt immediately wakes a bounded batch of queued jobs; the minute reconciler is a repair mechanism, not the normal queue scheduler. The scheduled reconciler retries queued dispatch, expires stale attempts and acknowledges completed durable workflows. A worker crash may require waiting for both lease expiration and reconciliation schedule. Checkpointing records provider state; it does not resume an arbitrary renderer automatically. Use immutable data revisions and design providers for safe rebuild/replay.
+## Follow and recover work
 
-Cancellation prevents final publication through the attempt fence. A retry is only allowed for failed/cancelled jobs and creates a new attempt. A previously ready artifact remains bound to its original request; changed data/template requires a new idempotency key. Monitor stuck statuses, expired leases, repeated errors, orphan upload keys and temporary-workspace cleanup failures.
+Check document status and sanitized errors through the Admin or HTTP API. The job is persisted before worker dispatch. If delivery is temporarily unavailable, it remains queued for reconciliation rather than losing its request. Completion wakes queued work, and the installed reconciler runs every minute to repair interrupted delivery and abandoned attempts.
 
-External storage allocation cannot participate in the PostgreSQL transaction. Cleanup locks/rechecks the job before deleting any known upload, so a lost or still-in-flight ready-commit response cannot authorize deletion of a canonical File. Failed ownership lookups retain the object and cleanup reference. Cleanup deletes only the attempt's own known object/workspace. File providers must allocate distinct attempt object keys, honor stream failure/closure, and use finite backend timeouts. A remote upload/allocation/finalization can outlive a failed request or worker; a generic engine cannot promise cross-system exactly-once cleanup. A provider may crash before returning an allocated key; configure provider-specific orphan lifecycle and alerts. Do not delete objects based on filename prefixes without checking ownership.
+After a process crash, recovery can require lease expiry plus the reconciliation interval. Investigate jobs that remain queued, repeat worker-loss errors or fail storage cleanup. Fix provider/storage/resource problems before pressing Retry. A retry preserves the saved request and cannot correct an invalid template input.
 
-## Monitoring and diagnostics
+Cancellation is cooperative for in-process providers. Isolated adapters can terminate their child. Configure service shutdown to stop the whole rendering process tree, not only an API parent while leaving descendants alive.
 
-Track queued/running/uploading counts, admission latency, job duration, process-tree RSS, temp/final disk usage, upload throughput, retries, cancellations, error codes and cleanup failures. Protect logs and renderer diagnostics. Do not put credentials, document bytes or original images in job inputs/checkpoints.
+The scheduled entry point calls `reconcileDocumentJobs`. Normal installation registers it and the worker subscriber. Applications do not need a separate polling cron to drive ordinary generation.
 
-Back up database and File storage together. Exercise worker termination, Redis restart, upload failure, concurrent duplicate admission and private-source revocation using the exact deployed archive. Re-run the resource profile when libraries, image sizes, templates, concurrency or deployment limits change.
+## Continue parent workflows safely
 
-See [compatibility](compatibility.md) for measured experiments and outstanding qualification; no universal production capacity is promised.
+Use `submitDocumentJobStep` and, when needed, `awaitDocumentJobStep` inside a stored native workflow. Keep the parent workflow's `retentionTime` in seconds at least as long as `continuation_retention_ms / 1000`. For the default seven-day window, use at least `604800` seconds.
+
+Ready resumes the waiting step with file metadata. Failed/cancelled documents fail it. A native engine outage can delay delivery; the pending continuation is retried. Expired continuations are not an outgoing webhook queue. Application notification/webhook steps must provide their own authorization, idempotency and delivery behavior.
+
+## Preserve storage and history
+
+Back up document records and native File objects together. Database updates and external File writes are not one cross-system transaction, so operate the reconciler and monitor failed cleanup after interruptions. Keep sufficient temporary and final-storage capacity during recovery.
+
+The plugin does not define business retention, automatically purge old ready documents or revoke copied storage signatures. Implement those policies in the application/storage integration. Drain or cancel work before removing plugin configuration, retain required records/files and do not use destructive migration rollback as a cleanup shortcut.

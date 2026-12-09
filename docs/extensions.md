@@ -1,114 +1,85 @@
-# Providers and application templates
+# Providers and public extensions
 
-Documents orchestrates generation. A provider interprets its own opaque `input`. No business templates, product layouts, invoices, offer templates, or template editor are supplied by Documents. The application owns rendering dependencies and template code. Register the same providers on server and worker.
+Use `@mantajs/documents` for the job API and import rendering factories from its provider subpaths. One package contains the four main rendering engines. Applications supply their own templates, data and provider registrations.
 
-## Generic contract
+## Choose a built-in provider
+
+| Import | Factory | Template and output |
+| --- | --- | --- |
+| `@mantajs/documents/providers/react-pdf` | `createReactPdfProvider` | A trusted compiled React PDF template module. PDF output. |
+| `@mantajs/documents/providers/pdfme` | `createPdfmeProvider` | A registered native pdfme JSON template and revision. PDF output. |
+| `@mantajs/documents/providers/pdfme/jsx` | `createPdfmeJsxProvider` | A native pdfme JSX callback. PDF output; this is not React PDF JSX. |
+| `@mantajs/documents/providers/pdfmake` | `createPdfmakeProvider` | A callback returning a native pdfmake document definition. PDF output. |
+| `@mantajs/documents/providers/excel` | `createExcelProvider` | A typed sheets/columns schema. XLSX, or text-only single-sheet CSV. |
+
+React PDF's renderer is resolved when a generation uses it. Its template registration accepts a trusted absolute `modulePath`, optional `exportName`, and optional explicit `rendererModulePath`. Compile application TSX to loadable JavaScript before registering that template path. Other provider factories retain their native authoring formats; no universal React-to-pdfme/pdfmake conversion is performed.
+
+Several providers can expose `pdf` at the same time. Give each instance a unique ID and select it through the request's `provider_id`. Register matching instances/templates on API and worker. See [installation](installation.md) for plugin options.
+
+Use a new template version when its layout or behavior changes. Retrying a job reuses its saved input and template reference, not a private copy of application source code. Template metadata is optional; declare any reviewable variables or source deliberately rather than exposing arbitrary callbacks.
+
+## Declare typed tags
 
 ```ts
-import { writeFile } from 'node:fs/promises';
-import type { AsyncDocumentProvider } from '@mantajs/documents';
-const provider: AsyncDocumentProvider = {
-  id: 'my-format',
+import { defineDocumentTags, type DocumentTagId, type DocumentJobRequest } from '@mantajs/documents'
+
+export const documentTags = defineDocumentTags([
+  { id: 'export', label: 'Export' },
+  { id: 'summary', label: 'Summary' },
+])
+export type ApplicationTag = DocumentTagId<typeof documentTags>
+export type ApplicationDocumentRequest = DocumentJobRequest<ApplicationTag>
+```
+
+Pass these definitions as the `tags` option and use their IDs in requests. The server validates registration as well as TypeScript call sites. Tags created dynamically elsewhere do not automatically become compile-time union members.
+
+## Implement another provider
+
+```ts
+import { writeFile } from 'node:fs/promises'
+import type { AsyncDocumentProvider } from '@mantajs/documents'
+
+export const textNoteProvider: AsyncDocumentProvider = {
+  id: 'text-note',
   formats: ['txt'],
   mimeTypes: { txt: 'text/plain' },
-  async generate(ctx) {
-    // ctx.input is small JSON; resolve large datasets using trusted app code.
-    // Observe ctx.signal; await progress/checkpoint updates.
-    await writeFile(ctx.outputPath, 'Example\n', {signal: ctx.signal});
-    return { path: ctx.outputPath, mime_type: 'text/plain' };
+  validate(input) {
+    if (typeof input.message !== 'string') throw new Error('A message is required')
   },
-};
-```
-
-The returned path must be inside the current attempt workspace. Return a completed file or a readable stream, never a required whole-document Buffer/base64 payload. The engine owns upload, SHA256, byte limit and final publication. `validate(input)` is optional and runs in the worker: provider validation must not delay HTTP admission. Rejected input produces a failed job.
-
-`ctx` includes `input`, `format`, `outputPath`, `workspacePath`, `signal`, `job_id`, `attempt_id`, `container`, `checkpoint`, `reportProgress({completed,total?,phase?})` and `saveCheckpoint(json)`. Progress and checkpoints are bounded JSON, not document bytes. Checkpointing does not automatically resume a PDF: the provider decides whether to resume its source/materialized parts or safely rebuild from a frozen source revision. No incomplete file becomes ready.
-
-Providers are trusted server code, not a sandbox. Never allow an HTTP value to choose a module path, arbitrary file path, URL or executable. Template registration keys may select only predefined application code. Module paths below are configuration, not request data.
-
-## PDFKit
-
-Install PDFKit in the consuming application. For TypeScript, also install `@types/pdfkit` as an application development dependency. Documents does not import or install either package for you.
-
-```ts
-import PDFDocument from 'pdfkit';
-import { createPdfKitProvider } from '@mantajs/documents/providers/pdfkit';
-const pdf = createPdfKitProvider({
-  createDocument: () => new PDFDocument(),
-  templates: { report: async (doc, data, ctx) => {
-    const fields: Record<string, unknown> = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
-    doc.text(String(fields.title ?? 'Report'));
-    // App-owned data source may page records/images here.
-    await ctx.reportProgress({completed: 1, total: 1});
-  } },
-});
-// input: {templateRef:'report', data:{title:'Example'}}
-```
-
-The adapter streams PDFKit output into the attempt file with backpressure. Application callbacks must yield to Node and observe `ctx.signal`. CPU-bound synchronous application code can block its worker; use process isolation when that behavior is possible.
-
-## React PDF
-
-React PDF templates may be ESM JavaScript or the standard CommonJS output of a compiled TS/TSX application. Both default and explicit named exports are supported; the template must export a callable function.
-
-Install `react` and `@react-pdf/renderer` in the app. Compile the application's template to a loadable JavaScript module that exports an async/default function `(data, {reportProgress}) => ReactElement`. Register its absolute module path and the installed renderer's entry point:
-
-```ts
-import { createReactPdfProvider } from '@mantajs/documents/providers/react-pdf';
-const pdf = createReactPdfProvider({
-  maxOldSpaceSizeMb: 512,
-  templates: { report: {
-    modulePath: '/srv/app/dist/document-templates/report.js',
-    rendererModulePath: require.resolve('@react-pdf/renderer'),
-  } },
-});
-// input: {templateRef:'report', data:{source_ref:'frozen-export-123'}}
-```
-
-For example, the consuming application's own `report.tsx` can export this function. Compile it with the application's normal TSX build before registering its emitted JavaScript path; Documents does not compile TSX or choose its layout.
-
-```tsx
-export default async function Report(data: unknown) {
-  const { Document, Page, Text } = await import('@react-pdf/renderer');
-  const title = data && typeof data === 'object' && 'title' in data
-    ? String(data.title) : 'Report';
-  return <Document><Page><Text>{title}</Text></Page></Document>;
+  async generate(context) {
+    context.signal.throwIfAborted()
+    await writeFile(context.outputPath, String(context.input.message), {
+      flag: 'wx', mode: 0o600, signal: context.signal,
+    })
+    await context.reportProgress({ completed: 1, total: 1, phase: 'rendering' })
+    return { path: context.outputPath, mime_type: 'text/plain' }
+  },
 }
 ```
 
-The dynamic import also works when a standard Medusa Node16 TypeScript configuration emits CommonJS while the installed React PDF renderer is ESM. Use the emitted path and module format of the application; do not rename CommonJS output to `.mjs`.
+`AsyncDocumentProvider` declares `id`, `formats`, `mimeTypes`, optional `templating` and optional `validate(input)`, plus asynchronous `generate(context)`. Validation runs in the worker after admission. The result is a completed artifact path inside the attempt workspace or a readable `stream`, together with the declared MIME type. Return neither a whole-file base64 payload nor a bare Buffer as the artifact contract.
 
-Await `reportProgress(...)` when source progress must be persisted before continuing. The adapter coalesces unawaited bursts and keeps IPC/SQL progress bounded; it does not queue an unbounded write per call.
+The context provides `input`, `format`, `outputPath`, `workspacePath`, `signal`, `job_id`, `attempt_id`, `container`, `checkpoint`, `reportProgress({ completed, total?, phase? })` and `saveCheckpoint(json)`. Resolve application data through trusted code. Observe cancellation and await progress/checkpoint writes when ordering matters. Checkpoints do not automatically resume a rendering library; the provider decides how to resume or rebuild safely.
 
-Rendering runs in a child process, with a V8 heap limit and forced termination on cancellation. This limit is not a total RSS limit: native/image memory also counts. Set process/container memory limits. React PDF builds a layout tree; a data iterator alone does not make its memory use constant. The application template loads its own trusted data source; container services are not serialized into the child.
+Optional `listTemplates()` and `getTemplatePreviewInput(ref, version?, mode?)` expose safe descriptors and server-owned example/layout inputs to the catalogue API. These capabilities are available through the API; no template menu or visual template editor is provided in the Admin.
 
-## CSV and XLSX
+## Reuse the Admin UI
 
-Both accept a configured asynchronous source function. No PDF template is involved. Source result: `{columns, rows}`, where `rows` is an async iterable of `{values, images?}`. See exported source types for column/cell/image fields. `values` are scalar cells; images are trusted local file references supplied by source code.
+Import `DocumentReviewDrawer`, `DocumentTags`, `documentRequest`, `documentDownload`, `statusPresentation` and `isDocumentActive` from `@mantajs/documents/ui`. The same entry exports `DocumentRecord`, `DocumentLink` and `DocumentTagDefinition` types. Import `@mantajs/documents/ui/styles.css` for the shared component styles.
 
-```ts
-import { createCsvProvider } from '@mantajs/documents/providers/async-csv';
-import type { OpenDataSource } from '@mantajs/documents/providers/async-csv';
-import { createXlsxProvider } from '@mantajs/documents/providers/async-xlsx';
-const applicationSource: OpenDataSource = async (ctx) => ({
-  columns: ['Reference', 'Quantity'],
-  rows: (async function* () {
-    ctx.signal.throwIfAborted();
-    yield {values: ['example', 2]};
-  })(),
-});
-const csv = createCsvProvider({source: applicationSource});
-const xlsx = createXlsxProvider({
-  source: applicationSource,
-  workbookModulePath: require.resolve('exceljs'),
-  maxOldSpaceSizeMb: 512,
-});
-```
+`documentRequest<T>(path, method?, body?)` uses native Admin authentication for JSON GET/POST calls; `documentDownload(path)` returns a Blob. The drawer accepts a document, optional action content/link/error/tag definitions and an `onClose` callback. Its PDF and spreadsheet previews are read-only.
 
-CSV emits incrementally with escaping and spreadsheet-formula protection. XLSX supports image file paths. Use isolated `workbookModulePath` mode for cancellation during archive compression; alternatively inject `createWorkbook` for controlled same-process rendering. ExcelJS's image-capable workbook retains metadata and internally buffers the final ZIP: **XLSX is not constant-memory**, even with a paged source. The streaming ExcelJS writer does not support images. Qualify your image sizes, row count and memory profile.
+The consuming application adds its own buttons, entity widgets and source-specific routes. The generic plugin does not add Order/Customer links, business widgets or a Store download endpoint.
 
-Replace the example row with the application's revisioned asynchronous iterator. For an illustrated XLSX row, add `images:[{path:trustedThumbnailPath,extension:'png',column:0,width:160,height:120}]` alongside `values`. `column` is zero-based; the adapter reserves row zero for headings. Only trusted source code supplies local image paths. The engine's HTTP input should carry a small source reference, not these local paths or image bytes.
+## Advanced adapters and compatibility exports
 
-## Other formats
+| Entry | Intended use |
+| --- | --- |
+| `/providers/pdfkit` | `createPdfKitProvider` accepts an application-supplied PDFKit document factory and template callbacks. PDFKit is an optional application library. |
+| `/providers/async-csv` | `createCsvProvider` and exported source types accept an asynchronous row source for streamed CSV. |
+| `/providers/async-xlsx` | `createXlsxProvider` accepts an asynchronous row source, plus a trusted workbook module or factory. Image-capable XLSX still retains workbook/archive data in memory. |
+| `/providers/pdfmake`, `/providers/exceljs`, `/providers/csv` | The older `PdfmakeDocumentProvider`, `ExceljsDocumentProvider` and `CsvDocumentProvider` classes use the legacy Buffer contract. They are not `AsyncDocumentProvider` registrations. The pdfmake class/default export remains compatible alongside its new factory. |
 
-Register another `AsyncDocumentProvider` with its own unique id, extensions and MIME mapping. The engine has no PDF, spreadsheet, template or business-schema assumptions. A provider can generate an image, text, archive or another format using an app-owned library.
+New integrations use `submitDocumentJob` and the asynchronous factories. Root exports such as `generateDocument`, `generateInputSchema`, `validateData`, `canonical` and the legacy generated-document types remain low-level compatibility utilities; they do not enable a synchronous job mode or auto-register stored templates. Legacy workflow aliases `generateDocumentStep` and `generateDocumentWorkflow` are not the new submission API.
+
+`validateDocumentJobRequest`, `normalizeDocumentMetadata`, `validateJobJson` and `createAsyncProviderRegistry` validate the public request/provider contracts. The exported `processDocumentJob`, `reconcileDocumentJobs` and internal workflow/event constants support worker integration. Normal plugin installation wires those operations; applications should submit work rather than treating a worker entry point as an inline renderer.

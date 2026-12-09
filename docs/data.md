@@ -1,9 +1,46 @@
-# Data and lifecycle
+# Document data and states
 
-`DocumentJob` stores a small provider request, owner/source binding, idempotency fingerprint, status, attempt fencing token, progress/checkpoint, lease/heartbeat, workflow identifiers and final File key/checksum/byte count. Internal upload/workspace references support crash cleanup. Inputs/checkpoints are JSON metadata; large product datasets and image bytes belong in a host-owned immutable source or manifest.
+A generation request produces one durable job. When rendering and File upload succeed, that job references one ready file. Templates and source datasets belong to the application, not to the document catalogue.
 
-PostgreSQL transactions and a unique active owner/idempotency constraint protect concurrent admission. Capacity is enforced by a database advisory lock across worker processes. Attempt tokens and database-clock leases prevent stale workers from publishing a ready result. Generation writes an attempt-specific temporary artifact. File upload is streamed; checksum and size are computed while writing. The ready transition stores the File key atomically after completion and a final fence/cancellation check.
+## Choose the request identity
 
-A durable native workflow waits for the event-bus worker. The reconciler repairs admission/dispatch gaps, expired leases and unacknowledged terminal executions. Replayed deliveries do not create a second active attempt. Failure/cancellation retains bounded diagnostics/checkpoints and removes owned incomplete outputs where storage permits. An external File provider can crash between allocating a key and returning it; no cross-system exactly-once transaction is claimed. Operate storage lifecycle/orphan monitoring accordingly.
+Use `provider_id` to select a configured renderer and `format` to select one of its outputs. Several PDF providers can coexist. Each provider owns its `input` schema, template references and template versions; React PDF, pdfme, pdfmake and Excel templates are not interchangeable.
 
-Legacy `DocumentTemplate` and `GeneratedDocument` tables are retained for non-destructive upgrades. They no longer define the new engine contract. Back up database and File storage together. Uninstalling code is not deleting documents. Never use migration down as an automatic production cleanup operation.
+Give every intended document a stable `idempotency_key`. Trusted server callers also assign `owner_scope`; HTTP derives it from the merchant actor. Together they identify an admission. An identical canonical request returns the same job. A changed request with the same owner/key conflicts. Use a new key when data, template revision or intended output changes.
+
+Freeze the source revision and keep referenced template versions immutable. Retry preserves the saved request; it cannot preserve application code that was overwritten under the same template version.
+
+## Follow the status
+
+| State | Meaning | Next action |
+| --- | --- | --- |
+| `queued` | Admitted and waiting for worker capacity. | Follow the job or request cancellation. |
+| `running` | The provider is generating the artifact. | Read optional progress; cancellation is cooperative. |
+| `uploading` | The completed artifact is being stored through File. | Wait for Ready before using the file reference. |
+| `ready` | The upload completed and file metadata is saved. | Preview, download or request its native URL. |
+| `failed` | The attempt could not complete. | Inspect the sanitized error and correct the cause before retrying. |
+| `cancelled` | The generation was cancelled. | Retry when appropriate. |
+
+A retry uses the same job ID and saved input, tags and metadata, with a new attempt. Ready is terminal for that request; generate a new document with a new key to change it. Cancellation of an already terminal document leaves it unchanged.
+
+Progress is optional. `completed`, optional `total`, and optional `phase` describe provider-defined work such as rows or rendering units. They do not mean a count of generated files. The Admin shows a percentage only when a running provider supplies a valid total.
+
+## Classify with tags
+
+Declare the application's allowed tags using `defineDocumentTags`. `DocumentTagId<typeof definitions>` and `DocumentJobRequest<Tag>` preserve those IDs in TypeScript. A registry accepts up to 100 definitions. IDs are lowercase slugs beginning with a letter, at most 64 characters; labels are nonempty and at most 100 characters. Requests may select up to 20 registered IDs. IDs are normalized to a sorted unique list before idempotency checks.
+
+The Admin displays registered labels and filters by one exact tag. Retired labels do not erase saved IDs. A tag describes a document; it does not grant access or attach a Medusa business entity.
+
+## Store application metadata
+
+`metadata` is an independent JSON object for application references and descriptive fields. It supports nested JSON arrays/objects within 64 KiB and the request depth bounds. Omitted, `null` and empty metadata are equivalent. Nonempty metadata participates in the request identity and is retained at retry.
+
+`source_ref` and `source_revision` are optional descriptive source fields. None of these fields creates a foreign key or performs a business lookup. Add native links or an authorized entity-specific query in the consuming application when it needs a relationship. Generic metadata is returned in authorized Admin responses, so keep secrets in the application rather than in document metadata.
+
+## Use the file reference
+
+Ready metadata includes the native File reference `file_id`, MIME type, byte size and SHA-256 checksum. `file_id` is the value accepted by native File methods, not a local path or a permanently signed URL. Documents stores a native public URL for public output when the File provider supplies one. It does not persist private signatures.
+
+`access` is chosen before upload and defaults to private. The File provider implements storage visibility and URL behavior. The Admin download route remains authenticated even when an external public storage URL is available.
+
+Old generated-document and template records remain for non-destructive upgrades and authorized historical downloads. Back up the job database and File storage together. Removing plugin configuration does not remove stored documents.

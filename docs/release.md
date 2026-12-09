@@ -1,19 +1,35 @@
-# Local candidate — @mantajs/documents 0.2.1-sales.0
+# Documents 0.5.0
 
-This candidate targets Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React/React DOM 19.3.1 and React Router 7.18.5, with Node 24.14.1/npm 11.21.3 used by the qualification tooling. Install the matched archives identified in the candidate receipt, following [installation](installation.md). No native Medusa file patch or postinstall rewrite is required. Candidate source and archive hashes, migrations, refusal scenarios and real application journeys must be identified by their own receipt; historical counters are not carried forward as new passes.
+## Changes
 
-This version is not asserted available on npm. Local archives support isolated qualification only. The standalone repository is source-only; the package is public open source and no npm publication is performed by this extraction. No site or registry publication is authorized by implementation or by this document. Keep package MIT licenses and native provenance notices, including the original versions of vendored assets.
+- One `@mantajs/documents` plugin contains React PDF, pdfme, pdfmake and ExcelJS providers. Select each request by provider ID, including multiple PDF providers in the same application.
+- Typed project-owned tags classify and filter documents. Generic JSON metadata stores application references independently of rendering input.
+- Asynchronous admission, progress, cancellation, retry and persisted workflow continuation share the same job API.
+- Native File references support authenticated downloads, public URLs and private-provider URLs.
+- The Documents Admin provides native search/filter/pagination, live statuses and a combined details/preview drawer. PDF pages scroll continuously; XLSX/CSV previews use read-only worksheet views.
+- Public UI components support application-owned buttons and entity widgets. Business templates, Order/Customer relationships and delivery services remain application integrations.
 
-Report problems through the host application's agreed support process with versions, archive hashes and a sanitized reproducible scenario; never include bearer tokens or private customer data.
+## Update provider imports
 
-## Historical release notes — earlier edition
+Use the built-in entries instead of separate provider packages:
 
-The text below is retained as historical evidence. Its references to “current” describe its original campaign, not this candidate or its qualification status. Historical installation/patch statements are not instructions for this release.
+| Previous import | 0.5.0 import |
+| --- | --- |
+| `@mantajs/documents-excel` | `@mantajs/documents/providers/excel` |
+| `@mantajs/documents-pdfme` | `@mantajs/documents/providers/pdfme` |
+| `@mantajs/documents-pdfme/jsx` | `@mantajs/documents/providers/pdfme/jsx` |
+| `@mantajs/documents-pdfmake` | `@mantajs/documents/providers/pdfmake` |
 
-# Release and distribution
+Factory names remain `createExcelProvider`, `createPdfmeProvider`, `createPdfmeJsxProvider` and `createPdfmakeProvider`. React PDF remains at `/providers/react-pdf`; an explicit renderer module path is optional. Templates and data stay in the application.
 
-Version 0.2.0 is distributed as an identified archive. No npm publication is authorized or claimed. A release requires the exact source commit, built archive checksum, installed-host proof, migration/upgrade proof, security review and complete harness receipt. Bootstrap archives are experimental integration inputs, not release approvals. The archive's embedded release manifest identifies its documentation and runtime source; the external distribution receipt records qualification and its limits.
+## Upgrade an application
 
-The 0.1 documentation edition remains historical. Its synchronous/Buffer-based renderer receipts do not qualify0.2 asynchronous generation or illustrated10000product exports. Preserve old documentation URLs and existing files when publishing the new edition. The documentation's resource limits must match executed scenarios, not estimates.
+1. Back up the document database and File storage together.
+2. Install compatible dependencies and follow [installation](installation.md) for the plugin configuration. Register matching providers/templates on API and worker.
+3. Run native Medusa migrations. The added job metadata and tag fields preserve historical records; removing code is not deleting files.
+4. Check admission, Ready/download, a failed request, cancellation/retry and any parent workflow in the application. Verify public/private File access and real roles.
+5. Keep existing template versions and source revisions stable. Submit a new idempotency key when changing an intended document.
 
-Before adoption, check [compatibility](compatibility.md), [installation](installation.md), [security](security.md) and [operations](operations.md). The consuming application supplies its own template code and rendering libraries; the archive must not contain business templates or silently install every renderer.
+Legacy generated-document records remain available for authorized read/download. Stored-template creation returns `410`; new templates are provider registrations. The old Buffer renderer classes, low-level generation utilities and legacy workflow aliases are compatibility exports, not a `forceSync` job option. Use the asynchronous submission and await steps for new integrations.
+
+See [compatibility](compatibility.md), [security](security.md) and [operations](operations.md) before choosing deployment limits. When reporting an issue, include package/Medusa/provider versions, the document ID, sanitized error code and a reproducible input/template description. Exclude credentials, signatures and private customer data.

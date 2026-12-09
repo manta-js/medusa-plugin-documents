@@ -1,5 +1,11 @@
 # Integrating Documents
 
-Read docs/index.md then docs/installation.md, docs/api.md and docs/security.md. Use public workflow/provider exports from docs/extensions.md. Owner scope and source permissions must be established on the server. The generic generation workflow is privileged. Verify archive compatibility; do not infer deployment from unit tests.
+Use [the overview](docs/index.md) and [installation](docs/installation.md) to register `@mantajs/documents`. This package provides asynchronous document generation, built-in rendering providers and a generic Documents Admin page. The consuming application owns templates, datasets and business permissions.
 
-Current candidate: @mantajs/documents 0.2.1-sales.0; Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React/React DOM 19.3.1 and React Router 7.18.5; Node 24.14.1/npm 11.21.3 qualification toolchain. Follow the candidate installation page, not historical command examples. No native file patch or postinstall rewrite is required. Local archive qualification does not imply npm availability. This repository is public open source; its package is unpublished on npm. Preserve historical source notices and evidence under their original versions.
+Use the public package entries described in [extensions](docs/extensions.md). New generation uses `submitDocumentJob` or `submitDocumentJobStep`; a persisted parent workflow can compose `awaitDocumentJobStep`. Keep provider and template registrations consistent on the API and worker. Select each request with `provider_id` and `format`.
+
+Validate the current actor's source permissions before invoking the server API. HTTP admission derives `owner_scope`; metadata and tags are descriptive, not authorization rules. Download and URL access use native Medusa authentication and the configured File provider. See [security](docs/security.md).
+
+Use [the HTTP reference](docs/api.md) for request fields, filtering and control actions. Do not invent a synchronous flag, a document-ready event, outgoing webhooks, a Store endpoint or automatic Order/Customer links. Application workflows can perform delivery and business integration after the document is ready.
+
+Keep authored source and examples in TypeScript. Generated `.medusa` output is built by Medusa and is not source to edit. The reference profile and supported boundaries are described in [compatibility](docs/compatibility.md).
