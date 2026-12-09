@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="608" viewBox="0 0 390 608" role="img" aria-labelledby="title desc">
+<title id="title">Notify after the file exists</title>
+<desc id="desc">Submit the authorized request: submitDocumentJobStep admits the job. An accepted job is still unfinished.; Wait durably for the result: awaitDocumentJobStep waits for Ready. Failure or cancellation fails the wait.; Continue with the stored File ID: Emit the app.document.ready event. No success message follows a failed wait.; Send the notification: Deduplicate delivery by document identity. Manage notification retries separately.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/></marker></defs>
+<rect width="390" height="608" fill="#f8fafc"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="20" y="32" font-size="18" font-weight="700" fill="#0f172a">Notify after the file exists</text>
+<rect x="16" y="56" width="358" height="116" rx="8" fill="white" stroke="#cbd5e1"/>
+<rect x="16" y="56" width="4" height="116" rx="2" fill="#0f766e"/>
+<text x="30" y="78" font-size="11" font-weight="700" letter-spacing="0.7" fill="#475569">STORED APPLICATION WORKFLOW</text>
+<text x="30" y="104" font-size="17" font-weight="700" fill="#0f172a">Submit the authorized request</text>
+<text x="30" y="130" font-size="15.5" fill="#334155">submitDocumentJobStep admits the job.</text>
+<text x="30" y="152" font-size="15.5" fill="#334155">An accepted job is still unfinished.</text>
+<path d="M195 176 V191" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="16" y="196" width="358" height="116" rx="8" fill="white" stroke="#cbd5e1"/>
+<rect x="16" y="196" width="4" height="116" rx="2" fill="#2563eb"/>
+<text x="30" y="218" font-size="11" font-weight="700" letter-spacing="0.7" fill="#475569">STORED APPLICATION WORKFLOW</text>
+<text x="30" y="244" font-size="17" font-weight="700" fill="#0f172a">Wait durably for the result</text>
+<text x="30" y="270" font-size="15.5" fill="#334155">awaitDocumentJobStep waits for Ready.</text>
+<text x="30" y="292" font-size="15.5" fill="#334155">Failure or cancellation fails the wait.</text>
+<path d="M195 316 V331" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="16" y="336" width="358" height="116" rx="8" fill="white" stroke="#cbd5e1"/>
+<rect x="16" y="336" width="4" height="116" rx="2" fill="#7c3aed"/>
+<text x="30" y="358" font-size="11" font-weight="700" letter-spacing="0.7" fill="#475569">APPLICATION SUCCESS STEP</text>
+<text x="30" y="384" font-size="17" font-weight="700" fill="#0f172a">Continue with the stored File ID</text>
+<text x="30" y="410" font-size="15.5" fill="#334155">Emit the app.document.ready event.</text>
+<text x="30" y="432" font-size="15.5" fill="#334155">No success message follows a failed wait.</text>
+<path d="M195 456 V471" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="16" y="476" width="358" height="116" rx="8" fill="white" stroke="#cbd5e1"/>
+<rect x="16" y="476" width="4" height="116" rx="2" fill="#0f766e"/>
+<text x="30" y="498" font-size="11" font-weight="700" letter-spacing="0.7" fill="#475569">APPLICATION SUBSCRIBER</text>
+<text x="30" y="524" font-size="17" font-weight="700" fill="#0f172a">Send the notification</text>
+<text x="30" y="550" font-size="15.5" fill="#334155">Deduplicate delivery by document identity.</text>
+<text x="30" y="572" font-size="15.5" fill="#334155">Manage notification retries separately.</text>
+</g></svg>

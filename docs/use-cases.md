@@ -4,6 +4,10 @@ Northstar Supply first generated Emma Reed's invoice from an order button. These
 
 ## 1. Find the documents belonging to an order
 
+![Find NS-1042’s documents. Resolve and authorize Order NS-1042: Start from the real order on the server. Confirm the caller may access it.; List the associated jobs: Filter trusted metadata.order_id, or use an application-owned native link.; Show requests as well as files: Queued work can appear before Ready. Open the generic document review drawer.](images/order-documents-en.svg)
+
+Filtering metadata and creating a native link are two integration choices. A metadata field does not create a native relation.
+
 **Outcome:** the team opens Order NS-1042 and sees its documents, including requests still being generated.
 
 The [first invoice action](installation.md) already stores `metadata.order_id` from the server's real order. An authorized application route can list that context with the native service:
@@ -35,6 +39,10 @@ Apply the native link migration and create the relation in the application workf
 **Check the result:** NS-1042's invoice appears, a different order's document does not, and Retry keeps the intended association.
 
 ## 2. Let Emma retrieve her private invoice
+
+![Authorize each customer download. Emma requests her invoice: The browser sends a document job ID. Customer authentication is required.; Check the real order owner: Read the trusted order_id from the job. Compare order.customer_id to the caller.; Check the document: Require private + PDF + Ready + File ID. A failed check returns no file or URL.; Stream the stored invoice: Read bytes using the saved File ID. Return a private, no-store response.](images/customer-download-en.svg)
+
+This recipe streams the invoice after customer, order ownership and document checks. Another customer cannot bypass them with a job ID.
 
 **Outcome:** Emma can retrieve her invoice from her customer account; another customer cannot retrieve it by guessing the document ID.
 
@@ -98,6 +106,10 @@ The File provider owns URL signing and validity. With S3, configure its download
 **Check the result:** Emma succeeds, an anonymous request is refused, another customer gets no file or URL, a not-Ready invoice is unavailable, and a fresh authorized request can obtain a new link after expiry. This example does not grant guest-order access; an application needs its own verified guest access flow.
 
 ## 3. Continue only after the document is ready
+
+![Notify after the file exists. Submit the authorized request: submitDocumentJobStep admits the job. An accepted job is still unfinished.; Wait durably for the result: awaitDocumentJobStep waits for Ready. Failure or cancellation fails the wait.; Continue with the stored File ID: Emit the app.document.ready event. No success message follows a failed wait.; Send the notification: Deduplicate delivery by document identity. Manage notification retries separately.](images/ready-workflow-en.svg)
+
+The application owns the event and notification. Documents resumes the wait with File metadata; it does not send this message automatically.
 
 **Outcome:** the application sends a ready message after the file exists, never merely because a generation request was accepted.
 

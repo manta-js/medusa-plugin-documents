@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="468" viewBox="0 0 390 468" role="img" aria-labelledby="title desc">
+<title id="title">Find NS-1042’s documents</title>
+<desc id="desc">Resolve and authorize Order NS-1042: Start from the real order on the server. Confirm the caller may access it.; List the associated jobs: Filter trusted metadata.order_id, or use an application-owned native link.; Show requests as well as files: Queued work can appear before Ready. Open the generic document review drawer.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/></marker></defs>
+<rect width="390" height="468" fill="#f8fafc"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="20" y="32" font-size="18" font-weight="700" fill="#0f172a">Find NS-1042’s documents</text>
+<rect x="16" y="56" width="358" height="116" rx="8" fill="white" stroke="#cbd5e1"/>
+<rect x="16" y="56" width="4" height="116" rx="2" fill="#0f766e"/>
+<text x="30" y="78" font-size="11" font-weight="700" letter-spacing="0.7" fill="#475569">APPLICATION</text>
+<text x="30" y="104" font-size="17" font-weight="700" fill="#0f172a">Resolve and authorize Order NS-1042</text>
+<text x="30" y="130" font-size="15.5" fill="#334155">Start from the real order on the server.</text>
+<text x="30" y="152" font-size="15.5" fill="#334155">Confirm the caller may access it.</text>
+<path d="M195 176 V191" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="16" y="196" width="358" height="116" rx="8" fill="white" stroke="#cbd5e1"/>
+<rect x="16" y="196" width="4" height="116" rx="2" fill="#2563eb"/>
+<text x="30" y="218" font-size="11" font-weight="700" letter-spacing="0.7" fill="#475569">APPLICATION + DOCUMENTS MODULE</text>
+<text x="30" y="244" font-size="17" font-weight="700" fill="#0f172a">List the associated jobs</text>
+<text x="30" y="270" font-size="15.5" fill="#334155">Filter trusted metadata.order_id,</text>
+<text x="30" y="292" font-size="15.5" fill="#334155">or use an application-owned native link.</text>
+<path d="M195 316 V331" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="16" y="336" width="358" height="116" rx="8" fill="white" stroke="#cbd5e1"/>
+<rect x="16" y="336" width="4" height="116" rx="2" fill="#7c3aed"/>
+<text x="30" y="358" font-size="11" font-weight="700" letter-spacing="0.7" fill="#475569">APPLICATION ORDER WIDGET</text>
+<text x="30" y="384" font-size="17" font-weight="700" fill="#0f172a">Show requests as well as files</text>
+<text x="30" y="410" font-size="15.5" fill="#334155">Queued work can appear before Ready.</text>
+<text x="30" y="432" font-size="15.5" fill="#334155">Open the generic document review drawer.</text>
+</g></svg>
