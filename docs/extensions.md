@@ -126,8 +126,8 @@ The consuming application adds its own buttons, entity widgets and source-specif
 | Entry | Intended use |
 | --- | --- |
 | `/providers/pdfkit` | `createPdfKitProvider` accepts an application-supplied PDFKit document factory and template callbacks. PDFKit is an optional application library. |
-| `/providers/async-csv` | `createCsvProvider` and exported source types accept an asynchronous row source for streamed CSV. |
-| `/providers/async-xlsx` | `createXlsxProvider` accepts an asynchronous row source, plus a trusted workbook module or factory. Image-capable XLSX still retains workbook/archive data in memory. |
+| `/providers/async-csv` | `createCsvProvider` accepts an asynchronous row source with server-owned `limits`; CSV omits image placements. |
+| `/providers/async-xlsx` | `createXlsxProvider` accepts an asynchronous source and server-owned `limits`. Isolated `mode: "streaming"` commits rows and refuses images; `mode: "document"` preserves illustrated workbooks and can sample renderer RSS on Linux. A trusted workbook factory remains supported for document mode. |
 | `/providers/pdfmake`, `/providers/exceljs`, `/providers/csv` | The older `PdfmakeDocumentProvider`, `ExceljsDocumentProvider` and `CsvDocumentProvider` classes use the legacy Buffer contract. They are not `AsyncDocumentProvider` registrations. The pdfmake class/default export remains compatible alongside its new factory. |
 
 New integrations submit a business template with `submitDocumentJob`. The asynchronous provider factories remain available for advanced engine integration. Root exports such as `generateDocument`, `generateInputSchema`, `validateData`, `canonical` and the legacy generated-document types remain low-level compatibility utilities; they do not enable a synchronous job mode or auto-register stored templates. Legacy workflow aliases `generateDocumentStep` and `generateDocumentWorkflow` are not the new submission API.
@@ -143,3 +143,5 @@ The Documents page exposes the native Medusa injection zone `documents.list`. Ad
 | `data.refreshDocuments` | `() => Promise<void>` | Refresh the current list after your application action submits a document. |
 
 The [first document guide](https://mantajs.com/docs/medusa-plugins/documents/installation/) contains a complete button and server-action example. Widgets, business templates and their generation actions belong to the application. Medusa Admin users can arrange widgets through native layout controls.
+
+For a large catalogue, keep the same template-and-data request and pass a small immutable snapshot reference. The engine opens the source in the worker. See [the large catalogue recipe](recipes/large-catalogue.md) for mode selection, paging, source budgets and renderer memory limits.

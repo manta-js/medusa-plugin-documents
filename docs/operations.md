@@ -45,3 +45,7 @@ The plugin does not define business retention, automatically purge old ready doc
 ## Request limits when sending images
 
 The application's HTTP body parser and any reverse proxy apply their limits before Documents receives a request. Large embedded images can receive an HTTP413 even when the provider's JSON limit is higher. Prefer loading trusted product images in an application server action. If an Admin integration intentionally submits those bytes over HTTP, configure its targeted native request-body limit and retain the Documents/provider byte limits. Do not remove authentication or make the whole application's upload size unbounded.
+
+## Progressive catalogue sources
+
+The asynchronous CSV/XLSX adapters accept server-owned row/cell/image budgets. A small snapshot reference keeps the job request bounded; the application source loads a page at a time and uses the provided cancellation signal. XLSX streaming mode commits rows and refuses images. Illustrated XLSX uses document mode, which retains workbook data even when the source is paged. Optional Linux renderer RSS sampling is a termination guard with possible overshoot, not an OS memory limit or process-tree accounting. See [large catalogues](recipes/large-catalogue.md) for the complete recipe and default budgets.

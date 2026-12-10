@@ -2,12 +2,15 @@ import { createWriteStream } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { AsyncDocumentProvider } from "../../lib/job-types";
-import { checkCancelled, type OpenDataSource } from "./source";
-export type { DataSource, DataRow, OpenDataSource, Cell } from "./source";
+import { abortableSource, checkCancelled, openBoundedSource, sourceLimits, type DataSourceLimits, type OpenDataSource } from "./source";
+export type { DataSource, DataRow, OpenDataSource, Cell, DataSourceLimits } from "./source";
 export function createCsvProvider(options: {
   id?: string;
   source: OpenDataSource;
+  limits?: DataSourceLimits;
 }): AsyncDocumentProvider {
+  options = Object.freeze({ ...options });
+  const limits = sourceLimits(options.limits);
   const mime_type = "text/csv";
   return {
     id: options.id ?? "csv",
@@ -15,7 +18,7 @@ export function createCsvProvider(options: {
     mimeTypes: { csv: mime_type },
     async generate(context) {
       checkCancelled(context);
-      const source = await options.source(context);
+      const source = await openBoundedSource(options.source, context, limits, "ignore");
       const cell = (v: unknown) => {
         let s =
           v == null ? "" : v instanceof Date ? v.toISOString() : String(v);
@@ -33,9 +36,9 @@ export function createCsvProvider(options: {
           checkCancelled(context);
           yield row.values.map(cell).join(",") + "\r\n";
           if (++completed % 100 === 0)
-            await context.reportProgress({ completed, phase: "rendering" });
+            await abortableSource(context.reportProgress({ completed, ...(source.total !== undefined ? { total: source.total } : {}), phase: "rendering" }), context.signal);
         }
-        await context.reportProgress({ completed, phase: "rendering" });
+        await abortableSource(context.reportProgress({ completed, ...(source.total !== undefined ? { total: source.total } : {}), phase: "rendering" }), context.signal);
       }
       await pipeline(
         Readable.from(chunks()),
