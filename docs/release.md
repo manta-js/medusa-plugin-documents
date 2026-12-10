@@ -1,41 +1,39 @@
-# Documents 0.5.0
+# Documents 0.5.0 — first release candidate
 
-Use the built-in entries instead of separate provider packages:
+Documents 0.5.0 is a first release candidate. It has not been published on npm. This page describes the candidate’s current contracts and the checks required before installation from the registry.
 
-## Changes
+## Changes in this candidate
 
-- One `@mantajs/documents` plugin includes React PDF, PDFMake, PDFme and Excel. Business templates declare their engine, format, version, tags and native layout. An application action imports a template and submits its data. Multiple technologies coexist without listing built-in providers in `medusa-config.ts`.
-- Typed project-owned tags classify and filter documents. Generic JSON metadata stores application references independently of rendering input.
-- Asynchronous admission, progress, cancellation, retry and persisted workflow continuation share the same job API.
-- The native `document.ready` event carries `job_id` and `file_id` after File storage and Ready. Applications can resume a persisted workflow, follow status in a button, or react in a subscriber. Event delivery is at least once; subscriber effects must be idempotent.
-- Native File references support authenticated downloads, public URLs and private-provider URLs.
-- The Documents Admin provides native search/filter/pagination, live statuses and a combined details/preview drawer. PDF pages scroll continuously; XLSX/CSV previews use read-only worksheet views.
-- Public UI components support application-owned buttons and entity widgets. Business templates, Order/Customer relationships and delivery services remain application integrations.
-- Requests record typed requester provenance and current request date. Native Admin toasts follow only the initiating user, continue across SPA navigation, and can be disabled. Retry assigns the new initiating actor without changing Created.
+- Generation uses one native Medusa workflow, `manta-document-execution`, with `manta-document-execute` and `manta-document-finalize` steps. PostgreSQL capacity guards and attempt ownership protect rendering and File publication. `submitDocumentJob`, `submitDocumentJobStep` and `awaitDocumentJobStep` remain the application APIs.
+- The PDF and Excel engines are unchanged: React PDF, PDFMake, PDFme and ExcelJS keep their native template contracts. Business templates declare their engine, format, version, tags and layout; application actions submit the template and its data. The existing optional PDFKit adapter also remains unchanged.
+- Asynchronous catalogue sources add server-owned row/cell/image quotas. The isolated ExcelJS adapter adds text-only `WorkbookWriter` mode and an optional Linux renderer RSS guard. Progressive reading and the XLSX child process already existed. Illustrated XLSX still retains the workbook and remains near 1 GiB on the measured 10,000-image workload.
+- Admission, progress, cancellation, retry and durable parent-workflow waiting use the same job API. After File storage and Ready, `document.ready` carries `job_id` and `file_id`; application subscribers must make their effects idempotent because delivery is at least once.
+- The native Documents Admin provides search, filters, pagination, status and read-only previews. Requests retain `requested_by` and `requested_at`; optional completion toasts follow only the initiating user across Admin navigation. Retry records its new requester without changing Created.
 
-## Update provider imports
+## Current engine entries
 
-| Previous import | 0.5.0 import |
+All built-in engines belong to `@mantajs/documents`. Business templates select an engine without a provider list in `medusa-config.ts`. Advanced application integrations can use these public entries.
+
+| Engine | Public entry |
 | --- | --- |
-| `@mantajs/documents-excel` | `@mantajs/documents/providers/excel` |
-| `@mantajs/documents-pdfme` | `@mantajs/documents/providers/pdfme` |
-| `@mantajs/documents-pdfme/jsx` | `@mantajs/documents/providers/pdfme/jsx` |
-| `@mantajs/documents-pdfmake` | `@mantajs/documents/providers/pdfmake` |
+| React PDF | `@mantajs/documents/providers/react-pdf` |
+| PDFMake | `@mantajs/documents/providers/pdfmake` |
+| PDFme | `@mantajs/documents/providers/pdfme` |
+| PDFme JSX | `@mantajs/documents/providers/pdfme/jsx` |
+| Excel and CSV | `@mantajs/documents/providers/excel` |
 
-Advanced provider factory names remain `createExcelProvider`, `createPdfmeProvider`, `createPdfmeJsxProvider` and `createPdfmakeProvider`. React PDF remains at `/providers/react-pdf`; an explicit renderer module path is optional. Templates and data stay in the application.
+Templates, data sources, business permissions, Order/Customer relationships and delivery actions belong to the application. See [extensions](https://mantajs.com/docs/medusa-plugins/documents/extensions/) for custom engines and the existing PDFKit adapter.
 
-## Upgrade an application
+## Prepare a fresh installation
 
-1. Back up the document database and File storage together.
-2. Install compatible dependencies and follow [installation](https://mantajs.com/docs/medusa-plugins/documents/installation/) for the plugin configuration. Deploy the same application build and retained template versions to API and worker.
-3. Run native Medusa migrations. Added requester/date columns are nullable; old jobs keep unknown provenance and existing File/checksum/status. Existing Ready jobs are not announced again.
-4. Check admission, Ready/download, a failed request, cancellation/retry and any parent workflow in the application. Verify public/private File access and real roles.
-5. Keep existing template versions and source revisions stable. Submit a new idempotency key when changing an intended document.
+1. Until npm publication is verified, use only a qualified local candidate for evaluation. The release pipeline must qualify the exact package archive, publish it and verify its registry identity and integrity before an npm installation is advertised as available.
+2. Follow [installation](https://mantajs.com/docs/medusa-plugins/documents/installation/) to configure a compatible Medusa application, native durable workers and File storage. Deploy the same application build and template versions to API and worker.
+3. Run native Medusa migrations to create the document job tables. Configure private File isolation and native Admin permissions before accepting requests.
+4. Verify admission, Ready/download, a failed request, cancellation/retry, requester-only toasts and any dependent parent workflow. Check public/private File access with the application’s actual roles.
+5. Keep template versions and source revisions immutable for the retention period of saved requests. Back up document records and File objects together.
 
-Business templates are exported application declarations. Stored-template creation returns `410`. Use the asynchronous submission and await steps to generate documents and continue dependent workflows.
+## Generate a large catalogue
 
-See [compatibility](https://mantajs.com/docs/medusa-plugins/documents/compatibility/), [security](https://mantajs.com/docs/medusa-plugins/documents/security/) and [operations](https://mantajs.com/docs/medusa-plugins/documents/operations/) before choosing deployment limits. When reporting an issue, include package/Medusa/provider versions, the document ID, sanitized error code and a reproducible input/template description. Exclude credentials, signatures and private customer data.
+Follow the [large XLSX/PDF catalogue recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/) for a small authorized snapshot reference, immutable 100-product pages, file-backed thumbnails and explicit source, renderer and OS budgets. The RSS guard terminates an observed over-budget renderer; it does not make an illustrated workbook fit within 1 GiB.
 
-## Native execution and large catalogue budgets
-
-Generation uses a native Medusa workflow with capacity guards and fenced File publication. The asynchronous source adapters add server-owned row/cell/image quotas. The isolated ExcelJS adapter adds text-only WorkbookWriter mode and an optional Linux renderer RSS guard. Progressive reading and the XLSX child process already existed. Illustrated XLSX still retains the workbook; the existing PDFKit adapter and React PDF, pdfmake and pdfme template contracts are unchanged. See the [large catalogue recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/) for measured limits.
+Review [compatibility](https://mantajs.com/docs/medusa-plugins/documents/compatibility/), [security](https://mantajs.com/docs/medusa-plugins/documents/security/) and [operations](https://mantajs.com/docs/medusa-plugins/documents/operations/) before choosing deployment limits. Report issues with package/Medusa/engine versions, the document ID, a sanitized error code and a reproducible template/input description. Exclude credentials, signatures and private customer data.
