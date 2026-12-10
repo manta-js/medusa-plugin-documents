@@ -8,7 +8,9 @@ An application button calls an authorized server action. That action imports its
 
 ```ts
 import { submitDocumentJob, documentJobRequest } from "@mantajs/documents"
-import { note, type NoteData } from "./documents/note"
+import { note } from "./documents/note"
+
+type NoteData = { title: string; message: string }
 
 // Inside a trusted server action, after application authorization:
 const data: NoteData = {

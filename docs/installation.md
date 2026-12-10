@@ -1,135 +1,170 @@
 # Generate your first document
 
-Install Documents, prepare a PDF template and submit JSON data from trusted application code. Follow the asynchronous result in Medusa Admin.
+Add a Generate document button to the Documents page in Medusa Admin. Prepare one PDF template, click the button and follow the file from Queued to Ready.
+
+## Your first document in Admin
+
+![Generate document widget in the Documents Admin page](images/first-document-action.png)
+
+The application adds this widget to the plugin’s Documents page. Click Generate document to request the PDF.
+
+The button uses a server action that selects the template and supplies its data. Documents queues the request, updates its status and makes the generated file available in the same page.
+
+![The generated note PDF open in the Documents preview drawer](images/first-document-preview.png)
+
+Actual PDF produced by the template below, opened from the Ready row.
 
 ## Before you start
 
-Use an existing compatible Medusa application with an Admin account, PostgreSQL, native Redis Event Bus and Workflow Engine, a running worker and a File integration that really stores private files. The current qualification baseline is Medusa 2.23.0, UI 4.3.0 and Node 24.14.1. Preserve the project's existing database, Redis, HTTP, authentication and File settings.
+Use a compatible Medusa application with a running API, durable workers and a working private File provider. API and worker use the same application build and template versions. See [compatibility](https://mantajs.com/docs/medusa-plugins/documents/compatibility/) and [deployment](https://mantajs.com/docs/medusa-plugins/documents/operations/) for the runtime setup.
 
 ## 1. Install Documents
 
-```sh
+```bash
 npm install @mantajs/documents@0.5.0
 ```
 
-## 2. Prepare the template
-
-Create `src/documents/note.ts`. The callback returns a native PDFMake definition and validates the JSON fields it reads.
-
-```ts
-import { defineDocumentTemplate } from "@mantajs/documents"
-
-export type NoteData = { title: string; message: string }
-
-export const note = defineDocumentTemplate({
-  id: "note", version: "1", engine: "pdfmake", format: "pdf",
-  layout: (data) => {
-    if (typeof data.title !== "string" || typeof data.message !== "string") {
-      throw new Error("Note title and message must be strings")
-    }
-    return { content: [
-      { text: data.title, fontSize: 24 },
-      { text: data.message, margin: [0, 16, 0, 0] },
-    ] }
-  },
-})
-```
-
-## 3. Configure API and worker
-
-Add one entry to the existing `plugins` array:
+Add this entry to the existing `plugins` array in `medusa-config.ts`. Keep the application’s existing Redis, workflow and File configuration.
 
 ```ts
 {
   resolve: "@mantajs/documents",
-  options: {
-    private_storage_verified: true,
-    max_concurrency: 1,
+  options: { private_storage_verified: true, max_concurrency: 1 },
+}
+```
+
+Set `private_storage_verified: true` after verifying that your File provider really stores private files. Apply the plugin’s migrations and deploy API and worker through your normal Medusa deployment process. No template or built-in engine registration is needed in this configuration.
+
+## 2. Prepare the PDF template
+
+Create `src/documents/note.ts`. This template declares PDFMake as its engine and supplies its native PDF layout.
+
+```ts
+import { defineDocumentTemplate } from "@mantajs/documents"
+
+export const note = defineDocumentTemplate({
+  id: "note",
+  version: "1",
+  engine: "pdfmake",
+  format: "pdf",
+  layout: (data) => {
+    if (typeof data.title !== "string" || typeof data.message !== "string") {
+      throw new Error("A title and message are required")
+    }
+    return {
+      content: [
+        { text: data.title, fontSize: 24 },
+        { text: data.message, margin: [0, 12, 0, 0] },
+      ],
+    }
   },
-}
+})
 ```
 
-The native plugin discovers its Documents module and passes these options to it. Do not add a second Documents entry to `modules`. Keep existing native Redis, workflow and File registrations.
+## 3. Add the Admin action
 
-Set `private_storage_verified: true` only after the configured File provider's private-storage behaviour has actually been verified. This setting records that prerequisite; it does not make a public directory private. The first document uses private access by default.
-
-Keep the same application build, template revisions and plugin configuration on the API and worker. Templates live in `src/documents/` and are compiled by the application build. Export each template declaration from its file. No template or built-in engine registration is needed in `medusa-config.ts`.
-
-In `projectConfig`, keep the native Redis URL and use the application's server/worker mode setting:
+Create `src/api/admin/document-note/route.ts`. This application route submits the prepared template with server-owned data and private visibility. It returns HTTP 202 with the saved job ID.
 
 ```ts
-redisUrl: process.env.REDIS_URL,
-workerMode: (process.env.MEDUSA_WORKER_MODE || "server") as "server" | "worker",
-```
-
-## 4. Submit typed application data
-
-Create `src/documents/submit-note.ts` and call `createNote` from a trusted server action or script with the Medusa container, after application authorization.
-
-```ts
-import type { MedusaContainer } from "@medusajs/framework/types"
+import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { MedusaError } from "@medusajs/framework/utils"
 import { submitDocumentJob } from "@mantajs/documents"
-import { note, type NoteData } from "./note"
+import { note } from "../../../documents/note"
 
-// Call from trusted server code after your application's authorization checks.
-export async function createNote(container: MedusaContainer) {
-  const data: NoteData = {
-    title: "Document generation",
-    message: "This PDF was generated by the application.",
+export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
+  const actor = req.auth_context
+  if (actor?.actor_type !== "user" || !actor.actor_id) {
+    throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Admin user required")
   }
-  return submitDocumentJob(container, {
+  const requestId = req.headers["idempotency-key"]
+  if (typeof requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(requestId)) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "A request ID is required")
+  }
+
+  const document = await submitDocumentJob(req.scope, {
     template: note,
-    data,
+    data: {
+      title: "Document generation",
+      message: "This PDF was generated by the application.",
+    },
     filename: "note.pdf",
-    owner_scope: "application:notes",
-    idempotency_key: "note:example:1",
+    owner_scope: `merchant:${actor.actor_id}`,
+    idempotency_key: requestId,
+    access: "private",
   })
+  res.status(202).json({ document: { id: document.id, status: document.status, filename: document.filename } })
 }
 ```
 
-`NoteData` types the application object. Documents accepts JSON-serializable `data`; the layout receives `DocumentJobInput` and validates its fields. `defineDocumentTemplate` preserves the template declaration type. Validate external input in the application before submission.
-
-## 5. Run and follow the result
-
-Add a Medusa script at `src/scripts/create-note.ts` to run the example with the application container.
+Add the following entry to the existing application middleware configuration so the action requires an authenticated Admin user.
 
 ```ts
-import type { ExecArgs } from "@medusajs/framework/types"
-import { createNote } from "../documents/submit-note"
+import { authenticate, defineMiddlewares } from "@medusajs/framework/http"
 
-export default async function generateNote({ container }: ExecArgs) {
-  const job = await createNote(container)
-  console.info(job.id)
+export default defineMiddlewares({
+  routes: [{
+    matcher: "/admin/document-note",
+    method: ["POST"],
+    middlewares: [authenticate("user", ["session", "bearer"])],
+  }],
+})
+```
+
+## 4. Add the button widget
+
+Create `src/admin/widgets/generate-note.tsx`. The plugin exposes the native `documents.list` injection zone. The widget calls your Admin action and refreshes the document list after admission. The template, route and widget belong to your application.
+
+```tsx
+import type { DocumentsListWidgetData } from "@mantajs/documents/admin-injection-zones"
+import type { DetailWidgetProps } from "@medusajs/framework/types"
+import { defineWidgetConfig } from "@medusajs/admin-sdk"
+import { Button, Container, Heading, Text, toast } from "@medusajs/ui"
+import { useState } from "react"
+
+const GenerateNote = ({ data }: DetailWidgetProps<DocumentsListWidgetData>) => {
+  const [busy, setBusy] = useState(false)
+
+  async function generate() {
+    setBusy(true)
+    try {
+      const response = await fetch("/admin/document-note", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.message || "Unable to generate the document")
+      await data.refreshDocuments()
+      toast.success("Document requested", { description: "note.pdf will appear in the list when ready." })
+    } catch (error) {
+      toast.error("Unable to generate the document", {
+        description: error instanceof Error ? error.message : "Please try again.",
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Container className="space-y-3">
+      <Heading level="h2">Your first document</Heading>
+      <Text size="small" className="text-ui-fg-subtle">
+        Generate a PDF and follow its progress in Documents.
+      </Text>
+      <Button size="small" isLoading={busy} onClick={() => void generate()}>
+        Generate document
+      </Button>
+    </Container>
+  )
 }
+
+export default GenerateNote
+
+export const config = defineWidgetConfig({ zone: "documents.list" })
 ```
 
-Migrate and build using the application's normal commands:
+## 5. Click, follow and open
 
-```sh
-npx medusa db:migrate
-npm run build
-```
+Rebuild and start the application using its normal deployment process. Open Documents in Medusa Admin and click Generate document in the new widget. The row appears as Queued or in progress, then becomes Ready automatically. Open the row to preview the PDF, then use Download.
 
-Run the server and worker with the same database, Redis, File settings and application code. For a project whose start command uses Medusa's configured worker mode:
-
-```sh
-# Server terminal
-MEDUSA_WORKER_MODE=server npm run start
-```
-
-```sh
-# Worker terminal
-MEDUSA_WORKER_MODE=worker npm run start
-```
-
-```bash
-npx medusa exec ./src/scripts/create-note.ts
-```
-
-Run the script, then open Documents in Medusa Admin and search for `note.pdf`. The returned job is queued or processing; Ready means rendering and File upload succeeded. Open the PDF preview and download the file.
-
-[Add generation to an order page](https://mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/)
-
-![The first generated PDF, titled Document generation](images/first-document.png)
-
-Actual output of the note template above. Open the Ready document in Admin to preview the same PDF. Content area shown; the generated PDF keeps its full page size.
+[Understand fire and forget and workflow continuation](https://mantajs.com/docs/medusa-plugins/documents/learn/). To generate documents beside a business record, follow [Documents on an order](https://mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/).

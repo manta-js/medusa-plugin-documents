@@ -133,3 +133,13 @@ The consuming application adds its own buttons, entity widgets and source-specif
 New integrations submit a business template with `submitDocumentJob`. The asynchronous provider factories remain available for advanced engine integration. Root exports such as `generateDocument`, `generateInputSchema`, `validateData`, `canonical` and the legacy generated-document types remain low-level compatibility utilities; they do not enable a synchronous job mode or auto-register stored templates. Legacy workflow aliases `generateDocumentStep` and `generateDocumentWorkflow` are not the new submission API.
 
 `validateDocumentJobRequest`, `normalizeDocumentMetadata`, `validateJobJson` and `createAsyncProviderRegistry` validate the public request/provider contracts. The exported `processDocumentJob`, `reconcileDocumentJobs` and internal workflow/event constants support worker integration. Normal plugin installation wires those operations; applications should submit work rather than treating a worker entry point as an inline renderer.
+
+## Add a widget to Documents
+
+The Documents page exposes the native Medusa injection zone `documents.list`. Add an application widget with `defineWidgetConfig({ zone: "documents.list" })`. Import `DocumentsListWidgetData` from `@mantajs/documents/admin-injection-zones` to register the zone’s types.
+
+| Widget data | Type | Use |
+| --- | --- | --- |
+| `data.refreshDocuments` | `() => Promise<void>` | Refresh the current list after your application action submits a document. |
+
+The [first document guide](https://mantajs.com/docs/medusa-plugins/documents/installation/) contains a complete button and server-action example. Widgets, business templates and their generation actions belong to the application. Medusa Admin users can arrange widgets through native layout controls.
