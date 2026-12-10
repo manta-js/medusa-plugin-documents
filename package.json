@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/documents",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Create, track and share PDF and spreadsheet documents in Medusa",
   "files": [
     ".medusa/server",
@@ -120,7 +120,7 @@
     "pdfmake": "0.2.23",
     "@types/pdfmake": "0.2.13"
   },
-  "homepage": "https://mantajs.com/docs/medusa-plugins/documents/",
+  "homepage": "https://docs.mantajs.com/docs/medusa-plugins/documents/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/manta-js/medusa-plugin-documents.git"
