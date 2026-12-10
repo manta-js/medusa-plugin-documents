@@ -5,7 +5,7 @@
   "docsRevision": 19,
   "runtimeSource": "25315d2d5c7efb169e0bdd81c013d6f635f35ddc",
   "medusaVersion": "2.23.0",
-  "docsUrl": "https://mantajs.com/docs/medusa-plugins/documents/",
+  "docsUrl": "https://docs.mantajs.com/docs/medusa-plugins/documents/",
   "files": {
     "AGENTS.md": "04f2547794a18ce69063a27b3047b06454082bd1f4fb9487825715f97a7e8669",
     "CHANGELOG.md": "b6d2b8fb77dea99ca7d677a27aa250852e90a755048d22b96314e503ba4d09ce",
@@ -65,6 +65,6 @@
     "version": "0.6.1",
     "runtimeSource": "25315d2d5c7efb169e0bdd81c013d6f635f35ddc",
     "docsRevision": 19,
-    "qualificationSha256": "a3c92ca102fc31fcc6abc5bbbee1972ab0e4bcbf0cf5a6f85d91fbe34a7fa9c5"
+    "qualificationSha256": "d4847bb3a66d9e8643e39be03b293ac0170cc94f6d7b3f5dfc75f3b6dd192a32"
   }
 }
