@@ -18,7 +18,7 @@ test("Documents exposes its table through a stable native widget layout", () => 
   const value = (name: string) => attributes.find(item => ts.isJsxAttribute(item) && item.name.getText(source) === name)?.getText(source);
   assert.equal(value("widgetsZonePrefix"), 'widgetsZonePrefix="documents.list"');
   assert.equal(value("preferredLayoutId"), 'preferredLayoutId="core:single-column"');
-  assert.match(value("data") ?? "", /refreshDocuments: \(\) => refresh\(true\)/);
+  assert.match(value("data") ?? "", /refreshDocuments: \(\) => refreshRef\.current\(true\)/);
   const sections = value("sections") ?? "";
   assert.match(sections, /<LayoutComposer\.Entry id="DocumentsListTable">/);
   assert.match(sections, /<DataTable instance=\{table\}>/);
