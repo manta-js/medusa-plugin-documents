@@ -154,7 +154,7 @@ export const createSummaryWorkflow = createWorkflow(
 )
 ```
 
-`awaitDocumentJobStep` suspends the native workflow and resumes it with `job_id`, `status: 'ready'`, `file_id`, `checksum`, `mime_type` and `byte_size`. A failed or cancelled document fails the waiting parent step. Place an application-owned notification, webhook or attachment step after it. There is no public document-ready event or outgoing webhook service.
+`awaitDocumentJobStep` suspends the native workflow and resumes it with `job_id`, `status: 'ready'`, `file_id`, `checksum`, `mime_type` and `byte_size`. A failed or cancelled document fails the waiting parent step. Place an application-owned notification, webhook or attachment step after it. To react independently of a waiting workflow, subscribe to the native `document.ready` event. See the completion-event reference and notification recipe.
 
 For fire and forget, submit the job without adding the await step. There is no `forceSync` mode. HTTP response timing belongs to the calling route. Set parent workflow retention long enough for the configured continuation window; see [operations](https://mantajs.com/docs/medusa-plugins/documents/operations/).
 
@@ -171,3 +171,9 @@ The Admin displays documents, without a template menu. Applications can still us
 Use native HTTP error status and message for request failures: `400` for invalid fields/configuration, `401` for missing merchant authentication, `403` for denied permissions, `404` for a missing record/revision, `409` for conflicts or a file not ready, and `410` for legacy template creation.
 
 Rendering failures are document states rather than a replacement admission response. Inspect `error_code` and `error_message` on the job. Messages are sanitized; detailed renderer diagnostics belong in protected operator logs. Correct input/template mistakes by submitting a new request. Retry repeats the saved request.
+
+## Completion event
+
+Import `DOCUMENT_READY_EVENT` and `DocumentReadyEventData` from `@mantajs/documents`. The event name is `document.ready`, with payload `{ job_id: string, file_id: string }`. It is published after successful storage and committed Ready, with retryable at-least-once delivery. Subscribers deduplicate by `job_id`.
+
+[Complete subscriber and Admin notification recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/notification/).

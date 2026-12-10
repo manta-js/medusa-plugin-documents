@@ -27,6 +27,23 @@ import type { DocumentJob, DocumentJobRequest } from "../lib/job-types";
 export const DOCUMENT_JOB_WORKFLOW = "manta-document-job";
 export const DOCUMENT_JOB_STEP = "manta-document-job-await-worker";
 export const DOCUMENT_JOB_EVENT = "manta.documents.job.requested";
+/** Public completion event. Delivery is at least once; deduplicate effects by job_id. */
+export const DOCUMENT_READY_EVENT = "document.ready";
+export interface DocumentReadyEventData {
+  job_id: string;
+  file_id: string;
+}
+
+async function drainDocumentReadyEvents(container: MedusaContainer, jobId?: string) {
+  const service = serviceOf(container);
+  const pending = await service.listPendingDocumentReadyEvents(jobId);
+  for (const job of pending) {
+    await service.withDocumentReadyEvent(job.id, async (data: DocumentReadyEventData) => {
+      // No transaction context or event group: acceptance belongs to the native bus.
+      await container.resolve<any>(Modules.EVENT_BUS).emit({ name: DOCUMENT_READY_EVENT, data });
+    }).catch(() => undefined);
+  }
+}
 function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const onAbort = () => reject(signal.reason);
@@ -687,6 +704,7 @@ export async function processDocumentJob(
     const terminalJob = await bounded(service.retrieveDocumentJob(id), cleanupMs(service), "Terminal acknowledgement lookup timed out").catch(() => null) as unknown as DocumentJob | null;
     if (terminalJob && terminalJob.execution_version !== 2 && ["ready", "failed", "cancelled"].includes(terminalJob.status))
       await bounded(acknowledge(container, terminalJob), cleanupMs(service), "Terminal acknowledgement timed out").catch(() => undefined);
+    await bounded(drainDocumentReadyEvents(container, id), cleanupMs(service), "Document ready event delivery timed out").catch(() => undefined);
     void drainDocumentJobContinuations(container, id).catch(() => undefined);
     if (!committed) {
       sourceStream?.destroy();
@@ -769,6 +787,7 @@ export async function retryDocumentJob(container: MedusaContainer, id: string) {
 }
 export async function reconcileDocumentJobs(container: MedusaContainer) {
   const service = serviceOf(container);
+  await bounded(drainDocumentReadyEvents(container), cleanupMs(service), "Document ready event reconciliation timed out").catch(() => undefined);
   await bounded(Promise.resolve().then(() => service.expireDocumentContinuations()), cleanupMs(service), "Document continuation expiry timed out").catch(() => undefined);
   await bounded(
     drainDocumentJobContinuations(container),

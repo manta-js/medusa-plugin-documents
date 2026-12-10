@@ -1,12 +1,12 @@
 # How Documents works
 
-Prepare a template, submit its data, then choose how your application continues: carry on immediately or resume a workflow when the file is ready.
+Prepare a template and supply its data. Documents generates and stores the file in the background. Your application chooses whether to continue immediately, wait in a workflow, or show progress on a button.
 
 ## 1. Prepare the template
 
-![Diagram: a template declaring engine, format and optional tags, and typed JSON data validated by the application, are submitted together via submitDocumentJob. Documents saves the request and returns a job id, a worker renders with the declared engine, the file is stored via Medusa File and Admin shows it ready.](images/template-flow-en.svg)
+![Diagram: a template declaring engine, format and a provider-native JSON layout, and typed JSON data validated by the application are submitted together via submitDocumentJob. The job is saved, a worker renders, the file is stored via Medusa File and the job is Ready. The server EventBus then emits document.ready with job_id and file_id to an application subscriber.](images/template-flow-en.svg)
 
-Prepare a template with its engine, then submit it with application data; Documents follows generation and links the stored File.
+Submit a template with application data; once the File is stored and the job is Ready, the server emits document.ready to your subscribers.
 
 Prepare the layout before requesting generation. The template declares its rendering engine, output format and optional tags. Use React PDF components, PDFMake definitions, PDFme schemas, or Excel sheets and columns.
 
@@ -41,14 +41,34 @@ When rendering and storage succeed, Documents keeps the File ID and marks the jo
 
 Choose public or private visibility when submitting generation. Medusa File and its provider handle storage and supported URLs, including signing and expiry. The application controls customer access before issuing a private download or link. [File access](https://mantajs.com/docs/medusa-plugins/documents/security/).
 
-## 5. Optionally continue a workflow after Ready
+## Choose what happens next
 
-If the next action needs the generated file, add the native durable wait step to your application workflow. That workflow waits while the worker generates the document. Other requests and workers keep running. Once Ready, the workflow resumes with the job ID and File ID.
+The document lifecycle above is the same in all three cases. These choices control what your application does while generation runs and when the file is ready.
 
-The next step can send a notification, prepare delivery or emit an application event for a subscriber. Our [notification recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/notification/) emits `app.document.ready` after the wait succeeds. Your application defines and emits this event.
+### Continue a workflow after Ready
 
-### Fire and forget or wait?
+Add `awaitDocumentJobStep({ job_id: job.id })` after the submit step in a persisted Medusa workflow. That workflow pauses durably; its next step receives the File ID when the document becomes Ready. Other workflows and requests continue running.
 
-Both paths use the same asynchronous generation engine. Fire and forget returns after admission; a workflow with a wait step resumes only when the file is ready. This is a workflow continuation, not a synchronous rendering switch or a long-running HTTP download request.
+[Complete recipe: add the wait step and a real action after Ready](https://mantajs.com/docs/medusa-plugins/documents/recipes/workflow-after-ready/). If the document fails or is cancelled, the wait step fails and the next action does not run.
 
-If the document fails or is cancelled, the wait step fails and the action after Ready does not run. [Workflow interfaces](https://mantajs.com/docs/medusa-plugins/documents/api/#continue-a-persisted-workflow-after-ready).
+### Keep a button loading until the result
+
+![A real button spinner remains active after the generation request is admitted](images/generate-and-preview-pending.png)
+
+The request is accepted, but the button is still waiting for the generated file.
+
+HTTP 202 confirms the saved request. To keep the loader visible beyond that response, the button retains the job ID and follows its status until Ready, Failed or Cancelled. On Ready, it can open the preview or offer Download.
+
+[Complete recipe: loader, terminal states and preview](https://mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/). Closing the screen stops local waiting; it does not cancel the saved generation request.
+
+### Continue immediately and react to the completion event
+
+![An actual Admin notification created by the native document.ready subscriber](images/document-ready-admin-notification.png)
+
+In this application, the subscriber creates a native Admin feed notification.
+
+After the file is stored and Ready is committed, Documents publishes `document.ready` through Medusa’s Event Module. Your application can listen in a subscriber and trigger a notification, delivery or another business action without keeping the original workflow waiting.
+
+The event is consumed on the server. Your application chooses how a notification reaches its interface. [Complete recipe: subscribe to document.ready and notify in Admin](https://mantajs.com/docs/medusa-plugins/documents/recipes/notification/).
+
+All three cases use asynchronous generation. Waiting in a workflow or displaying a loader does not change the rendering engine into a synchronous HTTP operation.

@@ -26,6 +26,7 @@ export const DocumentJob = model
     workspace_path: model.text().nullable(),
     upload_file_id: model.text().nullable(),
     file_id: model.text().nullable(),
+    ready_event_pending: model.boolean().default(false),
     public_url: model.text().nullable(),
     mime_type: model.text().nullable(),
     byte_size: model.number().nullable(),

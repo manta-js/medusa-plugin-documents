@@ -365,6 +365,8 @@ export default class DocumentsModuleService extends MedusaService({
         lease_expires_at: clock.lease_expires_at,
       };
     }
+    if (data.status === "ready" && data.file_id)
+      values = { ...values, ready_event_pending: true };
     await this.updateDocumentJobs({ id, ...values } as never, context);
     if (data.status === "ready" && data.file_id)
       await manager.execute(
@@ -456,6 +458,57 @@ export default class DocumentsModuleService extends MedusaService({
     return await manager.execute(
       "select * from manta_document_job where deleted_at is null and (status = 'queued' or (status in ('running','uploading') and (lease_expires_at is null or lease_expires_at <= now())) or (status in ('ready','failed','cancelled') and (upload_file_id is not null or workspace_path is not null or (workflow_transaction_id is not null and coalesce(workflow_step_id, '') <> 'acknowledged')))) order by case when status in ('running','uploading') then 0 when status = 'queued' then 1 else 2 end, updated_at asc, id asc limit 100",
     );
+  }
+
+  @InjectManager()
+  async listPendingDocumentReadyEvents(
+    jobId?: string,
+    @MedusaContext() context: Context = {},
+  ): Promise<{ id: string }[]> {
+    const manager = context.manager as any;
+    return await manager.execute(
+      "select id from manta_document_job where status = 'ready' and file_id is not null and ready_event_pending = true and deleted_at is null" +
+        (jobId ? " and id = ?" : "") + " order by updated_at asc, id asc limit 100",
+      jobId ? [jobId] : [],
+    );
+  }
+
+  /** The row lock serializes publishers. A crash after bus acceptance can replay
+   * this event: subscribers must deduplicate their business effects by job_id.
+   */
+  @InjectManager()
+  @InjectTransactionManager()
+  async withDocumentReadyEvent(
+    id: string,
+    publish: (data: { job_id: string; file_id: string }) => Promise<unknown>,
+    @MedusaContext() context: Context = {},
+  ): Promise<void> {
+    const manager = context.transactionManager as any;
+    const [job] = await manager.execute(
+      "select id, file_id from manta_document_job where id = ? and status = 'ready' and file_id is not null and ready_event_pending = true and deleted_at is null for update skip locked",
+      [id],
+    );
+    if (!job) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      // Bound inside the transaction so an unavailable bus releases the row lock.
+      await Promise.race([
+        publish({ job_id: job.id, file_id: job.file_id }),
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error("Document ready event delivery timed out")), this.dispatchTimeoutMs ?? 250);
+        }),
+      ]);
+      await manager.execute(
+        "update manta_document_job set ready_event_pending = false, updated_at = now() where id = ?",
+        [id],
+      );
+    } catch {
+      // Rotate failures without losing the durable pending marker.
+      await manager.execute("update manta_document_job set updated_at = now() where id = ?", [id]);
+      // Do not throw: that would roll back the rotation. The pending flag is retried.
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   @InjectManager()
