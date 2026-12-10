@@ -50,6 +50,8 @@ await submitDocumentJob(container, {
 
 The action authorizes the source before submission. The source adapter also checks the source access rules appropriate to execution or retry. Tags and metadata do not authorize a snapshot. A retry preserves the saved reference; keep that snapshot available and immutable for the retention period. A saved filter against a changing live catalogue is not a snapshot.
 
+For this illustrated profile, configure the Documents module with `max_concurrency: 1` and a generation deadline large enough for the measured catalogue. The default concurrency of two is not a safe memory reservation for two large workbooks. Give the worker its own process-tree memory and disk limits, while leaving capacity for the API, database and Redis. The renderer's sampled RSS limit does not reserve that memory or account for those other services.
+
 ## Read a bounded page at a time
 
 A source returns headers and an `AsyncIterable` of rows. Each row has scalar `values` and, for document-mode XLSX, optional file-backed `images`. The source can supply `total` when it already knows the snapshot count; Documents checks that the produced row count matches it.

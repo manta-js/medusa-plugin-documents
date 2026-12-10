@@ -23,6 +23,7 @@
     "recipes/customer-download": "docs/recipes/customer-download.md",
     "recipes/notification": "docs/recipes/notification.md",
     "recipes/workflow-after-ready": "docs/recipes/workflow-after-ready.md",
-    "recipes/button-loader": "docs/recipes/button-loader.md"
+    "recipes/button-loader": "docs/recipes/button-loader.md",
+    "recipes/large-catalogue": "docs/recipes/large-catalogue.md"
   }
 }
