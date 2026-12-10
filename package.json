@@ -59,6 +59,10 @@
     "./admin-injection-zones": {
       "types": "./.medusa/server/src/admin-injection-zones.d.ts",
       "default": "./.medusa/server/src/admin-injection-zones.js"
+    },
+    "./providers/excel/workbook": {
+      "types": "./.medusa/server/src/providers/excel/workbook.d.ts",
+      "default": "./.medusa/server/src/providers/excel/workbook.js"
     }
   },
   "scripts": {
@@ -145,5 +149,8 @@
   },
   "bugs": {
     "url": "https://github.com/manta-js/medusa-plugin-documents/issues"
-  }
+  },
+  "bundleDependencies": [
+    "exceljs"
+  ]
 }
