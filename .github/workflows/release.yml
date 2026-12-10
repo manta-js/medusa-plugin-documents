@@ -181,7 +181,8 @@ jobs:
               assert(root&&roots.get(root).files.has(path),`Unexpected bundled dependency file: ${path}`);
             }else assert(path.startsWith('.medusa/server/src/')||path.startsWith('docs/')||['package.json','README.md','AGENTS.md','LICENSE','llms.txt','CHANGELOG.md','RELEASING.md','THIRD_PARTY_NOTICES.md','src/ui/styles.css'].includes(path),`Unexpected package file: ${path}`);
           }
-          assert.deepEqual([...new Set(pack.bundled)].sort(),[...new Set([...roots.values()].map(info=>info.name))].sort(),'npm bundled inventory differs from the ExcelJS runtime closure');
+          // npm's bundled summary lists top-level packages; nested packages are checked by files above.
+          assert.deepEqual([...new Set(pack.bundled)].sort(),[...new Set([...roots.entries()].filter(([root])=>!root.includes('/node_modules/')).map(([,info])=>info.name))].sort(),'npm bundled inventory differs from the top-level ExcelJS runtime closure');
           // Install the exact tarball without source overrides or a warm dependency cache.
           // The application supplies Medusa peers; this gate audits the Documents runtime dependencies.
           const consumer=fs.mkdtempSync(`${process.env.RUNNER_TEMP}/tarball-consumer-`),cache=fs.mkdtempSync(`${process.env.RUNNER_TEMP}/tarball-consumer-cache-`);
