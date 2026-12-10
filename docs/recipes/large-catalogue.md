@@ -21,7 +21,7 @@ export const lineSheet = defineDocumentTemplate({
     workbookModulePath: require.resolve("exceljs"),
     mode: "document",
     maxOldSpaceSizeMb: 512,
-    maxRssMb: 1280,
+    maxRssMb: 1024,
     rssPollIntervalMs: 100,
     limits: {
       maxRows: 10_000,
@@ -34,7 +34,7 @@ export const lineSheet = defineDocumentTemplate({
 })
 ```
 
-This example uses the existing asynchronous ExcelJS adapter in illustrated document mode. Set Documents max_concurrency to 1 and qualify the deadline, temporary disk and OS/container process-tree memory budget. A sampled 1280 MiB renderer guard is an example termination threshold, not a memory reservation.
+This example uses the existing asynchronous ExcelJS adapter in illustrated document mode. Set Documents max_concurrency to 1 and qualify the deadline, temporary disk and OS/container process-tree memory budget. A sampled 1024 MiB renderer guard is an example termination threshold, not a memory reservation.
 
 **Authorized server action**
 
@@ -124,7 +124,7 @@ Illustrated XLSX uses mode: "document": source reads are progressive, but ExcelJ
 
 ## Reuse the existing PDFKit adapter
 
-PDFKit remains an optional application library and its adapter is unchanged. This excerpt uses the same source with an application flowing layout and unbuffered previous pages. React PDF, pdfmake and pdfme templates keep their existing authoring contracts.
+PDFKit remains an optional application library and its adapter is unchanged. This excerpt uses the same source with an application flowing layout and unbuffered previous pages. React PDF, pdfmake and pdfme templates keep their existing authoring contracts. Install it in the consuming application with `npm install pdfkit` and `npm install --save-dev @types/pdfkit`. The example places five products per A4 page.
 
 **src/documents/catalogue-pdf.ts**
 
@@ -136,7 +136,7 @@ import { defineDocumentTemplate } from "@mantajs/documents"
 import { openCatalogueSnapshot } from "../catalogue-snapshots"
 
 const cataloguePdfEngine = createPdfKitProvider({
-  createDocument: () => new PDFDocument({ autoFirstPage: false, bufferPages: false }),
+  createDocument: () => new PDFDocument({ autoFirstPage: false, bufferPages: false, compress: true }),
   templates: {
     catalogue: async (document, data, context) => {
       if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid snapshot data")
@@ -152,10 +152,13 @@ const cataloguePdfEngine = createPdfKitProvider({
           imageBytes += bytes
           if (bytes > 64 * 1024 || imageBytes > 192 * 1024 * 1024) throw new Error("PDF image budget exceeded")
         }
-        document.addPage()
-        document.fontSize(18).text(String(row.values[3]), 40, 40)
-        document.fontSize(10).text(`${row.values[1]} | ${row.values[2]} | EUR ${row.values[4]}`)
-        if (image) document.image(image.path, 40, 110, { fit: [160, 120] })
+        if (completed % 5 === 0) document.addPage({ size: "A4", margin: 30 })
+        const top = 50 + (completed % 5) * 145
+        document.fontSize(9).text(String(row.values[1]), 30, top, { width: 300, lineBreak: false })
+        document.text(String(row.values[2]), 30, top + 18, { width: 300, lineBreak: false })
+        document.text(String(row.values[3]), 30, top + 36, { width: 300, lineBreak: false })
+        document.text(String(row.values[4]), 30, top + 54, { width: 300, lineBreak: false })
+        if (image) document.image(image.path, 400, top, { width: 160, height: 120 })
         // Yield to the existing adapter's file consumer, checking abort while waiting.
         while (document.readableLength > 1024 * 1024) {
           context.signal.throwIfAborted()
