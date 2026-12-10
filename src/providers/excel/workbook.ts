@@ -1,5 +1,4 @@
-import ExcelJS from "exceljs";
+import ExcelJS = require("exceljs");
 
-/** Native ExcelJS API shipped with Documents, including the streaming workbook writer. */
-export { ExcelJS as nativeExcelJS };
-export default ExcelJS;
+/** Native ExcelJS API, usable by both application imports and isolated XLSX children. */
+export = ExcelJS;
