@@ -8,8 +8,10 @@
   "docsUrl": "https://mantajs.com/docs/medusa-plugins/documents/",
   "files": {
     "AGENTS.md": "6e1832c8115f1db9b4eef5782d005b6c55178fa906900b70f09fa2f1f33ba619",
+    "CHANGELOG.md": "671ca0698ff2d67822dea5cc3711e4bc100f9594c7ee250639cbb1b8e1f464e7",
     "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
     "README.md": "683fe994627be8dc36971e93fda66c01521f87bcbd2fc52d47e6c9a90ca4759d",
+    "RELEASING.md": "7e8d14d251b5e3f8994d3745bfc398df79614d173d4c0a2a0580ea3c3930b64f",
     "docs/api-route-inventory.md": "8d5e8df0f33c31e74e1779471fe97123225abf671cab09fea1e264564c18a340",
     "docs/api.md": "b0a8a96be0d827d6dec33e6968feb175caa85f646b1da81af08f92baee289263",
     "docs/compatibility.md": "74a8ba2d09c34e3d3218f626d6764063ce97ea80f74f0352746b3f732ee66b86",
@@ -55,6 +57,13 @@
     "docs/recipes/workflow-after-ready.md": "cde544f54c6f08f8fb81877063aeea9a81cb38a56661f3d0e535eed9aa0def76",
     "docs/release.md": "15afa7cebbceb6743ef6d002f1315abbde96e00d224015fd497cf04e97c08817",
     "docs/security.md": "7354525b381c573283cc26e149b647460f264e11e146651bbf3d82be7293364d",
-    "docs/use-cases.md": "d4cc6145afaba17da59d03032d9767c550a483ec2dde7bd471f148b7a394b203"
+    "docs/use-cases.md": "d4cc6145afaba17da59d03032d9767c550a483ec2dde7bd471f148b7a394b203",
+    "llms.txt": "442d0855773511f2c8b2d37601cde7cf2b991c78f0b9307739e0f1ba54871d96"
+  },
+  "releaseApproval": {
+    "version": "0.5.0",
+    "runtimeSource": "45feecd4e1d6cc611729c3da6e70cafc339b73b4",
+    "docsRevision": 17,
+    "qualificationSha256": "d6a0067642924074d7c63347441e0e622de0231190bce6d364e942489b683a48"
   }
 }
