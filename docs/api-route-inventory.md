@@ -17,6 +17,7 @@ The plugin exports 9 route files with 11 method/path combinations. All routes us
 | `GET` | `/admin/manta/documents/templates` | Safe registered-template catalogue. | `manta_document_template:read` |
 | `POST` | `/admin/manta/documents/templates/preview` | Admit a private example/layout generation. | `manta_document:create` |
 | `POST` | `/admin/manta/documents/templates` | Legacy creation compatibility response, `410`. | `manta_document_template:create` |
+| `GET` | `/admin/manta/documents/settings` | Read native Admin completion-toast configuration. | `manta_document:read` |
 
 Read/create policies for this global library must be unscoped. The plugin does not add Store/customer, Order or Customer entity routes. The visible Admin route is `/app/documents`.
 

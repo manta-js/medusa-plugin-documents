@@ -63,22 +63,22 @@ Keep the job ID returned with 202. The button periodically requests that job’s
 
 [Complete recipe: polling, loading states and preview](https://mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/). Closing the screen stops this local wait; the registered job continues.
 
-### In the background: notify when ready
+### In the background: a toast for the user who requested it
 
-After File storage and Ready, Documents emits `document.ready` through [Medusa’s Event Module](https://docs.medusajs.com/resources/infrastructure-modules/event). An application subscriber can send a notification, prepare a delivery, or perform another action. The original workflow has already continued.
+After admission, the user can keep working on another Admin page. The plugin’s native UI watcher follows the document status and shows a ready toast with Open Documents. Only the authenticated user who requested this generation is notified.
 
-![An actual Admin notification created by the native document.ready subscriber](images/document-ready-admin-notification.png)
+![The requesting Admin user receives the native document ready toast on another page](images/document-ready-toast.png)
 
-In this application, the subscriber creates a native Admin feed notification.
+Continue working while the file is generated. Open Documents returns to the document list.
 
-In this example, the subscriber creates a persistent Admin notification. The interface also shows a success toast with an Open Documents action, even after the user has navigated to another Admin page.
+Custom buttons start the native watcher with `watchDocument(document)`. Native generation and Retry actions use the same watcher. Automatic system and workflow requests are silent. A workflow explicitly started by a user can retain that user as requester.
 
-![A real Medusa success toast on the Orders page after a background document finishes](images/document-ready-toast.png)
+The request records its requester and request date. Documents shows a user name, a workflow name, or System. A retry records who requested the new attempt while preserving the original Created date. [Requester and origin](https://mantajs.com/docs/medusa-plugins/documents/data/#requester-and-origin).
 
-Continue working on another page. The toast confirms the file is ready; Open Documents returns to the document list.
+The native toast is enabled by default and can be disabled through `admin.completion_toasts` in the plugin configuration. [Use the native watcher](https://mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/#native-completion-toast).
 
-The subscriber handles the Medusa event on the server. In the browser, a small application watcher polls the notification feed and displays the toast. It stays active across Admin navigation. A full reload ends that browser watcher; the persistent notification remains available.
+### React on the server with Medusa events
 
-[Complete recipe: native notification and a toast across Admin pages](https://mantajs.com/docs/medusa-plugins/documents/recipes/notification/).
+After File storage and Ready, Documents also emits `document.ready` through [Medusa’s Event Module](https://docs.medusajs.com/resources/infrastructure-modules/event). A subscriber can create a persistent notification, prepare a delivery, or perform another application action. This integration is independent of the native Admin toast.
 
-Generation remains asynchronous in every case. The workflow wait synchronizes the next step with the result; UI polling controls the loader or the toast.
+[Complete recipe: a persistent Admin notification](https://mantajs.com/docs/medusa-plugins/documents/recipes/notification/). Generation remains asynchronous; the workflow wait synchronizes the dependent step, and UI polling controls loading and toasts.
