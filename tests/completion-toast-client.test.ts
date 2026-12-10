@@ -52,8 +52,9 @@ test("public watcher and automatic native requests share one SPA-safe authentica
   const output = JSON.parse(result.stdout.trim());
   assert.equal(output.notices.length, 1);
   assert.equal(output.notices[0].title, "Document ready");
+  assert.equal(output.notices[0].options.id, "document:job:2026-12-10T09:00:00Z");
   assert.equal(output.notices[0].options.action.label, "Open Documents");
-  assert.equal(output.destination, "/control/documents?q=report.pdf");
+  assert.equal(output.destination, "/control/documents?q=job");
   assert.ok(output.requests.every((request: { auth: string }) => request.auth === "Bearer native-jwt"));
   assert.ok(output.requests.filter((request: { method: string }) => request.method !== "POST").every((request: { signal: boolean }) => request.signal));
   assert.equal(output.optOutRequests, 1);

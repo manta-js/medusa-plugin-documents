@@ -39,6 +39,10 @@ const DocumentsPage = () => {
     const params = new URLSearchParams(location.search);
     setSearch(params.get("q") ?? "");
     setTag(params.get("tag") || allTags);
+    // A toast targets a document regardless of the previous list filters.
+    setStatus("all");
+    setFormat("all");
+    setVisibility("all");
     setPagination(current => current.pageIndex === 0 ? current : { ...current, pageIndex: 0 });
   }, [location.search]);
   const [tagDefinitions, setTagDefinitions] = useState<DocumentTagDefinition[]>([]);
