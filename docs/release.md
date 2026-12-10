@@ -1,6 +1,6 @@
-# Documents 0.5.0 — first release candidate
+# Documents 0.6.0 — release candidate
 
-Documents 0.5.0 is a first release candidate. It has not been published on npm. This page describes the candidate’s current contracts and the checks required before installation from the registry.
+Documents 0.6.0 is a release candidate. It has not been published on npm. This page describes the candidate’s current contracts and the checks required before installation from the registry.
 
 ## Changes in this candidate
 

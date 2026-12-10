@@ -1,6 +1,6 @@
 # Compatibility and integration boundaries
 
-The 0.5.0 interfaces target this native Medusa profile:
+The 0.6.0 interfaces target this native Medusa profile:
 
 ## Reference profile
 

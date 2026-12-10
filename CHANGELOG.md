@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+
+Release candidate.
+
+- Execute generation and recovery through one native Medusa workflow; remove the unused waiting workflow, render Event Bus subscriber and execution-version compatibility path.
+- Keep existing rendering engines, document progress, cancellation, retry, File publication and requester-only feedback.
+- Bound asynchronous CSV/XLSX sources and add explicit streaming XLSX for text-only exports. Illustrated ExcelJS retains its document mode and optional isolated RSS guard.
+- Document paginated, application-authorized catalogue snapshots for large XLSX and PDFKit line sheets, including measured image-memory limits.
+
 ## 0.5.0
 
 December 10, 2026. First public release.

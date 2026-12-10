@@ -23,7 +23,7 @@ Use a compatible Medusa application with a running API, durable workers and a wo
 **Install**
 
 ```bash
-npm install @mantajs/documents@0.5.0
+npm install @mantajs/documents@0.6.0
 ```
 
 Add this entry to the existing `plugins` array in `medusa-config.ts`. Keep the application’s existing Redis, workflow and File configuration.

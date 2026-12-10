@@ -88,7 +88,7 @@ Documents is a generic Medusa plugin maintained by Manta. It works independently
 ## Start building
 
 ```sh
-npm install @mantajs/documents@0.5.0
+npm install @mantajs/documents@0.6.0
 ```
 
 [Generate your first document](https://mantajs.com/docs/medusa-plugins/documents/installation/) · [Learn the document journey](https://mantajs.com/docs/medusa-plugins/documents/learn/) · [Integration recipes](https://mantajs.com/docs/medusa-plugins/documents/use-cases/) · [API reference](https://mantajs.com/docs/medusa-plugins/documents/api/)
