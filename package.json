@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/documents",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Create, track and share PDF and spreadsheet documents in Medusa",
   "files": [
     ".medusa/server",
@@ -136,7 +136,12 @@
       "dompurify": "3.5.0"
     },
     "minimatch@^11.0.0": "11.0.10",
-    "unzipper": "0.12.5"
+    "exceljs": {
+      "unzipper": "0.12.5",
+      "uuid": "11.1.1",
+      "tmp": "0.2.7",
+      "glob": "14.0.9"
+    }
   },
   "bugs": {
     "url": "https://github.com/manta-js/medusa-plugin-documents/issues"
