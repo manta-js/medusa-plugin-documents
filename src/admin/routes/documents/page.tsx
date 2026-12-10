@@ -255,7 +255,7 @@ const DocumentsPage = () => {
     <LayoutComposer
       widgetsZonePrefix="documents.list"
       preferredLayoutId="core:single-column"
-      data={{ refreshDocuments: () => refresh(true) } satisfies DocumentsListWidgetData}
+      data={{ refreshDocuments: () => refreshRef.current(true) } satisfies DocumentsListWidgetData}
       sections={{ main: <LayoutComposer.Entry id="DocumentsListTable">
     <Container className="divide-y p-0">
       <div className="px-6 py-4"><Heading>Documents</Heading><Text size="small" className="text-ui-fg-subtle">Generated files. Statuses update automatically.</Text></div>
