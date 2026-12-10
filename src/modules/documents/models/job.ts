@@ -3,7 +3,6 @@ export const DocumentJob = model
   .define("manta_document_job", {
     id: model.id({ prefix: "djob" }).primaryKey(),
     provider_id: model.text(),
-    execution_version: model.number().default(1),
     format: model.text(),
     filename: model.text(),
     input: model.json(),

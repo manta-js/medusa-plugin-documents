@@ -10,7 +10,7 @@ function fixture() {
   db.exec(`create table manta_document_job (
     id text primary key, status text, attempt_id text, attempt_count integer default 0,
     requested_by text, requested_at text,
-    recovery_count integer default 0, execution_version integer default 1, deleted_at text, cancel_requested integer default 0,
+    recovery_count integer default 0, deleted_at text, cancel_requested integer default 0,
     heartbeat_at text, lease_expires_at text, updated_at text default '2026-12-08T10:00:00Z',
     workflow_transaction_id text, workflow_step_id text, error_code text, progress text,
     upload_file_id text, workspace_path text);
@@ -40,13 +40,13 @@ test("expired workers have two recoveries then become terminal without losing to
   const { db, service, context } = fixture();
   db.exec("insert into manta_document_job (id,status) values ('job','queued')");
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const job = await service.claimDocumentJob("job", `attempt-${attempt}`, context);
+    const job = await service.claimDocumentJob("job", `attempt-${attempt}`, undefined, context);
     assert.equal(job.status, "running");
     assert.equal(job.attempt_count, attempt);
     assert.equal(job.recovery_count, attempt - 1);
     db.exec("update manta_document_job set lease_expires_at = '2026-12-08T11:00:00Z'");
   }
-  const lost = await service.claimDocumentJob("job", "attempt-4", context);
+  const lost = await service.claimDocumentJob("job", "attempt-4", undefined, context);
   assert.equal(lost.status, "failed");
   assert.equal(lost.error_code, "WORKER_LOST");
   assert.equal(lost.attempt_count, 3);

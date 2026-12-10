@@ -54,5 +54,4 @@ test("HTTP exposes safe registered tags and filters exact membership before pagi
  const res:any={json:(value:any)=>response=value};await documents(req,res);
  assert.deepEqual(filter.tags,{$contains:["invoice"]});assert.equal(options.skip,10);assert.equal(options.take,5);assert.equal(response.count,27);assert.deepEqual(response.documents[0].tags,["invoice"]);
  await documentTags(req,res);assert.deepEqual(response,{tags:definitions});
- await assert.rejects(documents({...req,query:{legacy:"true",tag:"invoice"}},res),/pagination|filter/i);
 });

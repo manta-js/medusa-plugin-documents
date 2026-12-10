@@ -282,7 +282,7 @@ test("superseded worker never overwrites newer attempt and removes its own compl
   assert.equal(f.row.status, "uploading");
   assert.deepEqual(f.deleted, ["file-key"]);
 });
-test("reconciler re-emits queued admission gap and expires cancelled stale leases", async () => {
+test("reconciler dispatches queued admission gap and expires cancelled stale leases", async () => {
   const events: any[] = [];
   const expired: string[] = [];
   const dispatched: any[] = [];
@@ -311,44 +311,30 @@ test("reconciler re-emits queued admission gap and expires cancelled stale lease
   };
   await reconcileDocumentJobs(container);
   assert.equal(dispatched.length, 1);
-  assert.equal(events[0].data.job_id, "queued");
+  assert.equal(events.length, 0);
+  assert.equal(dispatched[0][0], "manta-document-execution");
   assert.deepEqual(expired, ["cancelled-stale"]);
 });
-test("reconciler creates missing durable execution for a cancellation committed before dispatch", async () => {
-  let callbacks = 0;
+test("reconciler finalizes a cancellation committed before native dispatch", async () => {
+  const row: any = { id: "cancelled", status: "cancelled", workflow_transaction_id: "cancelled-0", workflow_step_id: null };
   let started = 0;
-  let acknowledged: unknown;
   const service = {
     listOrphanDocumentUploads: async () => [],
-    listDocumentJobsForReconciliation: async () => [
-      {
-        id: "cancelled",
-        status: "cancelled",
-        workflow_transaction_id: "cancelled-0",
-      },
-    ],
-    acknowledgeDocumentJob: async (...args: any[]) => {
-      acknowledged = args;
-    },
+    listDocumentJobsForReconciliation: async () => [row],
+    retrieveDocumentJob: async () => row,
+    acknowledgeDocumentJob: async () => { row.workflow_step_id = "acknowledged"; },
   };
-  const engine = {
-    setStepSuccess: async () => {
-      if (++callbacks === 1) throw new Error("execution not created");
-    },
-    run: async (name: string, options: any) => {
-      assert.equal(name, "manta-document-job");
-      assert.equal(options.transactionId, "cancelled-0");
-      assert.deepEqual(options.input, { job_id: "cancelled" });
-      started++;
-    },
-  };
-  const container: any = {
-    resolve: (key: string) => (key === "manta_documents" ? service : engine),
-  };
+  const engine = { run: async (name: string, options: any) => {
+    assert.equal(name, "manta-document-execution");
+    assert.equal(options.transactionId, "cancelled-0");
+    assert.deepEqual(options.input, { job_id: "cancelled", execution_id: "cancelled-0" });
+    started++;
+    await service.acknowledgeDocumentJob();
+  } };
+  const container: any = { resolve: (key: string) => key === "manta_documents" ? service : engine };
   await reconcileDocumentJobs(container);
-  assert.equal(callbacks, 2);
   assert.equal(started, 1);
-  assert.deepEqual(acknowledged, ["cancelled", "cancelled-0"]);
+  assert.equal(row.workflow_step_id, "acknowledged");
 });
 test("oversized checkpoint fails generation without invoking File", async () => {
   const f = workerFixture(async (ctx) => {
@@ -689,7 +675,7 @@ test("ready publication returns even if native workflow acknowledgement stalls",
   const resolve = f.container.resolve;
   f.container.resolve = (key: string) =>
     key === "workflows"
-      ? { setStepSuccess: async () => new Promise(() => {}) }
+      ? { run: async () => new Promise(() => {}) }
       : resolve(key);
   let watchdog: ReturnType<typeof setTimeout>;
   const result = await Promise.race([
@@ -820,59 +806,21 @@ test("orphan cleanup defers File deletion while the database ownership state is 
   assert.deepEqual(fixture.deleted, []);
 });
 
-test("finishing a generation wakes queued work without waiting for a cron tick", async () => {
-  const f = workerFixture(async () => ({
-    stream: Readable.from(["complete"]),
-    mime_type: "text/csv",
-  }));
-  const emitted: any[] = [];
-  const resolve = f.container.resolve;
-  f.service.listQueuedDocumentJobsForDispatch = async () => [
-    { id: "djob_next" },
-  ];
-  f.service.prepareDocumentJobDispatch = async () => {
-    throw new Error("WORKFLOW_ALREADY_WAITING");
-  };
-  f.container.resolve = (key: string) =>
-    key === "event_bus"
-      ? {
-          emit: async (event: any) => {
-            emitted.push(event);
-          },
-        }
-      : resolve(key);
+test("finishing a generation publishes only its public ready event", async () => {
+  const f = workerFixture(async () => ({ stream: Readable.from(["complete"]), mime_type: "text/csv" }));
   const result = await processDocumentJob(f.container, f.row.id);
   assert.equal(result?.status, "ready");
-  assert.equal(
-    emitted.some((event) => event.data.job_id === "djob_next"),
-    true,
-  );
+  assert.deepEqual(f.events.map((event: any) => event.name), [DOCUMENT_READY_EVENT]);
 });
 
-test("a queued job is redelivered even when its waiting workflow cannot be redispatched", async () => {
-  const f = workerFixture(async () => ({
-    stream: Readable.from(["complete"]),
-    mime_type: "text/csv",
-  }));
-  const emitted: any[] = [];
-  const resolve = f.container.resolve;
+test("failed native dispatch remains queued for later reconciliation", async () => {
+  const f = workerFixture(async () => ({ stream: Readable.from(["complete"]), mime_type: "text/csv" }));
   f.service.listDocumentJobsForReconciliation = async () => [f.row];
-  f.service.prepareDocumentJobDispatch = async () => {
-    throw new Error("WORKFLOW_ALREADY_WAITING");
-  };
-  f.container.resolve = (key: string) =>
-    key === "event_bus"
-      ? {
-          emit: async (event: any) => {
-            emitted.push(event);
-          },
-        }
-      : resolve(key);
+  f.service.prepareDocumentJobDispatch = async () => { throw new Error("REDIS_UNAVAILABLE"); };
   await reconcileDocumentJobs(f.container);
-  assert.equal(
-    emitted.some((event) => event.data.job_id === f.row.id),
-    true,
-  );
+  assert.equal(f.row.status, "queued");
+  assert.equal(f.uploads(), 0);
+  assert.equal(f.events.length, 0);
 });
 
 test(

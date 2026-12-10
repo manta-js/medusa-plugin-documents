@@ -128,7 +128,7 @@ test("document search and filters apply before pagination and preserve the match
 });
 
 test("document query rejects invalid filters and oversized searches before accessing storage", async () => {
-  for (const query of [{ legacy: "true", access: "private" }, { access: "invented" }, { status: "invented" }, { format: "../pdf" }, { q: "x".repeat(201) }, { limit: "0" }]) {
+  for (const query of [{ access: "invented" }, { status: "invented" }, { format: "../pdf" }, { q: "x".repeat(201) }, { limit: "0" }]) {
     await assert.rejects(documents({
       method: "GET", query,
       auth_context: { actor_type: "user", actor_id: "merchant_test" },
@@ -149,32 +149,30 @@ test("failure metadata provides actionable safe diagnostics and attempt state wi
 });
 
 
-test("metadata reads project only persisted public fields for jobs and legacy rows", async () => {
+test("metadata reads project only persisted public fields for jobs", async () => {
   const { document, download } = await import("../src/lib/admin");
   const { MedusaError } = await import("@medusajs/framework/utils");
-  for (const legacy of [false, true]) {
+  {
     const calls: any[] = [];
     const check = (config: any) => {
       assert.ok(Array.isArray(config?.select), "storage must receive a strict select");
       for (const field of ["input", "checkpoint", "owner_scope", "template_snapshot", "attempt_id", "fingerprint", "idempotency_key"])
         assert.equal(config.select.includes(field), false, field);
-      assert.equal(config.select.includes("provider_id"), !legacy);
+      assert.equal(config.select.includes("provider_id"), true);
       assert.ok(config.select.includes("file_id"));
     };
     const svc = {
       listAndCountDocumentJobs: async (_: any, config: any) => { check(config); return [[], 0]; },
       listAndCountGeneratedDocuments: async (_: any, config: any) => { check(config); return [[], 0]; },
       retrieveDocumentJob: async (_: string, config: any) => {
-        if (legacy) throw new MedusaError(MedusaError.Types.NOT_FOUND, "missing");
         check(config); calls.push("job"); return { status: "queued" };
       },
-      retrieveGeneratedDocument: async (_: string, config: any) => { check(config); calls.push("legacy"); return { status: "generating" }; },
     };
-    const req = { method: "GET", query: { legacy: String(legacy) }, params: { id: "doc" }, auth_context: { actor_type: "user", actor_id: "merchant_test" }, scope: { resolve: () => svc } };
+    const req = { method: "GET", query: {}, params: { id: "doc" }, auth_context: { actor_type: "user", actor_id: "merchant_test" }, scope: { resolve: () => svc } };
     await documents(req as never, { json() {} } as never);
     await document(req as never, { json() {} } as never);
     await assert.rejects(download(req as never, {} as never), /not ready/);
-    assert.deepEqual(calls, legacy ? ["legacy", "legacy"] : ["job", "job"]);
+    assert.deepEqual(calls, ["job", "job"]);
   }
 });
 

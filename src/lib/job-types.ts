@@ -8,7 +8,7 @@ export type DocumentJobStatus =
   "queued" | "running" | "uploading" | "ready" | "failed" | "cancelled";
 export type DocumentJobInput = Record<string, JsonValue>;
 /** Server-owned identity carried through the atomic resource claim. */
-export type DocumentExecutionIdentity = { execution_version: number; workflow_transaction_id?: string | null };
+export type DocumentExecutionIdentity = { workflow_transaction_id: string };
 /** Generic application-owned JSON, separate from provider input and authorization. */
 export type DocumentMetadata = Record<string, JsonValue>;
 /** Trusted server provenance, independent of document authorization. */
@@ -37,7 +37,6 @@ export interface DocumentJobProgress {
 }
 export interface DocumentJob extends Omit<DocumentJobRequest, "requested_by"> {
   requested_by?: DocumentRequester | null;
-  execution_version?: number;
   id: string;
   requested_at?: string | Date | null;
   status: DocumentJobStatus;

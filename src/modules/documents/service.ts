@@ -292,7 +292,7 @@ export default class DocumentsModuleService extends MedusaService({
         );
       return rows[0];
     }
-    const created = await this.createDocumentJobs({ ...data, execution_version: 2, requested_by: normalizeDocumentRequester(data.requested_by), requested_at: new Date() } as never, context);
+    const created = await this.createDocumentJobs({ ...data, requested_by: normalizeDocumentRequester(data.requested_by), requested_at: new Date() } as never, context);
     await manager.flush?.();
     // Medusa create DTOs can omit database defaults. Admission must use the committed row,
     // otherwise an undefined status skips dispatch until the scheduled reconciler runs.
@@ -308,17 +308,7 @@ export default class DocumentsModuleService extends MedusaService({
   async claimDocumentJob(
     id: string,
     attemptId: string,
-    @MedusaContext() context: Context = {},
-  ) {
-    return this.claimDocumentJobForExecution(id, attemptId, undefined, context);
-  }
-
-  @InjectManager()
-  @InjectTransactionManager()
-  async claimDocumentJobForExecution(
-    id: string,
-    attemptId: string,
-    expected: DocumentExecutionIdentity | undefined,
+    expected: DocumentExecutionIdentity | undefined = undefined,
     @MedusaContext() context: Context = {},
   ) {
     const manager = context.transactionManager as any;
@@ -329,10 +319,8 @@ export default class DocumentsModuleService extends MedusaService({
       // Hold the row until the capacity/attempt update commits. A retry or old
       // broker delivery cannot change execution identity between check and claim.
       const matching = await manager.execute(
-        "select id from manta_document_job where id = ? and execution_version = ?" +
-          (expected.workflow_transaction_id === undefined ? "" : " and workflow_transaction_id is not distinct from ?") +
-          " and deleted_at is null for update",
-        [id, expected.execution_version, ...(expected.workflow_transaction_id === undefined ? [] : [expected.workflow_transaction_id])],
+        "select id from manta_document_job where id = ? and workflow_transaction_id is not distinct from ? and deleted_at is null for update",
+        [id, expected.workflow_transaction_id],
       );
       if (!matching.length) return null;
     }
@@ -460,7 +448,6 @@ export default class DocumentsModuleService extends MedusaService({
       {
         id,
         status: "queued",
-        execution_version: 2,
         requested_by: normalizeDocumentRequester(requestedBy),
         requested_at: new Date(),
         recovery_count: 0,

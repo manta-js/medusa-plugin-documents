@@ -32,16 +32,14 @@ function pagination(req: AuthenticatedMedusaRequest) {
     .object({
       limit: z.coerce.number().int().min(1).max(100).default(25),
       offset: z.coerce.number().int().min(0).max(100000).default(0),
-      legacy: z.enum(["true", "false"]).optional(),
       tag: z.string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/).max(64).optional(),
       q: z.string().trim().max(200).optional(),
       status: z
-        .enum(["queued", "running", "uploading", "ready", "failed", "cancelled", "generating"])
+        .enum(["queued", "running", "uploading", "ready", "failed", "cancelled"])
         .optional(),
       access: z.enum(["public", "private"]).optional(),
       format: z.string().regex(/^[a-z0-9][a-z0-9_-]*$/).max(32).optional(),
     })
-    .refine((query) => query.legacy !== "true" || (!query.access && !query.tag))
     .safeParse(req.query);
   if (!parsed.success)
     throw new MedusaError(
@@ -120,18 +118,8 @@ const commonMetadataFields = [
   "error_code", "byte_size", "checksum", "created_at", "updated_at", "file_id", "mime_type",
 ] as const;
 const jobMetadataFields = [...commonMetadataFields, "access", "provider_id", "progress", "attempt_count", "cancel_requested", "tags", "metadata", "requested_by", "requested_at"];
-const legacyMetadataFields = [...commonMetadataFields];
 async function retrieve(req: AuthenticatedMedusaRequest) {
-  try {
-    return await service(req).retrieveDocumentJob(req.params.id, { select: jobMetadataFields });
-  } catch (error) {
-    if (
-      !(error instanceof MedusaError) ||
-      error.type !== MedusaError.Types.NOT_FOUND
-    )
-      throw error;
-    return service(req).retrieveGeneratedDocument(req.params.id, { select: legacyMetadataFields });
-  }
+  return service(req).retrieveDocumentJob(req.params.id, { select: jobMetadataFields });
 }
 const catalogIdentifier = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$/).max(200);
 const templateQuery = z.object({
@@ -167,7 +155,7 @@ async function providerTemplates(provider: AsyncDocumentProvider) {
 export async function templates(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   actor(req);
   if (req.method !== "GET") {
-    res.status(410).json({ message: "Templates are registered by the consuming application with its document provider. Stored legacy templates are no longer used for generation." });
+    res.status(410).json({ message: "Templates are registered by the consuming application with its document provider. Use application templates with submitDocumentJob." });
     return;
   }
   const parsed = templateQuery.safeParse(req.query);
@@ -216,7 +204,7 @@ export async function documents(
 ): Promise<void> {
   const id = actor(req);
   if (req.method === "GET") {
-    const { limit, offset, legacy, q, status, format, access, tag } = pagination(req);
+    const { limit, offset, q, status, format, access, tag } = pagination(req);
     // Native listAndCount applies these filters in storage before pagination and count.
     // Escape LIKE wildcards so searches treat filenames and source IDs literally.
     const pattern = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : undefined;
@@ -227,24 +215,14 @@ export async function documents(
       ...(access ? { access } : {}),
       ...(pattern
         ? {
-            $or: (legacy === "true"
-              ? ["filename", "source_ref", "id"]
-              : ["filename", "source_ref", "id", "provider_id"]
-            ).map((field) => ({ [field]: { $ilike: pattern } })),
+            $or: ["filename", "source_ref", "id", "provider_id"].map((field) => ({ [field]: { $ilike: pattern } })),
           }
         : {}),
     };
-    // Separate pagination preserves historic downloads without an unbounded merge of two collections.
-    const [rows, count] =
-      legacy === "true"
-        ? await service(req).listAndCountGeneratedDocuments(
-            filter as never,
-            { select: legacyMetadataFields, take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
-          )
-        : await service(req).listAndCountDocumentJobs(
-            filter as never,
-            { select: jobMetadataFields, take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
-          );
+    const [rows, count] = await service(req).listAndCountDocumentJobs(
+      filter as never,
+      { select: jobMetadataFields, take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
+    );
     res.json({
       documents: rows.map((row) =>
         documentMetadata(row as unknown as DocumentJob),

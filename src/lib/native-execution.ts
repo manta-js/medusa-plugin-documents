@@ -35,14 +35,14 @@ export async function executeNativeDocumentStep(container: MedusaContainer, inpu
 async function executeAttempt(container: MedusaContainer, input: NativeDocumentInput): Promise<NativeDocumentOutcome | undefined> {
   const service = container.resolve<DocumentsModuleService>(DOCUMENTS_MODULE);
   const current = await service.retrieveDocumentJob(input.job_id) as unknown as DocumentJob;
-  if (current.execution_version !== 2 || current.workflow_transaction_id !== input.execution_id)
+  if (current.workflow_transaction_id !== input.execution_id)
     return { ...input, status: "superseded" };
   if (terminal(current)) return { ...input, status: current.status as NativeDocumentOutcome["status"] };
   // engine.run executes its first callback in the calling process. Only the
   // native Redis retry runs on a worker when admission uses server-only mode.
   if (serverOnly(container)) return undefined;
   let failure: unknown;
-  try { await runDocumentWorker(container, input.job_id, { execution_version: 2, workflow_transaction_id: input.execution_id }); }
+  try { await runDocumentWorker(container, input.job_id, { workflow_transaction_id: input.execution_id }); }
   catch (error) {
     failure = error;
     // Keep diagnostics server-side, including renderer/source resource limits.
@@ -64,7 +64,7 @@ export async function finalizeNativeDocumentStep(container: MedusaContainer, inp
   try {
     const service = container.resolve<DocumentsModuleService>(DOCUMENTS_MODULE);
     const job = await service.retrieveDocumentJob(input.job_id) as unknown as DocumentJob;
-    if (job.execution_version !== 2 || job.workflow_transaction_id !== input.execution_id) return true;
+    if (job.workflow_transaction_id !== input.execution_id) return true;
     if (!terminal(job)) return false;
     if (job.workflow_step_id === "acknowledged") return true;
     await service.acknowledgeDocumentJob(input.job_id, input.execution_id);
