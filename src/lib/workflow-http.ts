@@ -5,13 +5,10 @@ import type {
 } from "@medusajs/framework/http";
 import { MedusaError } from "@medusajs/framework/utils";
 import { DOCUMENTS_MODULE } from "../modules/documents";
+import { NATIVE_DOCUMENT_EXECUTION, NATIVE_DOCUMENT_RENDER_STEP, NATIVE_DOCUMENT_FINALIZE_STEP } from "./execution-identity";
 
-const privilegedDocumentSteps = new Set(["manta-await-document-job", "manta-submit-document-job", "manta-document-execute", "manta-document-finalize"]);
-const privilegedDocumentWorkflows = new Set([
-  "manta-document-execution",
-  "manta-generate-document",
-  "manta-generate-document-file",
-]);
+const privilegedDocumentSteps = new Set(["manta-await-document-job", "manta-submit-document-job", NATIVE_DOCUMENT_RENDER_STEP, NATIVE_DOCUMENT_FINALIZE_STEP]);
+const privilegedDocumentWorkflows = new Set([NATIVE_DOCUMENT_EXECUTION, NATIVE_DOCUMENT_RENDER_STEP, NATIVE_DOCUMENT_FINALIZE_STEP]);
 /** Generic HTTP execution must never supply trusted generation scope/data. Backend workflow.run remains available. */
 export async function guardDocumentWorkflowMutation(
   req: MedusaRequest,

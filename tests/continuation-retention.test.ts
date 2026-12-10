@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import DocumentsModuleService from "../src/modules/documents/service";
-import documentJobSubscriber from "../src/subscribers/document-job";
+import { runDocumentWorker } from "../src/lib/document-worker";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -24,13 +24,14 @@ test("the native module prepare-shutdown hook drains bounded worker tasks and st
   const pending = new Promise<null>(resolve => { release = () => resolve(null); });
   service.claimDocumentJob = async () => { claims++; return pending; };
   const container: any = { resolve: (key: string) => key === "manta_documents" ? service : { error() {}, warn() {} } };
-  await documentJobSubscriber({ container, event: { data: { job_id: "shutdown-owned" } } } as any);
+  const work = runDocumentWorker(container, "shutdown-owned", { workflow_transaction_id: "owned" });
   assert.equal(typeof service.__hooks?.onApplicationPrepareShutdown, "function");
   const started = Date.now();
   await service.__hooks.onApplicationPrepareShutdown();
   assert(Date.now() - started < 500);
-  await documentJobSubscriber({ container, event: { data: { job_id: "shutdown-new" } } } as any);
+  await runDocumentWorker(container, "shutdown-new", { workflow_transaction_id: "new" });
   release();
+  await work;
   assert.equal(claims, 1);
 });
 

@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { guardDocumentWorkflowMutation } from "../src/lib/workflow-http";
 for (const path of [
-  "/admin/workflows-executions/manta-document-job/run",
-  "/admin/workflows-executions/manta-document-job/steps/success",
-  "/admin/workflows-executions/manta-document-job-await-worker/run",
-  "/admin/workflows-executions/manta-generate-document/run",
-  "/ADMIN/WORKFLOWS-EXECUTIONS/MANTA-GENERATE-DOCUMENT/steps/success",
-  "/admin/workflows-executions/%6danta-generate-document/steps/failure",
-  "/admin/workflows-executions/manta-generate-document-file/run",
+  "/admin/workflows-executions/manta-document-execution/run",
+  "/admin/workflows-executions/manta-document-execution/steps/success",
+  "/admin/workflows-executions/manta-document-execute/run",
+  "/admin/workflows-executions/manta-document-execution/run",
+  "/ADMIN/WORKFLOWS-EXECUTIONS/MANTA-DOCUMENT-EXECUTION/steps/success",
+  "/admin/workflows-executions/%6danta-document-execution/steps/failure",
+  "/admin/workflows-executions/manta-document-finalize/run",
 ]) {
   test(`generic workflow API refuses privileged generation ${path}`, async () => {
     await assert.rejects(
@@ -29,7 +29,7 @@ test("unrelated custom workflows keep their generic runner", async () => {
   await guardDocumentWorkflowMutation(
     {
       originalUrl:
-        "/admin/workflows-executions/custom-manta-generate-document/run?x=1",
+        "/admin/workflows-executions/custom-manta-document-execution/run?x=1",
     } as never,
     {} as never,
     () => {

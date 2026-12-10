@@ -151,7 +151,6 @@ test("failure metadata provides actionable safe diagnostics and attempt state wi
 
 test("metadata reads project only persisted public fields for jobs", async () => {
   const { document, download } = await import("../src/lib/admin");
-  const { MedusaError } = await import("@medusajs/framework/utils");
   {
     const calls: any[] = [];
     const check = (config: any) => {
@@ -163,7 +162,6 @@ test("metadata reads project only persisted public fields for jobs", async () =>
     };
     const svc = {
       listAndCountDocumentJobs: async (_: any, config: any) => { check(config); return [[], 0]; },
-      listAndCountGeneratedDocuments: async (_: any, config: any) => { check(config); return [[], 0]; },
       retrieveDocumentJob: async (_: string, config: any) => {
         check(config); calls.push("job"); return { status: "queued" };
       },
