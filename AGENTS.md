@@ -14,4 +14,4 @@ Keep authored source and examples in TypeScript. Generated `.medusa` output is b
 
 Use the Manta site menu for language selection. Do not add language-switch links inside documentation content.
 
-Listen to `DOCUMENT_READY_EVENT` (`document.ready`) for server-side completion after File storage and committed Ready. Its `DocumentReadyEventData` contains `job_id` and `file_id`. Delivery is at least once; application subscribers deduplicate effects by job_id. UI loaders follow job status; native Event Bus subscribers do not directly push browser notifications. See the worked workflow, loader and notification recipes.
+Listen to `DOCUMENT_READY_EVENT` (`document.ready`) for server-side completion after File storage and committed Ready. Its `DocumentReadyEventData` contains `job_id` and `file_id`. Delivery is at least once; application subscribers deduplicate effects by job_id. UI loaders follow job status; Medusa subscribers run on the server; the application chooses how notifications appear in its interface. See the worked workflow, loader and notification recipes.

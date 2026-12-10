@@ -87,6 +87,7 @@ import type { DocumentsListWidgetData } from "@mantajs/documents/admin-injection
 import { DocumentReviewDrawer, type DocumentRecord, documentDownload } from "@mantajs/documents/ui"
 import { Button, Container, Heading, Text, toast } from "@medusajs/ui"
 import { useEffect, useRef, useState } from "react"
+import { watchDocument } from "../lib/watch-document"
 
 type Mode = "workflow" | "preview" | "background"
 const DocumentReactions = ({ data }: DetailWidgetProps<DocumentsListWidgetData>) => {
@@ -113,7 +114,8 @@ const DocumentReactions = ({ data }: DetailWidgetProps<DocumentsListWidgetData>)
       if (!response.ok) throw new Error(result.message || "Unable to request document")
       void data.refreshDocuments()
       if (mode === "background") {
-        setMessage("Request accepted. An Admin notification will be available when the document is ready.")
+        watchDocument(result.document.id)
+        setMessage("Request accepted. You can leave this page. A toast and Admin notification will let you know when the document is ready.")
         return
       }
       setMessage(mode === "workflow" ? "Workflow is waiting for the document." : "Generating the document. Preview opens when ready.")
