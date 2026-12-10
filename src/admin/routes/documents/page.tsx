@@ -36,14 +36,19 @@ const DocumentsPage = () => {
   const [visibility, setVisibility] = useState("all");
   const [tag, setTag] = useState(() => typeof window === "undefined" ? allTags : new URLSearchParams(window.location.search).get("tag") || allTags);
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    setSearch(params.get("q") ?? "");
-    setTag(params.get("tag") || allTags);
-    // A toast targets a document regardless of the previous list filters.
-    setStatus("all");
-    setFormat("all");
-    setVisibility("all");
-    setPagination(current => current.pageIndex === 0 ? current : { ...current, pageIndex: 0 });
+    const followLocation = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSearch(params.get("q") ?? "");
+      setTag(params.get("tag") || allTags);
+      // A repeated toast can target the same URL while list filters have changed.
+      setStatus("all");
+      setFormat("all");
+      setVisibility("all");
+      setPagination(current => current.pageIndex === 0 ? current : { ...current, pageIndex: 0 });
+    };
+    followLocation();
+    window.addEventListener("popstate", followLocation);
+    return () => window.removeEventListener("popstate", followLocation);
   }, [location.search]);
   const [tagDefinitions, setTagDefinitions] = useState<DocumentTagDefinition[]>([]);
   const [tagError, setTagError] = useState("");
