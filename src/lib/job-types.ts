@@ -28,6 +28,8 @@ export interface DocumentJobProgress {
   phase?: string;
 }
 export interface DocumentJob extends DocumentJobRequest {
+  /** Existing jobs remain v1; new jobs execute in the native v2 workflow. */
+  execution_version?: number;
   id: string;
   status: DocumentJobStatus;
   fingerprint: string;

@@ -285,7 +285,7 @@ export default class DocumentsModuleService extends MedusaService({
         );
       return rows[0];
     }
-    const created = await this.createDocumentJobs(data as never, context);
+    const created = await this.createDocumentJobs({ ...data, execution_version: 2 } as never, context);
     await manager.flush?.();
     // Medusa create DTOs can omit database defaults. Admission must use the committed row,
     // otherwise an undefined status skips dispatch until the scheduled reconciler runs.
@@ -428,6 +428,7 @@ export default class DocumentsModuleService extends MedusaService({
       {
         id,
         status: "queued",
+        execution_version: 2,
         recovery_count: 0,
         progress: null,
         cancel_requested: false,

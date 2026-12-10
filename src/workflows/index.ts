@@ -1,5 +1,6 @@
 export * from "./await-job";
 export * from "./async";
+export * from "./native-execution";
 import { MedusaError } from "@medusajs/framework/utils";
 import {
   createWorkflow,

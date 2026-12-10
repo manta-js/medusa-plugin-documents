@@ -6,9 +6,10 @@ import type {
 import { MedusaError } from "@medusajs/framework/utils";
 import { DOCUMENTS_MODULE } from "../modules/documents";
 
-const privilegedDocumentSteps = new Set(["manta-await-document-job", "manta-submit-document-job", "manta-document-job-await-worker"]);
+const privilegedDocumentSteps = new Set(["manta-await-document-job", "manta-submit-document-job", "manta-document-job-await-worker", "manta-document-execute-v2", "manta-document-finalize-v2"]);
 const privilegedDocumentWorkflows = new Set([
   "manta-document-job",
+  "manta-document-execution-v2",
   "manta-document-job-await-worker",
   "manta-generate-document",
   "manta-generate-document-file",

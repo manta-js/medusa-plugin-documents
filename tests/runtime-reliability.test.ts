@@ -9,7 +9,7 @@ function fixture() {
   db.function("now", () => "2026-12-08T12:00:00Z");
   db.exec(`create table manta_document_job (
     id text primary key, status text, attempt_id text, attempt_count integer default 0,
-    recovery_count integer default 0, deleted_at text, cancel_requested integer default 0,
+    recovery_count integer default 0, execution_version integer default 1, deleted_at text, cancel_requested integer default 0,
     heartbeat_at text, lease_expires_at text, updated_at text default '2026-12-08T10:00:00Z',
     workflow_transaction_id text, workflow_step_id text, error_code text, progress text,
     upload_file_id text, workspace_path text);

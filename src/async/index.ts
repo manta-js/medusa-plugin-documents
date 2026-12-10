@@ -15,6 +15,7 @@ import {
   ContainerRegistrationKeys,
 } from "@medusajs/framework/utils";
 import { StepResponse } from "@medusajs/framework/workflows-sdk";
+import { NATIVE_DOCUMENT_EXECUTION } from "../lib/execution-identity";
 import type {
   MedusaContainer,
   IFileModuleService,
@@ -210,22 +211,27 @@ async function dispatch(
   const pending = await serviceOf(container).prepareDocumentJobDispatch(job.id);
   if (!pending) return;
   const transactionId = pending.workflow_transaction_id;
-  // Durable engine executes only a short async waiting step. The worker is an event subscriber.
+  // v2 uses a native executing workflow. Persisted v1 jobs keep their immutable shell.
   await container
     .resolve<IWorkflowEngineService>(Modules.WORKFLOW_ENGINE)
-    .run(DOCUMENT_JOB_WORKFLOW, { input: { job_id: job.id }, transactionId });
+    .run(pending.execution_version === 2 ? NATIVE_DOCUMENT_EXECUTION : DOCUMENT_JOB_WORKFLOW, {
+      input: { job_id: job.id, ...(pending.execution_version === 2 ? { execution_id: transactionId } : {}) }, transactionId,
+    });
+  return pending;
 }
 async function requestQueuedWork(
   container: MedusaContainer,
-  job: Pick<DocumentJob, "id">,
+  job: Pick<DocumentJob, "id" | "execution_version">,
 ) {
   const service = serviceOf(container);
+  let native = job.execution_version === 2;
   try {
-    await bounded(
+    const pending = await bounded(
       dispatch(container, job),
       service.dispatchTimeoutMs ?? 250,
       "Document queued workflow dispatch timed out",
     );
+    native ||= pending?.execution_version === 2;
   } catch (error) {
     container
       .resolve<any>(ContainerRegistrationKeys.LOGGER)
@@ -233,6 +239,7 @@ async function requestQueuedWork(
         `Document ${job.id} workflow awaiting reconciliation: ${String(error)}`,
       );
   }
+  if (native) return;
   // Existing waiting executions may not emit again. Delivery is independent
   // from redispatch; the database lease is the authority for claiming work.
   await bounded(
@@ -318,6 +325,18 @@ function providerFailureCode(error: unknown): string {
 async function acknowledge(container: MedusaContainer, job: DocumentJob) {
   if (!job.workflow_transaction_id || job.workflow_step_id === "acknowledged") return;
   const engine = container.resolve<IWorkflowEngineService>(Modules.WORKFLOW_ENGINE);
+  if (job.execution_version === 2) {
+    // Resume the real native workflow; its final step records completion.
+    // No synthetic setStepSuccess and no Event Bus wakeup for v2.
+    await engine.run(NATIVE_DOCUMENT_EXECUTION, { input: { job_id: job.id, execution_id: job.workflow_transaction_id }, transactionId: job.workflow_transaction_id, throwOnError: false });
+    const deadline = Date.now() + cleanupMs(serviceOf(container));
+    for (;;) {
+      const current = await serviceOf(container).retrieveDocumentJob(job.id);
+      if (current.workflow_transaction_id !== job.workflow_transaction_id || current.workflow_step_id === "acknowledged") return;
+      if (Date.now() >= deadline) throw new Error("Native document finalization is still pending");
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+  }
   const accepted = async () => {
     try {
       const execution = await engine.retrieveWorkflowExecution({ workflow_id: DOCUMENT_JOB_WORKFLOW, transaction_id: job.workflow_transaction_id! });
@@ -361,9 +380,9 @@ export async function processDocumentJob(
   if (!job) return null;
   if (job.status !== "running") {
     // A reclaimed crash can exhaust its recovery budget atomically at claim time.
-    await bounded(acknowledge(container, job), cleanupMs(service), "Lost worker acknowledgement timed out").catch(() => undefined);
+    if (job.execution_version !== 2) await bounded(acknowledge(container, job), cleanupMs(service), "Lost worker acknowledgement timed out").catch(() => undefined);
     await bounded(drainDocumentJobContinuations(container, id), cleanupMs(service), "Lost worker continuation timed out").catch(() => undefined);
-    await wakeQueuedWork(container).catch(() => undefined);
+    if (job.execution_version !== 2) await wakeQueuedWork(container).catch(() => undefined);
     return job;
   }
   const attempt = job.attempt_id!;
@@ -666,7 +685,7 @@ export async function processDocumentJob(
     if (heartbeat) clearInterval(heartbeat);
     // Preserve the internal execution identity until every terminal outcome is accepted.
     const terminalJob = await bounded(service.retrieveDocumentJob(id), cleanupMs(service), "Terminal acknowledgement lookup timed out").catch(() => null) as unknown as DocumentJob | null;
-    if (terminalJob && ["ready", "failed", "cancelled"].includes(terminalJob.status))
+    if (terminalJob && terminalJob.execution_version !== 2 && ["ready", "failed", "cancelled"].includes(terminalJob.status))
       await bounded(acknowledge(container, terminalJob), cleanupMs(service), "Terminal acknowledgement timed out").catch(() => undefined);
     void drainDocumentJobContinuations(container, id).catch(() => undefined);
     if (!committed) {
@@ -714,7 +733,7 @@ export async function processDocumentJob(
       }
     }
     try {
-      await wakeQueuedWork(container);
+      if (job.execution_version !== 2) await wakeQueuedWork(container);
     } catch (error) {
       container
         .resolve<any>(ContainerRegistrationKeys.LOGGER)
@@ -816,6 +835,12 @@ export async function reconcileDocumentJobs(container: MedusaContainer) {
             service.expireCancelledDocumentJob(job.id),
             cleanupMs(service),
             "Document cancellation reconciliation timed out",
+          );
+        else if (job.execution_version === 2)
+          await bounded(
+            container.resolve<IWorkflowEngineService>(Modules.WORKFLOW_ENGINE).run(NATIVE_DOCUMENT_EXECUTION, { input: { job_id: job.id, execution_id: job.workflow_transaction_id }, transactionId: job.workflow_transaction_id ?? undefined }),
+            service.dispatchTimeoutMs ?? 250,
+            "Native document recovery dispatch timed out",
           );
         else
           await bounded(
