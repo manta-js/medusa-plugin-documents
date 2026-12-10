@@ -150,24 +150,74 @@ test("RSS budget stops and reaps a child retaining external buffers", { timeout:
   } finally { clearTimeout(emergency); controller.abort(); }
 }));
 
-for (const released of [true, false]) test(released ? "RSS monitoring accepts a released address space before the child close event" : "RSS monitoring refuses unavailable measurements for a live address space", { skip: process.platform !== "linux" }, async t => fixture(async directory => {
+for (const state of ["released", "live", "zombie"]) test(state === "released" ? "RSS monitoring accepts a released address space before the child close event" : state === "zombie" ? "RSS monitoring accepts a zombie before the child close event" : "RSS monitoring refuses unavailable measurements for a live address space", { skip: process.platform !== "linux" }, async t => fixture(async directory => {
   let samples = 0;
   const actualRead = fsPromises.readFile;
   t.mock.method(fsPromises, "readFile", async (...args: Parameters<typeof actualRead>) => {
     const path = String(args[0]);
-    if (/^\/proc\/\d+\/status$/.test(path)) { samples++; return "State:\tR (running)\n"; }
-    if (/^\/proc\/\d+\/statm$/.test(path)) return released ? "0 0 0 0 0 0 0\n" : "1000 500 0 0 0 0 0\n";
+    if (/^\/proc\/\d+\/status$/.test(path)) { samples++; return state === "zombie" ? "State:\tZ (zombie)\n" : "State:\tR (running)\n"; }
+    if (/^\/proc\/\d+\/statm$/.test(path)) return state === "released" ? "0 0 0 0 0 0 0\n" : "1000 500 0 0 0 0 0\n";
     return actualRead(...args);
   });
   const modulePath = join(directory, "closing.mjs");
   await writeFile(modulePath, "export class Workbook{constructor(){this.xlsx={write:async stream=>{stream.end('complete');await new Promise(r=>setTimeout(r,150));}}}addWorksheet(){return {addRow(){return {}}}}}");
   const provider = createXlsxProvider({ workbookModulePath: modulePath, maxRssMb: 128, rssPollIntervalMs: 10, source: async () => ({ columns: ["SKU"], rows: [] }) });
-  if (!released) {
+  if (state === "live") {
     await assert.rejects(provider.generate(context(directory)), /RSS measurement unavailable/);
     assert.ok(samples > 0);
     return;
   }
   await provider.generate(context(directory));
   assert.ok(samples > 0);
+  assert.equal(await readFile(join(directory, "out"), "utf8"), "complete");
+}));
+
+for (const missing of ["status", "statm"]) test(`RSS monitoring stops and reaps a live child when ${missing} disappears`, { timeout: 5000, skip: process.platform !== "linux" }, async t => fixture(async directory => {
+  let samples = 0, sampledPid = 0;
+  const actualRead = fsPromises.readFile;
+  t.mock.method(fsPromises, "readFile", async (...args: Parameters<typeof actualRead>) => {
+    const match = /^\/proc\/(\d+)\/(status|statm)$/.exec(String(args[0]));
+    if (match && match[2] === missing) {
+      sampledPid = Number(match[1]);
+      process.kill(sampledPid, 0);
+      samples++;
+      throw Object.assign(new Error("fixture proc file missing"), { code: "ENOENT" });
+    }
+    if (match && missing === "statm") return "State:\tR (running)\n";
+    return actualRead(...args);
+  });
+  const modulePath = join(directory, "missing-proc.mjs");
+  await writeFile(modulePath, "export class Workbook{constructor(){this.xlsx={write:async stream=>{await new Promise(r=>setTimeout(r,200));stream.end('complete');}}}addWorksheet(){return {addRow(){return {}}}}}");
+  const provider = createXlsxProvider({ workbookModulePath: modulePath, maxRssMb: 128, rssPollIntervalMs: 10, source: async () => ({ columns: ["SKU"], rows: [] }) });
+  await assert.rejects(provider.generate(context(directory)), /RSS measurement unavailable/);
+  assert.ok(samples > 0);
+  assert.throws(() => process.kill(sampledPid, 0), (error: NodeJS.ErrnoException) => error.code === "ESRCH");
+}));
+
+test("RSS monitoring accepts a missing proc file after OS exit before Node close", { skip: process.platform !== "linux" }, async t => fixture(async directory => {
+  let samples = 0, livenessChecks = 0;
+  const actualRead = fsPromises.readFile, actualKill = process.kill;
+  const exitedPids = new Set<number>();
+  t.mock.method(fsPromises, "readFile", async (...args: Parameters<typeof actualRead>) => {
+    const match = /^\/proc\/(\d+)\/status$/.exec(String(args[0]));
+    if (match) {
+      exitedPids.add(Number(match[1])); samples++;
+      throw Object.assign(new Error("fixture proc removed at exit"), { code: "ENOENT" });
+    }
+    return actualRead(...args);
+  });
+  t.mock.method(process, "kill", (pid: number, signal?: NodeJS.Signals | number) => {
+    if (signal === 0 && exitedPids.has(pid)) {
+      livenessChecks++;
+      throw Object.assign(new Error("fixture OS has reaped child"), { code: "ESRCH" });
+    }
+    return actualKill(pid, signal);
+  });
+  const modulePath = join(directory, "exiting.mjs");
+  await writeFile(modulePath, "export class Workbook{constructor(){this.xlsx={write:async stream=>{stream.end('complete');await new Promise(r=>setTimeout(r,100));}}}addWorksheet(){return {addRow(){return {}}}}}");
+  const provider = createXlsxProvider({ workbookModulePath: modulePath, maxRssMb: 128, rssPollIntervalMs: 10, source: async () => ({ columns: ["SKU"], rows: [] }) });
+  await provider.generate(context(directory));
+  assert.ok(samples > 0);
+  assert.ok(livenessChecks > 0);
   assert.equal(await readFile(join(directory, "out"), "utf8"), "complete");
 }));

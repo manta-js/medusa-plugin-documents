@@ -98,8 +98,18 @@ export async function generateIsolatedXlsx(
       }
       if (Number(rss[1]) * 1024 > options.maxRssMb! * 1024 * 1024) fail(Object.assign(new Error("XLSX renderer exceeded RSS budget"), { code: "DOCUMENT_RENDERER_RSS_LIMIT" }));
     }).catch(error => {
-      // The process may exit between the sample and close notification.
-      if (!ended && child.exitCode === null && child.signalCode === null && (error as NodeJS.ErrnoException).code !== "ENOENT") fail(error instanceof Error ? error : new Error(String(error)));
+      if (ended || child.exitCode !== null || child.signalCode !== null) return;
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        // /proc can disappear before Node observes exit. Only ESRCH confirms
+        // that race; an unavailable sample for a live PID must fail closed.
+        try { process.kill(child.pid!, 0); }
+        catch (livenessError) {
+          if ((livenessError as NodeJS.ErrnoException).code === "ESRCH") return;
+        }
+        fail(new Error("XLSX renderer RSS measurement unavailable", { cause: error }));
+        return;
+      }
+      fail(error instanceof Error ? error : new Error(String(error)));
     }).finally(() => { sampling = false; });
   }, options.rssPollIntervalMs ?? 100);
   monitor?.unref();

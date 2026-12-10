@@ -21,7 +21,6 @@ import {
 } from "./models";
 import { createAsyncProviderRegistry } from "../../lib/job-registry";
 import type { AsyncDocumentProvider, DocumentExecutionIdentity } from "../../lib/job-types";
-import type { DocumentGenerationProvider } from "../../lib/types";
 export type DocumentsModuleOptions = {
   admin?: { completion_toasts?: boolean };
   tags?: readonly DocumentTagDefinition[];
@@ -77,7 +76,6 @@ export default class DocumentsModuleService extends MedusaService({
     },
   };
   readonly privateStorageVerified: boolean;
-  readonly documentProviders: ReadonlyMap<string, DocumentGenerationProvider>;
   constructor(
     dependencies: Record<string, unknown>,
     options: DocumentsModuleOptions = {},
@@ -88,7 +86,6 @@ export default class DocumentsModuleService extends MedusaService({
     this.adminCompletionToasts = options.admin?.completion_toasts ?? true;
     this.configuredTagDefinitions = Object.freeze(defineDocumentTags(options.tags ?? []).map(tag => Object.freeze({ ...tag, label: tag.label.trim() })));
     this.privateStorageVerified = options.private_storage_verified === true;
-    this.documentProviders = new Map();
     if (options.providers?.some(provider => provider.id === TEMPLATE_PROVIDER_ID)) throw new MedusaError(MedusaError.Types.INVALID_DATA, `Reserved document provider ID: ${TEMPLATE_PROVIDER_ID}`);
     this.jobProviders = createAsyncProviderRegistry([this.templateRuntime.provider, ...(options.providers ?? [])]);
     for (const [name, value, min, max] of [
@@ -539,17 +536,6 @@ export default class DocumentsModuleService extends MedusaService({
     await manager.execute(
       "update manta_document_job set updated_at = now() where id = ? and deleted_at is null",
       [id],
-    );
-  }
-
-  @InjectManager()
-  async listQueuedDocumentJobsForDispatch(
-    @MedusaContext() context: Context = {},
-  ) {
-    const manager = context.manager as any;
-    return await manager.execute(
-      "select id from manta_document_job where status = 'queued' and deleted_at is null order by created_at asc, id asc limit ?",
-      [this.maxConcurrency],
     );
   }
 

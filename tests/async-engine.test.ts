@@ -141,7 +141,6 @@ function workerFixture(
     },
     forgetDocumentUpload: async () => {},
     listOrphanDocumentUploads: async () => [],
-    listQueuedDocumentJobsForDispatch: async () => [],
     clearDocumentWorkspace: async (_id: string, path: string) => {
       if (row.workspace_path === path) row.workspace_path = null;
     },
