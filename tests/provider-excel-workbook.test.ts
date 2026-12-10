@@ -32,7 +32,8 @@ test("public ExcelJS entry supports native streaming template output", async () 
   sheet.commit();
   await workbook.commit();
   const loaded = new nativeExcelJS.Workbook();
-  await loaded.xlsx.load(Buffer.concat(chunks));
+  const bytes = Buffer.concat(chunks);
+  await loaded.xlsx.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
   assert.equal(loaded.getWorksheet("Products")?.getCell("A2").value, "ITEM-1");
   assert.equal(loaded.getWorksheet("Products")?.getCell("B2").value, 7);
 });
