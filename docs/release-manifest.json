@@ -8,8 +8,10 @@
   "docsUrl": "https://mantajs.com/docs/medusa-plugins/documents/",
   "files": {
     "AGENTS.md": "b59cf3286eea0bf6a6b0f7f925f3d52a5e1085ebe21bcd0e4f37114017c5601d",
+    "CHANGELOG.md": "671ca0698ff2d67822dea5cc3711e4bc100f9594c7ee250639cbb1b8e1f464e7",
     "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
     "README.md": "683fe994627be8dc36971e93fda66c01521f87bcbd2fc52d47e6c9a90ca4759d",
+    "RELEASING.md": "7e8d14d251b5e3f8994d3745bfc398df79614d173d4c0a2a0580ea3c3930b64f",
     "docs/api-route-inventory.md": "c80c398e72a9a3604f66bbeae84ca38c7e5b1e20881b6e331b42f23cac85300b",
     "docs/api.md": "ef98aeaa5c4b894e4da6ed945aa8e5ed9185d3f11b231068477e6c4a17af2161",
     "docs/compatibility.md": "74a8ba2d09c34e3d3218f626d6764063ce97ea80f74f0352746b3f732ee66b86",
@@ -58,5 +60,11 @@
     "docs/security.md": "7354525b381c573283cc26e149b647460f264e11e146651bbf3d82be7293364d",
     "docs/use-cases.md": "5dae2c1957ffa0ff268200694d5ff41c4d6e7339a989c883145e8f73fe46458e",
     "llms.txt": "19a71afd2e1b53c4c2ff85f35944922a9eb1ecfd6ee350b65e5d8d3f33fce436"
+  },
+  "releaseApproval": {
+    "version": "0.5.0",
+    "runtimeSource": "45feecd4e1d6cc611729c3da6e70cafc339b73b4",
+    "docsRevision": 17,
+    "qualificationSha256": "d6a0067642924074d7c63347441e0e622de0231190bce6d364e942489b683a48"
   }
 }
