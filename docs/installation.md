@@ -132,4 +132,4 @@ Run the script, then open Documents in Medusa Admin and search for `note.pdf`. T
 
 ![The first generated PDF, titled Document generation](images/first-document.png)
 
-Actual output of the note template above. Open the Ready document in Admin to preview the same PDF.
+Actual output of the note template above. Open the Ready document in Admin to preview the same PDF. Content area shown; the generated PDF keeps its full page size.

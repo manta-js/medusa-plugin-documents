@@ -6,7 +6,7 @@ Choose PDFme when you want to populate an existing PDF layout or position named 
 
 ![pdfme output generated from its native template.](../images/provider-pdfme.png)
 
-Illustrated example. pdfme output generated from its native template.
+Illustrated example. pdfme output generated from its native template. Content area shown; the generated PDF keeps its full page size.
 
 ## Declare a positioned form
 

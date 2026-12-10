@@ -6,7 +6,7 @@ Choose PDFMake for flowing text, tables and totals supplied by the application. 
 
 ![pdfmake output generated from its native template.](../images/provider-pdfmake.png)
 
-Illustrated example. pdfmake output generated from its native template.
+Illustrated example. pdfmake output generated from its native template. Content area shown; the generated PDF keeps its full page size.
 
 ## Introduction
 

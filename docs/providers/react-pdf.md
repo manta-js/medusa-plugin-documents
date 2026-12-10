@@ -6,7 +6,7 @@ Choose React PDF for invoices, quotes or catalogues composed from React PDF comp
 
 ![react-pdf output generated from its native template.](../images/provider-react-pdf.png)
 
-Illustrated example. react-pdf output generated from its native template.
+Illustrated example. react-pdf output generated from its native template. Content area shown; the generated PDF keeps its full page size.
 
 ## Introduction
 
