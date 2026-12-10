@@ -1,6 +1,14 @@
 # PDFMake: invoices and flowing documents
 
-Choose PDFMake when your layout is mostly text, tables and totals supplied by the application. It is the engine used in the [first invoice](../installation.md). Its template is an ordinary server callback returning a native PDFMake document definition.
+Choose PDFMake for flowing text, tables and totals supplied by the application. Prepare a native document definition in a server callback, then submit that template with JSON data.
+
+## Rendered example
+
+![pdfmake output generated from its native template.](../images/provider-pdfmake.png)
+
+Illustrated example. pdfmake output generated from its native template.
+
+## Introduction
 
 Create `src/documents/invoice.ts`:
 
@@ -26,9 +34,9 @@ export const invoice = defineDocumentTemplate({
 })
 ```
 
-Import `invoice` in your server action and call `submitDocumentJob(container, { template: invoice, data: { reference: "NS-1042", customer: "Emma Reed" }, owner_scope, idempotency_key })`. The template supplies engine, format and tags. The [first invoice](../installation.md) includes the complete route and button.
+The illustrated output uses fictional order and customer data. The application prepares the values rendered by the template.
 
-The full [first-invoice template](../installation.md) adds validated order lines and a table. Keep business amounts and calculations on the application server. A new layout revision gets a new template version; retain revisions needed by queued jobs and retries.
+The full [order integration template](https://mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/) adds validated order lines and a table. Keep business amounts and calculations on the application server. A new layout revision gets a new template version; retain revisions needed by queued jobs and retries.
 
 ## Fonts, images and limits
 

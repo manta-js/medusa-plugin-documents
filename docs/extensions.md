@@ -29,26 +29,38 @@ export const invoice = defineDocumentTemplate({
 
 Export declarations from `.ts` or `.tsx` files under `src/documents/`. Deploy the same application build to API and worker processes. The standard application build compiles those files. Keep older template versions available for queued requests and retries.
 
-| Declaration | Meaning |
-| --- | --- |
-| `id` | Stable business template identifier. |
-| `version` | Immutable layout revision; defaults to `"1"`. |
-| `engine` | `"react-pdf"`, `"pdfmake"`, `"pdfme"`, `"excel"`, or a custom `AsyncDocumentProvider` object. |
-| `format` | Output supported by that engine, such as `pdf`, `xlsx` or `csv`. |
-| `layout` | Engine-native callback or schema. |
-| `tags` | Default tag definitions with `id` and `label`. A request can override the default selection with tag IDs. |
-| `engine_options` | Optional native engine options, such as fonts or size limits. Excludes provider `id`, `templates` and `templateMetadata`. |
-| `metadata` | Optional safe template description and example/layout preview metadata. Separate from generated-document metadata. |
+| Declaration | Type | Presence | Meaning |
+| --- | --- | --- | --- |
+| `id` | `string` | Required | Stable business template identifier. |
+| `version` | `string` | Optional | Immutable layout revision; defaults to `"1"`. |
+| `engine` | `BuiltinDocumentEngine \| AsyncDocumentProvider` | Required | `"react-pdf"`, `"pdfmake"`, `"pdfme"`, `"excel"`, or a custom `AsyncDocumentProvider` object. |
+| `format` | `string` | Required | Output supported by that engine, such as `pdf`, `xlsx` or `csv`. |
+| `layout` | `Engine-native callback or schema` | Required for built-in engines | Engine-native callback or schema. |
+| `tags` | `readonly DocumentTagDefinition[]` | Optional | Default tag definitions with `id` and `label`. A request can override the default selection with tag IDs. |
+| `engine_options` | `Native engine options` | Optional | Optional native engine options, such as fonts or size limits. Excludes provider `id`, `templates` and `templateMetadata`. |
+| `metadata` | `TemplateMetadata` | Optional | Optional safe template description and example/layout preview metadata. Separate from generated-document metadata. |
 
 An invoice can use PDFMake while a catalogue uses React PDF and a workbook uses Excel in the same application. The submission does not select a rendering engine or duplicate the template's format and tags. `filename` defaults to the template ID plus its format extension; supply a business filename when useful.
 
-Each engine keeps its own authoring language. See the [engine guides](providers/index.md). Use a new version when layout or behavior changes; saved requests retain a version reference, not a private copy of application code. Duplicate template identities and unknown engines are configuration errors. The saved rendering fingerprint covers the template identity, engine, format, layout and engine options; editorial tags and metadata are excluded. It detects differences in those declared rendering fields, not changes to imported helpers or the complete build. Keep versions immutable and deploy the same application build to API and worker.
+Each engine keeps its own authoring language. See the [engine guides](https://mantajs.com/docs/medusa-plugins/documents/providers/). Use a new version when layout or behavior changes; saved requests retain a version reference, not a private copy of application code. Duplicate template identities and unknown engines are configuration errors. The saved rendering fingerprint covers the template identity, engine, format, layout and engine options; editorial tags and metadata are excluded. It detects differences in those declared rendering fields, not changes to imported helpers or the complete build. Keep versions immutable and deploy the same application build to API and worker.
+
+### Template metadata fields
+
+| Field | Type | Presence | Purpose |
+| --- | --- | --- | --- |
+| `name, description` | `string` | Optional | Safe catalogue text. |
+| `variables` | `{ name: string; type?: string; required?: boolean; description?: string }[]` | Optional | Describes expected application data. |
+| `sections` | `{ name: string; description?: string }[]` | Optional | Describes layout sections. |
+| `layout, definition` | `unknown` | Optional | JSON-compatible layout descriptions exposed in the catalogue. |
+| `source` | `{ language: string; code: string }` | Optional | Source text exposed in the catalogue. |
+| `exampleData` | `Record<string, unknown>` | Optional | Server-side data for the example preview. |
+| `structureData` | `Record<string, unknown>` | Optional | Server-side input for the layout preview. |
 
 ## Compose a persisted workflow
 
 `documentJobRequest(template, { data, owner_scope, idempotency_key, ... })` produces a JSON-safe `DocumentJobRequest` for `submitDocumentJobStep({ request })`. Prepare that request in trusted server code before invoking a persisted workflow. Pass serializable requests into workflow inputs; template callbacks belong in application files.
 
-Follow submission with `awaitDocumentJobStep({ job_id: job.id })` when the next application step needs the finished File. See [the workflow recipe](use-cases.md#3-continue-only-after-the-document-is-ready).
+Follow submission with `awaitDocumentJobStep({ job_id: job.id })` when the next application step needs the finished File. See [the workflow recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/notification/#await-ready).
 
 ## Additional tag definitions
 

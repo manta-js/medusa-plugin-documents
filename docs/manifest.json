@@ -3,13 +3,24 @@
   "sections": {
     "overview": "docs/index.md",
     "installation": "docs/installation.md",
+    "learn": "docs/learn.md",
+    "use-cases": "docs/use-cases.md",
     "data": "docs/data.md",
     "api": "docs/api.md",
+    "api-route-inventory": "docs/api-route-inventory.md",
     "extensions": "docs/extensions.md",
-    "use-cases": "docs/use-cases.md",
     "security": "docs/security.md",
     "operations": "docs/operations.md",
     "compatibility": "docs/compatibility.md",
-    "release": "docs/release.md"
+    "release": "docs/release.md",
+    "providers": "docs/providers/index.md",
+    "providers/react-pdf": "docs/providers/react-pdf.md",
+    "providers/pdfme": "docs/providers/pdfme.md",
+    "providers/pdfmake": "docs/providers/pdfmake.md",
+    "providers/excel": "docs/providers/excel.md",
+    "recipes/order-documents": "docs/recipes/order-documents.md",
+    "recipes/excel-line-sheet": "docs/recipes/excel-line-sheet.md",
+    "recipes/customer-download": "docs/recipes/customer-download.md",
+    "recipes/notification": "docs/recipes/notification.md"
   }
 }

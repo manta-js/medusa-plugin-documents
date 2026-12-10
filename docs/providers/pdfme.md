@@ -2,6 +2,12 @@
 
 Choose PDFme when you want to populate an existing PDF layout or position named fields on a page. An invoice form, packing label or customs document can use this model when the application supplies the required data. Documents renders the layout; obtaining carrier data or validating a customs declaration belongs to the application.
 
+## Rendered example
+
+![pdfme output generated from its native template.](../images/provider-pdfme.png)
+
+Illustrated example. pdfme output generated from its native template.
+
 ## Declare a positioned form
 
 Create `src/documents/invoice-form.ts`:
@@ -27,13 +33,13 @@ export const invoiceForm = defineDocumentTemplate({
 })
 ```
 
-Import `invoiceForm` in your server action and submit `{ template: invoiceForm, data: { reference: "Invoice NS-1042", customer: "Emma Reed" }, owner_scope, idempotency_key }` with `submitDocumentJob`. The template supplies its engine, format and tags.
+The illustrated output uses fictional order and customer data. The application prepares the values rendered by the template.
 
 PDFme interprets its own template schemas and plugins. Keep templates, plugin implementations and font configuration on the server. `engine_options` carries supported provider options. Request data supplies field values; executable layout code belongs in the application.
 
 ## Native PDFme JSX
 
-`createPdfmeJsxProvider` is available from `@mantajs/documents/providers/pdfme/jsx`. Register callbacks returning native `@pdfme/jsx` rendering results. That is PDFme's JSX language, with its own authoring library, not React PDF JSX. This advanced factory uses the provider request contract described in [extensions](../extensions.md).
+`createPdfmeJsxProvider` is available from `@mantajs/documents/providers/pdfme/jsx`. Register callbacks returning native `@pdfme/jsx` rendering results. That is PDFme's JSX language, with its own authoring library, not React PDF JSX. This advanced factory uses the provider request contract described in [extensions](https://mantajs.com/docs/medusa-plugins/documents/extensions/).
 
 A callback receives JSON data and can return its render result synchronously or as a Promise. The overall Documents request still executes as background work.
 
@@ -41,4 +47,4 @@ A callback receives JSON data and can return its render result synchronously or 
 
 For JSON templates the default input limit is 64 KiB and output limit 32 MiB. JSX has its own configurable byte limits. Keep immutable template revisions and retain versions needed by queued requests and retries. The rendering engine handles layout; Documents manages the lifecycle and File upload.
 
-See [provider contracts](../extensions.md) and the [first invoice](../installation.md) for request and application configuration.
+See [provider contracts](https://mantajs.com/docs/medusa-plugins/documents/extensions/) and the [order document recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/) for request and application configuration.

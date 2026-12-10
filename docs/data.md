@@ -12,6 +12,8 @@ Give every intended document a stable `idempotency_key`. Trusted server callers 
 
 Freeze the source revision and keep referenced template versions immutable. Retry preserves the saved request; it cannot preserve application code that was overwritten under the same template version.
 
+`data` is a JSON object with strings, finite numbers, booleans, null, arrays and nested objects. Convert dates to strings and binary assets to supported string encodings before submission. Validate the application DTO before sending it.
+
 ## Follow the status
 
 | State | Meaning | Next action |
@@ -32,6 +34,11 @@ Progress is optional. `completed`, optional `total`, and optional `phase` descri
 Declare default tags with `tags: [{ id, label }]` in each template. Shared application tags can also use `defineDocumentTags`. `DocumentTagId<typeof definitions>` and `DocumentJobRequest<Tag>` preserve those IDs in TypeScript. A registry accepts up to 100 definitions. IDs are lowercase slugs beginning with a letter, at most 64 characters; labels are nonempty and at most 100 characters. Requests may select up to 20 registered IDs. IDs are normalized to a sorted unique list before idempotency checks.
 
 The Admin displays registered labels and filters by one exact tag. Retired labels do not erase saved IDs. A tag describes a document; it does not grant access or attach a Medusa business entity.
+
+| Tag field | Type | Presence | Purpose |
+| --- | --- | --- | --- |
+| `id` | `string` | Required | Stable registered ID, lowercase letters and digits separated by hyphens, at most 64 characters. |
+| `label` | `string` | Required | Display label, at most 100 characters. |
 
 ## Store application metadata
 

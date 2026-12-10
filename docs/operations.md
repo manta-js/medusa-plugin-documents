@@ -1,20 +1,20 @@
 # Operate generation workers
 
-Run API and worker processes with the same application build and retained template versions, shared PostgreSQL, native durable Redis-backed Workflow Engine/Event Bus and shared File storage. A process-local workflow/event adapter is useful for development but does not provide durable cross-process delivery. Keep exported template declarations under `src/documents/` and deploy the compiled application to both processes. Use [installation](installation.md) for setup.
+Run API and worker processes with the same application build and retained template versions, shared PostgreSQL, native durable Redis-backed Workflow Engine/Event Bus and shared File storage. A process-local workflow/event adapter is useful for development but does not provide durable cross-process delivery. Keep exported template declarations under `src/documents/` and deploy the compiled application to both processes. Use [installation](/docs/medusa-plugins/documents/installation/) for setup.
 
 ## Set resource limits deliberately
 
-| Documents option | Default | What it controls |
-| --- | --- | --- |
-| `max_concurrency` | `2` | Global active generation capacity. It is not a RAM reservation or admission queue limit. |
-| `max_recovery_attempts` | `2` | Automatic recoveries of abandoned work. It does not erase the total attempt history. |
-| `max_bytes` | `536870912` | Final artifact upload bytes. Provider limits may be lower. |
-| `lease_ms` | `30000` | Time before abandoned work can be recovered. |
-| `max_duration_ms` | `900000` | Generation deadline. It does not sandbox synchronous application code. |
-| `dispatch_timeout_ms` | `250` | Bounded wait for delivery/dispatch operations. |
-| `cleanup_timeout_ms` | `5000` | Bounded cleanup and shutdown work. |
-| `continuation_retention_ms` | `604800000` | Retention window for pending parent-workflow continuations. |
-| `private_storage_verified` | `false` | Operator confirmation of actual private File isolation. |
+| Documents option | Type | Presence | Default | What it controls |
+| --- | --- | --- | --- | --- |
+| `max_concurrency` | `number` | Optional | `2` | Global active generation capacity. It is not a RAM reservation or admission queue limit. |
+| `max_recovery_attempts` | `number` | Optional | `2` | Automatic recoveries of abandoned work. It does not erase the total attempt history. |
+| `max_bytes` | `number` | Optional | `536870912` | Final artifact upload bytes. Provider limits may be lower. |
+| `lease_ms` | `number` | Optional | `30000` | Time before abandoned work can be recovered. |
+| `max_duration_ms` | `number` | Optional | `900000` | Generation deadline. It does not sandbox synchronous application code. |
+| `dispatch_timeout_ms` | `number` | Optional | `250` | Bounded wait for delivery/dispatch operations. |
+| `cleanup_timeout_ms` | `number` | Optional | `5000` | Bounded cleanup and shutdown work. |
+| `continuation_retention_ms` | `number` | Optional | `604800000` | Retention window for pending parent-workflow continuations. |
+| `private_storage_verified` | `boolean` | Optional | `false` | Operator confirmation of actual private File isolation. |
 
 Use a private worker `TMPDIR` with sufficient space, trusted ownership and restrictive permissions. Generated artifacts can exist temporarily before File upload. Set disk and process-tree memory limits for the application; byte limits and renderer heap limits do not cap all native/image memory.
 
@@ -41,7 +41,6 @@ Ready resumes the waiting step with file metadata. Failed/cancelled documents fa
 Back up document records and native File objects together. Database updates and external File writes are not one cross-system transaction, so operate the reconciler and monitor failed cleanup after interruptions. Keep sufficient temporary and final-storage capacity during recovery.
 
 The plugin does not define business retention, automatically purge old ready documents or revoke copied storage signatures. Implement those policies in the application/storage integration. Drain or cancel work before removing plugin configuration, retain required records/files and do not use destructive migration rollback as a cleanup shortcut.
-
 
 ## Request limits when sending images
 

@@ -1,5 +1,7 @@
 # Documents 0.5.0
 
+Use the built-in entries instead of separate provider packages:
+
 ## Changes
 
 - One `@mantajs/documents` plugin includes React PDF, PDFMake, PDFme and Excel. Business templates declare their engine, format, version, tags and native layout. An application action imports a template and submits its data. Multiple technologies coexist without listing built-in providers in `medusa-config.ts`.
@@ -10,8 +12,6 @@
 - Public UI components support application-owned buttons and entity widgets. Business templates, Order/Customer relationships and delivery services remain application integrations.
 
 ## Update provider imports
-
-Use the built-in entries instead of separate provider packages:
 
 | Previous import | 0.5.0 import |
 | --- | --- |
@@ -25,11 +25,11 @@ Advanced provider factory names remain `createExcelProvider`, `createPdfmeProvid
 ## Upgrade an application
 
 1. Back up the document database and File storage together.
-2. Install compatible dependencies and follow [installation](installation.md) for the plugin configuration. Deploy the same application build and retained template versions to API and worker.
+2. Install compatible dependencies and follow [installation](https://mantajs.com/docs/medusa-plugins/documents/installation/) for the plugin configuration. Deploy the same application build and retained template versions to API and worker.
 3. Run native Medusa migrations. The added job metadata and tag fields preserve historical records; removing code is not deleting files.
 4. Check admission, Ready/download, a failed request, cancellation/retry and any parent workflow in the application. Verify public/private File access and real roles.
 5. Keep existing template versions and source revisions stable. Submit a new idempotency key when changing an intended document.
 
 Legacy generated-document records remain available for authorized read/download. Stored-template creation returns `410`; new business templates are exported application declarations. The old Buffer renderer classes, low-level generation utilities and legacy workflow aliases are compatibility exports, not a `forceSync` job option. Use the asynchronous submission and await steps for new integrations.
 
-See [compatibility](compatibility.md), [security](security.md) and [operations](operations.md) before choosing deployment limits. When reporting an issue, include package/Medusa/provider versions, the document ID, sanitized error code and a reproducible input/template description. Exclude credentials, signatures and private customer data.
+See [compatibility](https://mantajs.com/docs/medusa-plugins/documents/compatibility/), [security](https://mantajs.com/docs/medusa-plugins/documents/security/) and [operations](https://mantajs.com/docs/medusa-plugins/documents/operations/) before choosing deployment limits. When reporting an issue, include package/Medusa/provider versions, the document ID, sanitized error code and a reproducible input/template description. Exclude credentials, signatures and private customer data.

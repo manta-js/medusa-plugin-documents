@@ -1,8 +1,8 @@
 # Authorize document access
 
-## Protect the source before submission
-
 The server submission API is privileged. Before calling it, authorize the current actor against the application's source object, select an allowed business template and assign a trusted `owner_scope`. Repeat source authorization in any customer-facing listing or download route. An opaque job ID, File key, tag or metadata field is not a permission.
+
+## Protect the source before submission
 
 HTTP admission rejects a client-supplied `owner_scope` and derives it from native merchant authentication. The generic library is global: without optional native RBAC, authenticated Admin merchants share it. The plugin does not implement business membership, customer ownership or Company-specific access rules.
 
