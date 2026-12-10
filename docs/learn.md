@@ -4,9 +4,10 @@ Emma Reed has ordered two Jackets and one Backpack from Northstar Supply. The te
 
 ## 1. Start with the business record
 
-![One order, two inputs. Order NS-1042: Emma Reed: 2 Jackets + 1 Backpack Items subtotal: EUR 377.00; Prepare data + choose template: Data snapshot: customer, lines, amounts Template: layout, PDFMake, PDF, version; Save the generation request: Keep the data and template reference. Template code stays in application files.](images/invoice-inputs-en.svg)
+![The server reads order NS-1042 and its customer, Emma Reed, in EUR: 2 × Jacket at 149.00 and 1 × Backpack at 79.00. The invoice template declared in code supplies the layout. The saved generation request keeps a prepared snapshot mapped from those fields: reference, customerName, currency and items, and a reference to the template, id invoice and version 1, not its executable layout code. The template computes the illustrative EUR 377.00 subtotal from the items. The browser sends no prices.](images/invoice-inputs-en.svg)
 
-The application prepares two distinct inputs. The template controls the layout; the order supplies the amounts.
+One order, two inputs: the server prepares a snapshot from the order fields, and the template is referenced by id and version.
+
 
 The order holds the products, quantities and amounts. The invoice layout decides where that information appears on the page. These are separate inputs: changing a layout does not change what Emma ordered.
 
@@ -16,9 +17,10 @@ In the [first invoice](installation.md), PDFMake interprets a template callback.
 
 ## 2. Know what the team is waiting for
 
-![Accepted is not Ready. Queued: request saved: The record exists before dispatch. The HTTP action can return 202.; Dispatch through workflow + Redis: The queue delivers work to the worker. The saved request survives dispatch failure.; Render template + data: The worker loads the template revision. PDFMake produces the invoice bytes.; Store the generated file: The configured provider stores the bytes. Its upload must finish successfully.; Ready: stored File ID: The document now refers to the stored file. The Admin can open the invoice preview.](images/invoice-lifecycle-en.svg)
+![The Admin requests the invoice for order NS-1042. The generation request is saved first, and only then does the Admin get 202 Accepted. Separately, a wakeup starts a worker, which renders the PDF and uploads it to File storage through Medusa File. Ready depends on that stored file: the request gets its File ID and the Admin can preview it. If rendering or upload fails, the saved request is kept and can be retried.](images/invoice-lifecycle-en.svg)
 
-The saved job is the durable record. Dispatch, rendering and File storage happen before Ready.
+202 Accepted comes back once the request is saved; Ready only comes after File storage holds the PDF.
+
 
 An accepted request is not yet a finished PDF. It may wait for a worker, run through the template's rendering engine and then upload through Medusa File. Ready means the generation has committed a stored file reference.
 
@@ -30,9 +32,6 @@ A stable idempotency key lets the application replay the same generation request
 
 ## 3. Decide who may receive the file
 
-![Emma’s invoice stays private. Request a private invoice: Associate it with Order NS-1042. Use verified private File storage.; Keep the record and stored file: Documents keeps the File ID. The File provider enforces storage access.; Authenticate + verify ownership: Is the caller Emma? Does Order NS-1042 belong to her?; Deliver only after the checks pass: Stream the Ready private PDF, or return a supported temporary URL.](images/invoice-access-en.svg)
-
-The application checks the real order owner before serving the file. Metadata alone does not grant access.
 
 Northstar Supply can share a public price list with prospects. Emma's invoice is private. The application chooses that visibility when it requests generation; the configured File provider must enforce the corresponding storage behaviour.
 
@@ -42,9 +41,6 @@ To show Emma her invoice in a customer account, the application authenticates he
 
 ## 4. Reuse the flow for another document
 
-![Change the document, keep the flow. Choose the business document: Invoice: order data + PDFMake template Line sheet: products + Excel template; Use the same generation lifecycle: Save request → dispatch → render → store Keep status, attempts and File reference.; Choose what happens next: Return immediately after submission, or wait in a stored workflow for Ready.](images/document-reuse-en.svg)
-
-The engine and business data change with the template. The document lifecycle remains shared.
 
 A quote, packing slip or customs document can use another template and data snapshot. The application supplies the required business data and decides when generation should happen. Documents supplies the common request, lifecycle, File storage and Admin library.
 
@@ -56,9 +52,6 @@ The application can continue immediately after submission, or let a native persi
 
 ## How the Medusa pieces work together
 
-![Who owns each part?. Business decisions + integration: Read the order and authorize the caller. Own templates, data, links and notifications.; Generation + durable tracking: Module: request, status, attempts, File ID. Worker: run the selected rendering engine.; Infrastructure + storage: Workflow and Redis: dispatch and resume. File: store bytes through its provider.](images/medusa-responsibilities-en.svg)
-
-Documents coordinates generation inside Medusa. Business rules and customer authorization belong to the application.
 
 The **Documents module** keeps the saved request, status, attempts and File reference. It gives the Admin library a durable record to display.
 

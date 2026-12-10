@@ -4,9 +4,10 @@ Northstar Supply first generated Emma Reed's invoice from an order button. These
 
 ## 1. Find the documents belonging to an order
 
-![Find NS-1042’s documents. Resolve and authorize Order NS-1042: Start from the real order on the server. Confirm the caller may access it.; List the associated jobs: Filter trusted metadata.order_id, or use an application-owned native link.; Show requests as well as files: Queued work can appear before Ready. Open the generic document review drawer.](images/order-documents-en.svg)
+![Two alternative ways to reach the document jobs of order NS-1042, after the order is authorized. NS-1042 is the display reference; order.id is the internal ID. Either filter jobs whose metadata.order_id equals order.id, which is a value match and creates no relation, or declare a native link owned by the application between the order and its jobs. Metadata does not create the link. The list shows an invoice with status ready and its file, and an invoice with status queued and no file yet.](images/order-documents-en.svg)
 
-Filtering metadata and creating a native link are two integration choices. A metadata field does not create a native relation.
+Two alternative associations: a metadata value filter, or a native link defined by the application.
+
 
 **Outcome:** the team opens Order NS-1042 and sees its documents, including requests still being generated.
 
@@ -40,9 +41,10 @@ Apply the native link migration and create the relation in the application workf
 
 ## 2. Let Emma retrieve her private invoice
 
-![Authorize each customer download. Emma requests her invoice: The browser sends a document job ID. Customer authentication is required.; Check the real order owner: Read the trusted order_id from the job. Compare order.customer_id to the caller.; Check the document: Require private + PDF + Ready + File ID. A failed check returns no file or URL.; Stream the stored invoice: Read bytes using the saved File ID. Return a private, no-store response.](images/customer-download-en.svg)
+![A job ID is context, not permission. A customer sends a request by job ID to the application route, which runs three checks: signed-in customer, order.customer_id equal to the caller after reading the trusted metadata.order_id, and a private, PDF, ready job with a file_id. Each failed check is rejected with no file and no URL, so a caller who does not own the order stops at the owner check. Only when all three pass is the saved File, here Emma Reed's invoice NS-1042, streamed with private, no-store.](images/customer-download-en.svg)
 
-This recipe streams the invoice after customer, order ownership and document checks. Another customer cannot bypass them with a job ID.
+The application route checks the customer, the real order owner and the document before streaming. A job ID alone never grants the file.
+
 
 **Outcome:** Emma can retrieve her invoice from her customer account; another customer cannot retrieve it by guessing the document ID.
 
@@ -107,9 +109,10 @@ The File provider owns URL signing and validity. With S3, configure its download
 
 ## 3. Continue only after the document is ready
 
-![Notify after the file exists. Submit the authorized request: submitDocumentJobStep admits the job. An accepted job is still unfinished.; Wait durably for the result: awaitDocumentJobStep waits for Ready. Failure or cancellation fails the wait.; Continue with the stored File ID: Emit the app.document.ready event. No success message follows a failed wait.; Send the notification: Deduplicate delivery by document identity. Manage notification retries separately.](images/ready-workflow-en.svg)
+![Your application workflow requests the invoice for order NS-1042 from Documents and waits durably. Documents renders, stores and returns the File ID. The wait has two exits. On ready, the announceReady step emits app.document.ready, and a separate subscriber reacting to that event notifies Emma Reed, deduplicating by job. On failed or cancelled, the wait fails and no event or message follows. Documents does not send the notification.](images/ready-workflow-en.svg)
 
-The application owns the event and notification. Documents resumes the wait with File metadata; it does not send this message automatically.
+Only a ready result reaches announceReady; the notification is an application subscriber to its event.
+
 
 **Outcome:** the application sends a ready message after the file exists, never merely because a generation request was accepted.
 
