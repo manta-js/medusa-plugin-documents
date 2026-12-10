@@ -43,7 +43,12 @@ async function executeAttempt(container: MedusaContainer, input: NativeDocumentI
   if (serverOnly(container)) return undefined;
   let failure: unknown;
   try { await runDocumentWorker(container, input.job_id, { execution_version: 2, workflow_transaction_id: input.execution_id }); }
-  catch (error) { failure = error; }
+  catch (error) {
+    failure = error;
+    // Keep diagnostics server-side, including renderer/source resource limits.
+    try { container.resolve<{ error(message: string, error: unknown): void }>(ContainerRegistrationKeys.LOGGER).error(`Document worker failed for ${input.job_id}`, error); }
+    catch { /* Diagnostics must not change the durable document outcome. */ }
+  }
   const result = await service.retrieveDocumentJob(input.job_id) as unknown as DocumentJob;
   if (result.workflow_transaction_id !== input.execution_id) return { ...input, status: "superseded" };
   if (terminal(result)) return { ...input, status: result.status as NativeDocumentOutcome["status"] };

@@ -115,3 +115,15 @@ test("temporary source-state lookup errors leave native execution waiting", asyn
   assert.equal(await executeNativeDocumentStep(f.container, { job_id: "job", execution_id: "tx" }), undefined);
   assert.equal(f.claims(), 0);
 });
+
+test("native worker failures retain the server-side diagnostic", async () => {
+  const f = fixture();
+  const failure = new Error("fixture renderer diagnostic");
+  f.service.claimDocumentJobForExecution = async () => { throw failure; };
+  const diagnostics: unknown[][] = [];
+  const resolve = f.container.resolve;
+  f.container.resolve = (key: string) => key === "logger" ? { warn() {}, error: (...args: unknown[]) => diagnostics.push(args) } : resolve(key);
+  await executeNativeDocumentStep(f.container, { job_id: "job", execution_id: "tx" });
+  assert.equal(diagnostics.length, 1);
+  assert.equal(diagnostics[0][1], failure);
+});
