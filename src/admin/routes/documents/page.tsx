@@ -225,7 +225,7 @@ const DocumentsPage = () => {
     columnHelper.accessor("format", { header: "Format", cell: ({ row }) => row.original.format.toUpperCase() }),
     columnHelper.accessor("access", { header: "Visibility", cell: ({ row }) => row.original.access === "public" ? "Public" : row.original.access === "private" ? "Private" : "Not specified" }),
     columnHelper.accessor("status", { header: "Status", cell: ({ row }) => { const item = display(row.original); return <div className="space-y-1 py-2"><StateBadge document={item}/>{isDocumentActive(item) && <Text size="xsmall" className="text-ui-fg-subtle">{progressDescription(item)}</Text>}{progress(item)}</div>; } }),
-    columnHelper.accessor("requested_by", { header: "Requested by", cell: ({ row }) => requestedByLabel(row.original) }),
+    columnHelper.accessor("requested_by", { header: "Requested by", cell: ({ row }) => <div className="space-y-1 py-2"><span>{requestedByLabel(row.original)}</span><Text size="xsmall" className="text-ui-fg-subtle">Requested {row.original.requested_at ? new Date(row.original.requested_at).toLocaleString() : "Unknown"}</Text></div> }),
     columnHelper.accessor("created_at", { header: "Created", cell: ({ row }) => <span title={row.original.created_at ? new Date(row.original.created_at).toLocaleString() : undefined}>{row.original.created_at ? new Date(row.original.created_at).toLocaleDateString() : "Not available"}</span> }),
     columnHelper.accessor("id", { id: "actions", header: "Actions", align: "right", truncateTooltip: false, size: 128, minSize: 128, cell: ({ row }) => actions(row.original) }),
   ], [actions, display, tagDefinitions]);
