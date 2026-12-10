@@ -7,7 +7,7 @@ Choose the native authoring model for a PDF layout: React PDF components, PDFMak
 All three PDF engines are included in the Documents package. Declare the engine in each prepared template.
 
 ```sh
-npm install @mantajs/documents@0.5.0
+npm install @mantajs/documents@0.5.1
 ```
 
 | Choose | Why it fits | Template authoring | Output |

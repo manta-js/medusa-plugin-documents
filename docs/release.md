@@ -1,4 +1,6 @@
-# Documents 0.5.0
+# Documents 0.5.1
+
+Version 0.5.1 fixes GitHub release preparation for draft releases and delayed tag visibility. The document-generation interfaces and rendered output are unchanged from 0.5.0.
 
 Use the built-in entries instead of separate provider packages:
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- Fix release preparation by finding draft and published releases through the authenticated, paginated GitHub API.
+- Read newly created drafts by their release ID and wait briefly for new tags to become visible. Conflicting tags, duplicate releases and authorization failures still stop publication.
+- Keep document generation, templates, providers and Admin behavior unchanged.
+
 ## 0.5.0
 
 December 10, 2026. First public release.
