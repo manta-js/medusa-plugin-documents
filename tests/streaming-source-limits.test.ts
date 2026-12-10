@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
+import fsPromises from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import ExcelJS from "exceljs";
@@ -147,4 +148,26 @@ test("RSS budget stops and reaps a child retaining external buffers", { timeout:
     const pid = Number(await readFile(pidPath, "utf8")); assert.ok(pid > 0);
     assert.throws(() => process.kill(pid, 0), (error: NodeJS.ErrnoException) => error.code === "ESRCH");
   } finally { clearTimeout(emergency); controller.abort(); }
+}));
+
+for (const released of [true, false]) test(released ? "RSS monitoring accepts a released address space before the child close event" : "RSS monitoring refuses unavailable measurements for a live address space", { skip: process.platform !== "linux" }, async t => fixture(async directory => {
+  let samples = 0;
+  const actualRead = fsPromises.readFile;
+  t.mock.method(fsPromises, "readFile", async (...args: Parameters<typeof actualRead>) => {
+    const path = String(args[0]);
+    if (/^\/proc\/\d+\/status$/.test(path)) { samples++; return "State:\tR (running)\n"; }
+    if (/^\/proc\/\d+\/statm$/.test(path)) return released ? "0 0 0 0 0 0 0\n" : "1000 500 0 0 0 0 0\n";
+    return actualRead(...args);
+  });
+  const modulePath = join(directory, "closing.mjs");
+  await writeFile(modulePath, "export class Workbook{constructor(){this.xlsx={write:async stream=>{stream.end('complete');await new Promise(r=>setTimeout(r,150));}}}addWorksheet(){return {addRow(){return {}}}}}");
+  const provider = createXlsxProvider({ workbookModulePath: modulePath, maxRssMb: 128, rssPollIntervalMs: 10, source: async () => ({ columns: ["SKU"], rows: [] }) });
+  if (!released) {
+    await assert.rejects(provider.generate(context(directory)), /RSS measurement unavailable/);
+    assert.ok(samples > 0);
+    return;
+  }
+  await provider.generate(context(directory));
+  assert.ok(samples > 0);
+  assert.equal(await readFile(join(directory, "out"), "utf8"), "complete");
 }));

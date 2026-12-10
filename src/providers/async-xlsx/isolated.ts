@@ -84,13 +84,18 @@ export async function generateIsolatedXlsx(
   const monitor = options.maxRssMb === undefined ? undefined : setInterval(() => {
     if (sampling || ended || child.pid === undefined) return;
     sampling = true;
-    void readFile(`/proc/${child.pid}/status`, "utf8").then(status => {
+    void readFile(`/proc/${child.pid}/status`, "utf8").then(async status => {
       if (ended) return;
       const rss = /^VmRSS:\s+(\d+)\s+kB$/m.exec(status);
-      // A child can become a zombie between readFile and its close callback.
-      // No RSS exists then; its exit result is handled by closed, not a budget failure.
+      // Linux can release the address space before marking the task a zombie,
+      // while Node has not received close yet. Confirm zero memory in statm;
+      // do not mistake that normal exit window for a failed measurement.
       if (!rss && /^State:\s+[ZX]/m.test(status)) return;
-      if (!rss) throw new Error("XLSX renderer RSS measurement unavailable");
+      if (!rss) {
+        const memory = (await readFile(`/proc/${child.pid}/statm`, "utf8")).trim().split(/\s+/);
+        if (memory[0] === "0" && memory[1] === "0") return;
+        throw new Error("XLSX renderer RSS measurement unavailable");
+      }
       if (Number(rss[1]) * 1024 > options.maxRssMb! * 1024 * 1024) fail(Object.assign(new Error("XLSX renderer exceeded RSS budget"), { code: "DOCUMENT_RENDERER_RSS_LIMIT" }));
     }).catch(error => {
       // The process may exit between the sample and close notification.
