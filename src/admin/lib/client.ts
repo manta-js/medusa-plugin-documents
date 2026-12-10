@@ -1,4 +1,5 @@
 import Medusa from "@medusajs/js-sdk";
+import type { DocumentRecord } from "./document-record";
 
 // The Admin bundler supplies these same settings to the native dashboard client.
 declare const __BACKEND_URL__: string | undefined;
@@ -21,8 +22,11 @@ export async function documentRequest<T>(path: string, method: "GET" | "POST" = 
     ...(method === "POST" ? { body: body ?? {} } : {}),
   });
   if (method === "POST" && options.completionToasts !== false && /^\/admin\/manta\/documents(?:\/[^/?]+\/retry|\/templates\/preview)?$/.test(path)) {
-    const id = (result as { document?: { id?: string } })?.document?.id;
-    if (id) void import("./watch-document.js").then(({ watchDocument }) => watchDocument(id)).catch(() => undefined);
+    const document = (result as { document?: DocumentRecord })?.document;
+    if (document) {
+      const accepted = { ...document };
+      void import("./watch-document.js").then(({ watchDocument }) => watchDocument(accepted)).catch(() => undefined);
+    }
   }
   return result;
 }

@@ -15,7 +15,7 @@ export function createDocumentWatcher(dependencies: WatchDependencies) {
   const active = new Map<string, Promise<void>>();
   const completed = new Set<string>();
   const actor = async () => (await dependencies.request<{ user?: { id?: string } }>("/admin/users/me")).user?.id;
-  return async function watchDocument(jobId: string): Promise<void> {
+  return async function watchDocument(jobId: string, expectedRequestedAt?: string): Promise<void> {
     if (!jobId) return;
     try {
       const actorId = await actor();
@@ -26,13 +26,14 @@ export function createDocumentWatcher(dependencies: WatchDependencies) {
         await existing;
         // A retry can have been accepted while the previous generation was finishing.
         if (active.get(key) === existing) active.delete(key);
-        return await watchDocument(jobId);
+        return await watchDocument(jobId, expectedRequestedAt);
       }
       const subscription = (async () => {
         const settings = await dependencies.request<{ admin: { completion_toasts: boolean } }>(`${api}/settings`);
         if (settings.admin?.completion_toasts !== true) return;
         const deadline = dependencies.now() + maxDuration;
         let errors = 0;
+        let requestedAt = expectedRequestedAt;
         // Both elapsed time and attempts bound the lifecycle, including faulty clocks.
         for (let attempt = 0; attempt < 1800 && dependencies.now() < deadline; attempt++) {
           try {
@@ -40,6 +41,8 @@ export function createDocumentWatcher(dependencies: WatchDependencies) {
             const { document } = await dependencies.request<{ document: DocumentRecord }>(`${api}/${encodeURIComponent(jobId)}`);
             if (document.requested_by?.type !== "user" || document.requested_by.id !== actorId) return;
             if (!document.requested_at) return;
+            requestedAt ??= document.requested_at;
+            if (document.requested_at !== requestedAt) return;
             const generation = `${key}:${document.requested_at}`;
             if (completed.has(generation)) return;
             if (terminal.has(document.status)) {
@@ -47,7 +50,8 @@ export function createDocumentWatcher(dependencies: WatchDependencies) {
               if (await actor() !== actorId) return;
               const { document: latest } = await dependencies.request<{ document: DocumentRecord }>(`${api}/${encodeURIComponent(jobId)}`);
               if (latest.requested_by?.type !== "user" || latest.requested_by.id !== actorId) return;
-              if (latest.requested_at !== document.requested_at || latest.status !== document.status) continue;
+              if (latest.requested_at !== requestedAt) return;
+              if (latest.status !== document.status) continue;
               if (await actor() !== actorId) return;
               completed.add(generation);
               if (completed.size > 256) completed.delete(completed.values().next().value!);

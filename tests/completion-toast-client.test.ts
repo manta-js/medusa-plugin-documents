@@ -45,13 +45,13 @@ test("public watcher uses native ESM toast store and shares one SPA-safe authent
     (async () => {
       await documentRequest('/admin/manta/documents', 'POST', {});
       await documentRequest('/admin/manta/documents/templates/preview', 'POST', {});
-      await watchDocument('job');
+      await watchDocument(document);
       await new Promise(resolve => setImmediate(resolve));
-      await watchDocument('job');
+      await watchDocument(document);
       notices[0].options.action.onClick();
       const before = requests.length;
       await documentRequest('/admin/manta/documents/job/retry', 'POST', {}, {completionToasts:false});
-      await watchDocument('job', {completionToasts:false});
+      await watchDocument(document, {completionToasts:false});
       console.log(JSON.stringify({notices,destination,requests,esmUiLoads, optOutRequests:requests.length-before}));
     })().catch(error => {console.error(error);process.exitCode=1;});
   `;
@@ -84,10 +84,56 @@ for (const mode of ["failure", "timeout"]) {
       let requests = 0;
       globalThis.fetch = async () => {requests++; throw new Error('No requests expected');};
       const {watchDocument} = require(${JSON.stringify(resolve("src/admin/lib/watch-document.ts"))});
-      watchDocument('job').then(() => console.log(JSON.stringify({requests}))).catch(error => {console.error(error);process.exitCode=1;});
+      watchDocument({id:'job',requested_at:'old'}).then(() => console.log(JSON.stringify({requests}))).catch(error => {console.error(error);process.exitCode=1;});
     `;
     const result = spawnSync(process.execPath, ["--import", "tsx", "--eval", script], { encoding: "utf8", timeout: 5000 });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout.trim()), { requests: 0 });
   });
 }
+
+test("accepted request date is captured before delayed UI loading and automatic response mutation", () => {
+  const script = `
+    const Module = require('node:module');
+    let releaseUI; globalThis.__uiGate = new Promise(resolve => {releaseUI=resolve;});
+    const notices = globalThis.__nativeToastNotices = [];
+    let uiLoads = 0;
+    Module.registerHooks({resolve(specifier,context,nextResolve) {
+      if (specifier === '@medusajs/ui' && context.conditions.includes('import')) {
+        uiLoads++;
+        return {url:'data:text/javascript,' + encodeURIComponent('await globalThis.__uiGate; export const toast = {success: (title,options) => globalThis.__nativeToastNotices.push({title,options}),error: (title,options) => globalThis.__nativeToastNotices.push({title,options})};'),shortCircuit:true};
+      }
+      return nextResolve(specifier,context);
+    }});
+    globalThis.window = {location:{origin:'https://admin.example.test'}};
+    let requests = 0; let generation = 'old';
+    globalThis.fetch = async (url) => {
+      requests++;
+      const path = new URL(url).pathname;
+      const document = {id:'job',filename:'report.pdf',status:'ready',requested_by:{type:'user',id:'alice',name:'Alice'},requested_at:generation};
+      const body = path === '/admin/users/me' ? {user:{id:'alice'}} : path.endsWith('/settings') ? {admin:{completion_toasts:true}} : {document};
+      return new Response(JSON.stringify(body),{status:200});
+    };
+    const {documentRequest} = require(${JSON.stringify(resolve("src/admin/lib/client.ts"))});
+    const {watchDocument} = require(${JSON.stringify(resolve("src/admin/lib/watch-document.ts"))});
+    (async () => {
+      await watchDocument({id:'legacy'}); await watchDocument({id:'legacy',requested_at:null});
+      if (uiLoads || requests) throw new Error('Legacy requests must remain quiet before UI/auth loading');
+      const {document} = await documentRequest('/admin/manta/documents', 'POST', {});
+      const pending = watchDocument(document);
+      document.requested_at = 'new'; generation = 'new'; releaseUI();
+      await pending;
+      await new Promise(resolve => setImmediate(resolve));
+      await watchDocument({id:'job',requested_at:'old'});
+      const adopted = notices.length;
+      await watchDocument({id:'job',requested_at:'new'});
+      console.log(JSON.stringify({adopted,notices}));
+    })().catch(error => {console.error(error);process.exitCode=1;});
+  `;
+  const result = spawnSync(process.execPath, ["--import", "tsx", "--eval", script], { encoding: "utf8", timeout: 5000 });
+  assert.equal(result.status, 0, result.stderr);
+  const output = JSON.parse(result.stdout.trim());
+  assert.equal(output.adopted, 0);
+  assert.equal(output.notices.length, 1);
+  assert.equal(output.notices[0].options.id, "document:job:new");
+});

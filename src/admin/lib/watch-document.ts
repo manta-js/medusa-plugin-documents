@@ -1,4 +1,5 @@
 import { documentsSdk, type DocumentRequestOptions } from "./client";
+import type { DocumentRecord } from "./document-record";
 import { createDocumentWatcher } from "./completion-watcher";
 
 declare const __BASE__: string | undefined;
@@ -25,11 +26,12 @@ const watch = createDocumentWatcher({
   },
 });
 
-/** Follow a submitted job for this Admin session, including after SPA navigation.
+/** Follow the accepted document generation for this Admin session, including after SPA navigation.
  * Resolves on completion or after a bounded observation period. It does not survive a full reload.
  */
-export async function watchDocument(jobId: string, options: DocumentRequestOptions = {}): Promise<void> {
-  if (options.completionToasts === false || typeof window === "undefined") return;
+export async function watchDocument(document: Pick<DocumentRecord, "id" | "requested_at">, options: DocumentRequestOptions = {}): Promise<void> {
+  const { id: jobId, requested_at: requestedAt } = document;
+  if (!jobId || !requestedAt || options.completionToasts === false || typeof window === "undefined") return;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     // Use the same ESM UI store as the native Admin Toaster before checking the actor.
@@ -39,7 +41,7 @@ export async function watchDocument(jobId: string, options: DocumentRequestOptio
     ]);
     toast = ui.toast;
     clearTimeout(timeout);
-    await watch(jobId);
+    await watch(jobId, requestedAt);
   } catch { /* Optional UI loading must not affect the accepted document request. */ }
   finally { clearTimeout(timeout); }
 }
