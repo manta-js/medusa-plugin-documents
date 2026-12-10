@@ -60,7 +60,7 @@ Each engine keeps its own authoring language. See the [engine guides](https://ma
 
 `documentJobRequest(template, { data, owner_scope, idempotency_key, ... })` produces a JSON-safe `DocumentJobRequest` for `submitDocumentJobStep({ request })`. Prepare that request in trusted server code before invoking a persisted workflow. Pass serializable requests into workflow inputs; template callbacks belong in application files.
 
-Follow submission with `awaitDocumentJobStep({ job_id: job.id })` when the next application step needs the finished File. See [the workflow recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/notification/#await-ready).
+Follow submission with `awaitDocumentJobStep({ job_id: job.id })` when the next application step needs the finished File. See [the workflow recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/workflow-after-ready/#add-wait).
 
 ## Additional tag definitions
 
@@ -132,7 +132,7 @@ The consuming application adds its own buttons, entity widgets and source-specif
 
 New integrations submit a business template with `submitDocumentJob`. The asynchronous provider factories remain available for advanced engine integration. Root exports such as `generateDocument`, `generateInputSchema`, `validateData`, `canonical` and the legacy generated-document types remain low-level compatibility utilities; they do not enable a synchronous job mode or auto-register stored templates. Legacy workflow aliases `generateDocumentStep` and `generateDocumentWorkflow` are not the new submission API.
 
-`validateDocumentJobRequest`, `normalizeDocumentMetadata`, `validateJobJson` and `createAsyncProviderRegistry` validate the public request/provider contracts. The exported `processDocumentJob`, `reconcileDocumentJobs` and internal workflow/event constants support worker integration. Normal plugin installation wires those operations; applications should submit work rather than treating a worker entry point as an inline renderer.
+`validateDocumentJobRequest`, `normalizeDocumentMetadata`, `validateJobJson` and `createAsyncProviderRegistry` validate the public request/provider contracts. The exported `processDocumentJob`, `reconcileDocumentJobs` and internal workflow/dispatch constants support worker integration. Normal plugin installation wires those operations; applications should submit work rather than treating a worker entry point as an inline renderer.
 
 ## Add a widget to Documents
 

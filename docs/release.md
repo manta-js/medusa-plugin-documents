@@ -7,6 +7,7 @@ Use the built-in entries instead of separate provider packages:
 - One `@mantajs/documents` plugin includes React PDF, PDFMake, PDFme and Excel. Business templates declare their engine, format, version, tags and native layout. An application action imports a template and submits its data. Multiple technologies coexist without listing built-in providers in `medusa-config.ts`.
 - Typed project-owned tags classify and filter documents. Generic JSON metadata stores application references independently of rendering input.
 - Asynchronous admission, progress, cancellation, retry and persisted workflow continuation share the same job API.
+- The native `document.ready` event carries `job_id` and `file_id` after File storage and Ready. Applications can resume a persisted workflow, follow status in a button, or react in a subscriber. Event delivery is at least once; subscriber effects must be idempotent.
 - Native File references support authenticated downloads, public URLs and private-provider URLs.
 - The Documents Admin provides native search/filter/pagination, live statuses and a combined details/preview drawer. PDF pages scroll continuously; XLSX/CSV previews use read-only worksheet views.
 - Public UI components support application-owned buttons and entity widgets. Business templates, Order/Customer relationships and delivery services remain application integrations.
@@ -26,7 +27,7 @@ Advanced provider factory names remain `createExcelProvider`, `createPdfmeProvid
 
 1. Back up the document database and File storage together.
 2. Install compatible dependencies and follow [installation](https://mantajs.com/docs/medusa-plugins/documents/installation/) for the plugin configuration. Deploy the same application build and retained template versions to API and worker.
-3. Run native Medusa migrations. The added job metadata and tag fields preserve historical records; removing code is not deleting files.
+3. Run native Medusa migrations. The added job metadata, tag fields and completion-delivery flag preserve historical records. Existing Ready jobs are not announced again.
 4. Check admission, Ready/download, a failed request, cancellation/retry and any parent workflow in the application. Verify public/private File access and real roles.
 5. Keep existing template versions and source revisions stable. Submit a new idempotency key when changing an intended document.
 

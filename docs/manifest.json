@@ -21,6 +21,8 @@
     "recipes/order-documents": "docs/recipes/order-documents.md",
     "recipes/excel-line-sheet": "docs/recipes/excel-line-sheet.md",
     "recipes/customer-download": "docs/recipes/customer-download.md",
-    "recipes/notification": "docs/recipes/notification.md"
+    "recipes/notification": "docs/recipes/notification.md",
+    "recipes/workflow-after-ready": "docs/recipes/workflow-after-ready.md",
+    "recipes/button-loader": "docs/recipes/button-loader.md"
   }
 }
