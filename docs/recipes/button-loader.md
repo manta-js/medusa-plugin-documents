@@ -85,10 +85,11 @@ const requireDocumentCreate = Object.assign(
     if (!("auth_context" in req)) {
       throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Admin authentication required")
     }
-    if (MedusaModule.isInstalled(Modules.RBAC) && req.rbac_context?.scope != null) {
+    const authenticated = req as AuthenticatedMedusaRequest
+    if (MedusaModule.isInstalled(Modules.RBAC) && authenticated.rbac_context?.scope != null) {
       throw new MedusaError(MedusaError.Types.FORBIDDEN, "Global document create permission required")
     }
-    return createPolicy(req as AuthenticatedMedusaRequest, res, next)
+    return createPolicy(authenticated, res, next)
   },
   { policies: createPolicy.policies },
 )
