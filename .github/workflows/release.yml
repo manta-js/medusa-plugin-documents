@@ -160,7 +160,15 @@ jobs:
           dependency('exceljs',repository);
           for(const [root,info]of roots){
             const [inventory]=JSON.parse(execFileSync('npm',['pack',`${info.name}@${info.version}`,'--dry-run','--ignore-scripts','--json','--cache',inventoryCache],{encoding:'utf8',maxBuffer:32*1024*1024}));
-            info.files=new Set(inventory.files.filter(f=>!f.path.startsWith('node_modules/')).map(f=>`${root}/${f.path}`));
+            // Older registry tarballs (notably DefinitelyTyped) can retain a non-package archive root.
+            let prefix='';
+            if(!inventory.files.some(f=>f.path==='package.json')){
+              const manifests=inventory.files.filter(f=>f.path.endsWith('/package.json')).sort((a,b)=>a.path.length-b.path.length);
+              assert(manifests.length,'Published dependency inventory has no package manifest');
+              prefix=manifests[0].path.slice(0,-'package.json'.length);
+              assert(inventory.files.every(f=>f.path.startsWith(prefix)),`Inconsistent published archive root: ${info.name}`);
+            }
+            info.files=new Set(inventory.files.map(f=>f.path.slice(prefix.length)).filter(path=>path&&!path.startsWith('node_modules/')).map(path=>`${root}/${path}`));
             assert(pack.files.some(f=>f.path===`${root}/package.json`),`Runtime dependency missing from bundle: ${root}`);
           }
           const bundleRoots=[...roots.keys()].sort((a,b)=>b.length-a.length);
