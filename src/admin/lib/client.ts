@@ -1,4 +1,5 @@
 import Medusa from "@medusajs/js-sdk";
+import type { DocumentRecord } from "./document-record";
 
 // The Admin bundler supplies these same settings to the native dashboard client.
 declare const __BACKEND_URL__: string | undefined;
@@ -13,11 +14,21 @@ export const documentsSdk = new Medusa({
   },
 });
 
-export function documentRequest<T>(path: string, method: "GET" | "POST" = "GET", body?: Record<string, unknown>): Promise<T> {
-  return documentsSdk.client.fetch<T>(path, {
+export type DocumentRequestOptions = { completionToasts?: boolean };
+
+export async function documentRequest<T>(path: string, method: "GET" | "POST" = "GET", body?: Record<string, unknown>, options: DocumentRequestOptions = {}): Promise<T> {
+  const result = await documentsSdk.client.fetch<T>(path, {
     method,
     ...(method === "POST" ? { body: body ?? {} } : {}),
   });
+  if (method === "POST" && options.completionToasts !== false && /^\/admin\/manta\/documents(?:\/[^/?]+\/retry|\/templates\/preview)?$/.test(path)) {
+    const document = (result as { document?: DocumentRecord })?.document;
+    if (document) {
+      const accepted = { ...document };
+      void import("./watch-document.js").then(({ watchDocument }) => watchDocument(accepted)).catch(() => undefined);
+    }
+  }
+  return result;
 }
 
 /** A raw response preserves file bytes while the SDK supplies native authentication. */

@@ -11,7 +11,13 @@ export type DocumentJobInput = Record<string, JsonValue>;
 export type DocumentExecutionIdentity = { execution_version: number; workflow_transaction_id?: string | null };
 /** Generic application-owned JSON, separate from provider input and authorization. */
 export type DocumentMetadata = Record<string, JsonValue>;
+/** Trusted server provenance, independent of document authorization. */
+export type DocumentRequester =
+  | { type: "user"; id: string; name: string | null }
+  | { type: "workflow"; name: string }
+  | { type: "system"; name?: string };
 export interface DocumentJobRequest<Tag extends string = string> {
+  requested_by?: DocumentRequester;
   tags?: readonly Tag[];
   metadata?: DocumentMetadata | null;
   provider_id: string;
@@ -29,10 +35,11 @@ export interface DocumentJobProgress {
   total?: number;
   phase?: string;
 }
-export interface DocumentJob extends DocumentJobRequest {
-  /** Existing jobs remain v1; new jobs execute in the native v2 workflow. */
+export interface DocumentJob extends Omit<DocumentJobRequest, "requested_by"> {
+  requested_by?: DocumentRequester | null;
   execution_version?: number;
   id: string;
+  requested_at?: string | Date | null;
   status: DocumentJobStatus;
   fingerprint: string;
   attempt_id: string | null;

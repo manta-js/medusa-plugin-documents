@@ -1,6 +1,6 @@
-# React to document.ready and notify in Admin
+# Create a persistent notification after Ready
 
-Continue immediately after admission. A native completion event lets your server application react when the stored file is Ready.
+Use Medusa’s native document.ready event to create a persistent notification or another server-side effect. The native Admin completion toast works independently.
 
 ## Listen to the native completion event
 
@@ -11,11 +11,11 @@ Documents emits `DOCUMENT_READY_EVENT` (`document.ready`) after successful File 
 | `job_id` | `string` | Saved document job ID. |
 | `file_id` | `string` | Stored File ID for the Ready document. |
 
-Delivery is at least once. Use `job_id` as the application idempotency key. A temporary Event Bus failure does not invalidate the Ready document; pending delivery is retried by reconciliation. Existing Ready documents are not announced retroactively when upgrading.
+Delivery is at least once. Use `job_id` as the application idempotency key. A temporary Event Module failure does not invalidate the Ready document; pending delivery is retried by reconciliation. Existing Ready documents are not announced retroactively when upgrading.
 
 ## Create the application subscriber
 
-Create `src/subscribers/document-ready-feed.ts`. This example chooses Admin recipients from trusted application ownership and limits notifications to its own source reference. Adapt that selection to your application. It verifies the real Ready job and File, then creates a feed notification with a stable idempotency key.
+Create `src/subscribers/document-ready-feed.ts`. This example uses the trusted recorded user requester as recipient and limits itself to its application source. System and workflow origins are silent. Adapt routing to your application’s business rules.
 
 **src/subscribers/document-ready-feed.ts**
 
@@ -28,15 +28,16 @@ export default async function documentReadyFeed({ event, container }: Subscriber
   const documents = container.resolve<{ retrieveDocumentJob(id: string): Promise<DocumentJob> }>("manta_documents")
   const job = await documents.retrieveDocumentJob(event.data.job_id)
   // The application decides which document completions merit a notification.
-  if (job.source_ref !== "application:completion-reactions" || !job.owner_scope.startsWith("merchant:")) return
+  if (job.source_ref !== "application:completion-reactions" || job.requested_by?.type !== "user" || !job.requested_at) return
   if (job.status !== "ready" || job.file_id !== event.data.file_id) throw new Error("Ready event does not match persisted job")
   const file = await container.resolve(Modules.FILE).retrieveFile(event.data.file_id)
+  const requestedAt = typeof job.requested_at === "string" ? job.requested_at : job.requested_at.toISOString()
   await container.resolve(Modules.NOTIFICATION).createNotifications({
-    to: job.owner_scope.slice("merchant:".length),
+    to: job.requested_by.id,
     channel: "feed", template: "document-ready",
     trigger_type: DOCUMENT_READY_EVENT,
     resource_id: job.id, resource_type: "document",
-    idempotency_key: `document-ready:${job.id}`,
+    idempotency_key: `document-ready:${job.id}:${requestedAt}`,
     data: { title: "Document ready", description: `${job.filename} is ready. Open Documents to preview or download.`, job_id: job.id, file_id: file.id },
   })
   container.resolve("logger").info(`Application handled document.ready: ${job.id}, File ${file.id}`)
@@ -79,10 +80,12 @@ export const adminFeedModule = {
 
 The provider, recipient selection and UI channel are application integration. The Documents plugin supplies the completion event and the generated File.
 
-## Generate in the background and check the notification
+## Verify the persistent notification
 
 ![Native Admin feed notification from the real document.ready event](../images/document-ready-admin-notification.png)
 
 Generate in background releases the button after admission. The subscriber adds the notification after Ready.
 
 Use the [demo application action and widget](https://mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/#server-action) with background mode and its source reference. The same saved job becomes Ready; its server event produces the visible Admin notification. Repeated delivery of that job does not duplicate this example’s notification.
+
+For the standard completion toast, use the [native UI watcher](https://mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/#native-completion-toast). This recipe adds a persistent notification as an application integration.

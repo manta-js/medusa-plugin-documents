@@ -14,6 +14,26 @@ Freeze the source revision and keep referenced template versions immutable. Retr
 
 `data` is a JSON object with strings, finite numbers, booleans, null, arrays and nested objects. Convert dates to strings and binary assets to supported string encodings before submission. Validate the application DTO before sending it.
 
+## Requester and generation origin
+
+![The native Documents table identifies the user, workflow or system requesting each generation.](images/document-requesters.png)
+
+PDF and Excel documents retain their requester and request date. These examples show a user, an order workflow and an inventory scheduler.
+
+Provenance describes the current generation request. It is separate from application metadata and from document permissions. The Admin displays the requester and request date; Created remains the original job creation date.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `requested_by` | `DocumentRequester \| null` | Typed user, workflow or system origin. Historic rows without known provenance remain null. |
+| User | `{ type: "user", id: string, name: string \| null }` | Authenticated Medusa user ID and recorded display name. |
+| Workflow | `{ type: "workflow", name: string }` | Parent workflow name, inferred by the native submit step unless an explicit requester was passed. |
+| System | `{ type: "system", name?: string }` | Default for trusted server calls without an explicit requester. API-key calls are system requests. |
+| `requested_at` | `ISO timestamp \| null` | Server-assigned current request date. Updated on accepted retry; unchanged on idempotent replay. |
+
+The native Admin HTTP endpoints derive user identity themselves and reject client-supplied requester fields. In a custom authenticated route, call `await documentRequester(req)` and pass the result to your template request.
+
+A different user retrying a failed or cancelled generation becomes the current requester. The previous user does not receive completion of that new attempt. System and automatic workflow requests do not produce user toasts.
+
 ## Follow the status
 
 | State | Meaning | Next action |

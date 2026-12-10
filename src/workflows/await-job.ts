@@ -18,7 +18,12 @@ export const awaitDocumentJobStep = createStep(
 /** Admit a job from a server-authorized owner scope, then compose awaitDocumentJobStep with its id. */
 export const submitDocumentJobStep = createStep(
   "manta-submit-document-job",
-  async (input: { request: DocumentJobRequest }, { container }) =>
-    new StepResponse(await submitDocumentJob(container, input.request)),
+  async (input: { request: DocumentJobRequest }, { container, workflowId }) =>
+    new StepResponse(await submitDocumentJob(container, {
+      ...input.request,
+      // Only this application-facing admission step records its parent workflow.
+      // Explicit authenticated user context takes precedence, including button-launched workflows.
+      requested_by: input.request.requested_by ?? (workflowId ? { type: "workflow", name: workflowId } : { type: "system" }),
+    })),
 );
 export type { DocumentJobResult } from "../lib/continuations";

@@ -11,6 +11,7 @@ Use the built-in entries instead of separate provider packages:
 - Native File references support authenticated downloads, public URLs and private-provider URLs.
 - The Documents Admin provides native search/filter/pagination, live statuses and a combined details/preview drawer. PDF pages scroll continuously; XLSX/CSV previews use read-only worksheet views.
 - Public UI components support application-owned buttons and entity widgets. Business templates, Order/Customer relationships and delivery services remain application integrations.
+- Requests record typed requester provenance and current request date. Native Admin toasts follow only the initiating user, continue across SPA navigation, and can be disabled. Retry assigns the new initiating actor without changing Created.
 
 ## Update provider imports
 
@@ -27,7 +28,7 @@ Advanced provider factory names remain `createExcelProvider`, `createPdfmeProvid
 
 1. Back up the document database and File storage together.
 2. Install compatible dependencies and follow [installation](https://mantajs.com/docs/medusa-plugins/documents/installation/) for the plugin configuration. Deploy the same application build and retained template versions to API and worker.
-3. Run native Medusa migrations. The added job metadata, tag fields and completion-delivery flag preserve historical records. Existing Ready jobs are not announced again.
+3. Run native Medusa migrations. Added requester/date columns are nullable; old jobs keep unknown provenance and existing File/checksum/status. Existing Ready jobs are not announced again.
 4. Check admission, Ready/download, a failed request, cancellation/retry and any parent workflow in the application. Verify public/private File access and real roles.
 5. Keep existing template versions and source revisions stable. Submit a new idempotency key when changing an intended document.
 

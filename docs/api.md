@@ -46,6 +46,7 @@ For a persisted workflow, call `documentJobRequest(note, { data, owner_scope, id
 | `metadata` | `Record<string, JsonValue> \| null` | Optional | Application references and descriptive JSON values. |
 | `source_ref` | `string` | Optional | Application source reference. |
 | `source_revision` | `string` | Optional | Snapshot revision chosen by the application. |
+| `requested_by` | `DocumentRequester` | Optional, trusted server only | User, workflow or system origin. Use await documentRequester(req) in authenticated Admin actions. |
 
 ## Submit through the provider HTTP contract
 
@@ -89,6 +90,8 @@ Do not supply `owner_scope` over HTTP. The server derives it from the authentica
 
 The same owner/key and canonical request return the existing job. Reusing the key with changed input, metadata, tags or other request fields conflicts. Use a new key for a new document revision. Keep referenced template versions and source data immutable when retries must reproduce a document.
 
+requested_by and requested_at are server-owned and rejected in HTTP request bodies. Native Admin creation, preview and retry derive provenance from authentication.
+
 ## List and inspect
 
 `GET /admin/manta/documents` returns `{ documents, count, limit, offset }`.
@@ -113,7 +116,7 @@ Input, checkpoints, owner scope, idempotency keys and internal paths are omitted
 | Action | Result |
 | --- | --- |
 | `POST /:id/cancel` | `202 { document }`. Queued work can become cancelled immediately; running work receives a cancellation request. Terminal documents remain unchanged. No body is required. |
-| `POST /:id/retry` | `202 { document }`. Only failed or cancelled jobs can retry. The saved job, input, tags and metadata are retained. The body is not used; retry always uses the saved request. |
+| `POST /:id/retry` | `202 { document }`. Only failed or cancelled jobs can retry. Saved input, tags and metadata remain; the current requester and requested_at are assigned from this new action. Send no body. |
 | `GET /:id/download` | Streams a ready file through native File with an attachment filename and `private, no-store` caching. An unfinished file returns a conflict. |
 | `GET /:id/url` | Returns `{ url, access, expires_at }` for a ready current job. Public jobs use their saved native public URL. Private jobs call `File.retrieveFile(file_id)` and use the provider's returned URL. |
 | `GET /tags` | Returns `{ tags: [{ id, label }] }` from the application's registered definitions. |
@@ -177,3 +180,9 @@ Rendering failures are document states rather than a replacement admission respo
 Import `DOCUMENT_READY_EVENT` and `DocumentReadyEventData` from `@mantajs/documents`. The event name is `document.ready`, with payload `{ job_id: string, file_id: string }`. It is published after successful storage and committed Ready, with retryable at-least-once delivery. Subscribers deduplicate by `job_id`.
 
 [Complete subscriber and Admin notification recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/notification/).
+
+## Requester context and Admin settings
+
+`await documentRequester(req)` returns trusted provenance from the authenticated Medusa request. Pass it as requested_by in server-side submission. HTTP clients cannot set requested_by or requested_at. The timestamp is always assigned by Documents.
+
+`GET /admin/manta/documents/settings` returns `{ admin: { completion_toasts: boolean } }` for authenticated Admin clients. The default is true. Set the module option `admin.completion_toasts` to false to disable native completion toasts. Document processing and statuses are unchanged.

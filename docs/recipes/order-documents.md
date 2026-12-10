@@ -101,7 +101,7 @@ import type {
   ICustomerModuleService,
 } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
-import { submitDocumentJob } from "@mantajs/documents"
+import { submitDocumentJob, documentRequester } from "@mantajs/documents"
 import { invoice, type InvoiceData } from "../../../../../../documents/invoice"
 
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
@@ -149,6 +149,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     }
   const document = await submitDocumentJob(req.scope, {
     template: invoice,
+    requested_by: await documentRequester(req),
     filename: `Northstar invoice ${reference}.pdf`,
     access: "private",
     metadata: { order_id: order.id, customer_id: order.customer_id ?? null },
