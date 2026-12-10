@@ -25,7 +25,7 @@ Install Documents in your Medusa application:
 **Install**
 
 ```bash
-npm install @mantajs/documents@0.6.1
+npm install @mantajs/documents@0.6.2
 ```
 
 Add this entry to the existing `plugins` array in `medusa-config.ts`. Keep the application’s existing Redis, workflow and File configuration.

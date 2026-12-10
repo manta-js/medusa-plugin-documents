@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2
+
+- Ship the patched ExcelJS runtime dependency closure in the npm archive through standard `bundleDependencies`; GitHub remains the source-code distribution.
+- Expose `@mantajs/documents/providers/excel/workbook` for custom isolated XLSX adapters to resolve the package-owned workbook runtime.
+- Keep rendering engines, native template contracts and asynchronous document APIs unchanged.
+
 ## 0.6.1
 
 - Fail closed when the optional Linux XLSX RSS guard cannot sample a live renderer; terminate and reap the renderer before reporting failure.

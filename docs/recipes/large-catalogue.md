@@ -18,7 +18,7 @@ export const lineSheet = defineDocumentTemplate({
   version: "1",
   format: "xlsx",
   engine: createXlsxProvider({
-    workbookModulePath: require.resolve("exceljs"),
+    workbookModulePath: require.resolve("@mantajs/documents/providers/excel/workbook"),
     mode: "document",
     maxOldSpaceSizeMb: 512,
     maxRssMb: 1024,
@@ -34,7 +34,7 @@ export const lineSheet = defineDocumentTemplate({
 })
 ```
 
-This example uses the existing asynchronous ExcelJS adapter in illustrated document mode. Set Documents max_concurrency to 1 and qualify the deadline, temporary disk and OS/container process-tree memory budget. A sampled 1024 MiB renderer guard is an example termination threshold, not a memory reservation.
+This example resolves the package-owned ExcelJS runtime through its public workbook entry and uses the existing asynchronous adapter in illustrated document mode. Set Documents max_concurrency to 1 and qualify the deadline, temporary disk and OS/container process-tree memory budget. A sampled 1024 MiB renderer guard is an example termination threshold, not a memory reservation.
 
 **Authorized server action**
 

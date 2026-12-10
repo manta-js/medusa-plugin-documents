@@ -9,7 +9,7 @@ All three PDF engines are included in the Documents package. Declare the engine 
 Install Documents in your Medusa application:
 
 ```sh
-npm install @mantajs/documents@0.6.1
+npm install @mantajs/documents@0.6.2
 ```
 
 | Choose | Why it fits | Template authoring | Output |

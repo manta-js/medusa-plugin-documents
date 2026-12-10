@@ -1,12 +1,12 @@
-# Documents 0.6.1
+# Documents 0.6.2
 
-Documents 0.6.1 provides asynchronous PDF, Excel and CSV generation for Medusa. Install `@mantajs/documents@0.6.1` and follow the setup guide below.
+Documents 0.6.2 provides asynchronous PDF, Excel and CSV generation for Medusa. Install `@mantajs/documents@0.6.2` and follow the setup guide below.
 
-## Changes in 0.6.1
+## Changes in 0.6.2
 
-- The optional Linux XLSX RSS guard fails the generation if a live renderer cannot be sampled reliably, and terminates the renderer before reporting failure.
-- Remove unused service code while preserving the public document APIs.
-- Correct installation guidance and portable documentation links.
+- The npm archive includes the patched ExcelJS runtime dependency closure through standard `bundleDependencies`. Install from npm; GitHub distributes source code.
+- Custom isolated XLSX adapters resolve the package-owned runtime with `require.resolve("@mantajs/documents/providers/excel/workbook")` for `workbookModulePath`.
+- Rendering engines, native template contracts and asynchronous document APIs are unchanged.
 
 ## Document generation
 
@@ -32,7 +32,7 @@ Templates, data sources, business permissions, Order/Customer relationships and 
 
 ## Prepare a fresh installation
 
-1. Install `@mantajs/documents@0.6.1` in your Medusa application with npm.
+1. Install `@mantajs/documents@0.6.2` in your Medusa application with npm.
 2. Follow [installation](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/) to configure a compatible Medusa application, native durable workers and File storage. Deploy the same application build and template versions to API and worker.
 3. Run native Medusa migrations to create the document job tables. Configure private File isolation and native Admin permissions before accepting requests.
 4. Verify admission, Ready/download, a failed request, cancellation/retry, requester-only toasts and any dependent parent workflow. Check public/private File access with the application’s actual roles.
