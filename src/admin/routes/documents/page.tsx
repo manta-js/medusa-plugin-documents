@@ -1,4 +1,6 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk";
+import { LayoutComposer } from "@medusajs/dashboard/components";
+import type { DocumentsListWidgetData } from "../../../admin-injection-zones";
 import { ArrowDownTray, ArrowPath, DocumentText, Spinner, SquareTwoStack, XMark } from "@medusajs/icons";
 import {
   Button, Container, DataTable, Heading, IconButton, Select, StatusBadge, Text, Tooltip,
@@ -250,6 +252,11 @@ const DocumentsPage = () => {
   });
   const filtered = !!search || status !== "all" || format !== "all" || visibility !== "all" || tag !== allTags;
   return <>
+    <LayoutComposer
+      widgetsZonePrefix="documents.list"
+      preferredLayoutId="core:single-column"
+      data={{ refreshDocuments: () => refresh(true) } satisfies DocumentsListWidgetData}
+      sections={{ main: <LayoutComposer.Entry id="DocumentsListTable">
     <Container className="divide-y p-0">
       <div className="px-6 py-4"><Heading>Documents</Heading><Text size="small" className="text-ui-fg-subtle">Generated files. Statuses update automatically.</Text></div>
       {(error || actionError) && <div role="alert" className="flex items-center justify-between gap-4 px-6 py-4"><Text size="small" className="text-ui-fg-error">{actionError || error}</Text><Button variant="secondary" size="small" onClick={() => { setActionError(""); if (!actionError) void refresh(); }}>{actionError ? "Dismiss" : "Try again"}</Button></div>}
@@ -267,6 +274,8 @@ const DocumentsPage = () => {
         <div className="documents-pagination"><DataTable.Pagination translations={{ of: "of", results: "documents", pages: "pages", prev: "Previous", next: "Next" }}/></div>
       </DataTable>
     </Container>
+      </LayoutComposer.Entry> }}
+    />
     <DocumentReviewDrawer document={selected ? display(selected) : null} actions={selected && actions(selected)} link={generatedLink} error={actionError} tagDefinitions={tagDefinitions} onClose={() => { setSelected(null); setActionError(""); }}/>
 
   </>;

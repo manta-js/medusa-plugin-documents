@@ -53,6 +53,10 @@
     "./providers/pdfme/jsx": {
       "types": "./.medusa/server/src/providers/pdfme/jsx.d.ts",
       "default": "./.medusa/server/src/providers/pdfme/jsx.js"
+    },
+    "./admin-injection-zones": {
+      "types": "./.medusa/server/src/admin-injection-zones.d.ts",
+      "default": "./.medusa/server/src/admin-injection-zones.js"
     }
   },
   "scripts": {
@@ -70,7 +74,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "7.18.5",
-    "@medusajs/js-sdk": "2.23.0"
+    "@medusajs/js-sdk": "2.23.0",
+    "@medusajs/dashboard": "2.23.0",
+    "@medusajs/admin-shared": "2.23.0"
   },
   "devDependencies": {
     "@medusajs/cli": "2.23.0",
