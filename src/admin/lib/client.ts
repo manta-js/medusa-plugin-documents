@@ -13,11 +13,18 @@ export const documentsSdk = new Medusa({
   },
 });
 
-export function documentRequest<T>(path: string, method: "GET" | "POST" = "GET", body?: Record<string, unknown>): Promise<T> {
-  return documentsSdk.client.fetch<T>(path, {
+export type DocumentRequestOptions = { completionToasts?: boolean };
+
+export async function documentRequest<T>(path: string, method: "GET" | "POST" = "GET", body?: Record<string, unknown>, options: DocumentRequestOptions = {}): Promise<T> {
+  const result = await documentsSdk.client.fetch<T>(path, {
     method,
     ...(method === "POST" ? { body: body ?? {} } : {}),
   });
+  if (method === "POST" && options.completionToasts !== false && /^\/admin\/manta\/documents(?:\/[^/?]+\/retry)?$/.test(path)) {
+    const id = (result as { document?: { id?: string } })?.document?.id;
+    if (id) void import("./watch-document.js").then(({ watchDocument }) => watchDocument(id)).catch(() => undefined);
+  }
+  return result;
 }
 
 /** A raw response preserves file bytes while the SDK supplies native authentication. */

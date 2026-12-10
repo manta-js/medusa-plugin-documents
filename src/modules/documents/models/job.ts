@@ -7,6 +7,8 @@ export const DocumentJob = model
     filename: model.text(),
     input: model.json(),
     metadata: model.json().default({}),
+    requested_by: model.json().nullable(),
+    requested_at: model.dateTime().nullable(),
     tags: model.array().default([]),
     owner_scope: model.text(),
     idempotency_key: model.text(),

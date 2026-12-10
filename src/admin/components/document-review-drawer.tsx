@@ -4,7 +4,7 @@ import { useId, useRef, type ReactNode } from "react";
 import { DocumentPreviewPane } from "./document-preview";
 import type { DocumentLink, DocumentRecord, DocumentTagDefinition } from "../lib/document-record";
 import { DocumentTags } from "./document-tags";
-import { generationProgress, isDocumentActive, progressDescription, statusPresentation } from "../lib/document-display";
+import { generationProgress, isDocumentActive, progressDescription, requestedByLabel, statusPresentation } from "../lib/document-display";
 
 function fileSize(bytes?: number | null) {
   if (bytes == null) return "Not available";
@@ -20,6 +20,8 @@ function DocumentInformation({ document, link, tagDefinitions }: { document: Doc
       ["Visibility", document.access === "public" ? "Public" : document.access === "private" ? "Private" : "Not specified"],
       ["Format", document.format.toUpperCase()], ["File size", fileSize(document.byte_size)],
       ["Attempts", String(document.attempt_count ?? 0)],
+      ["Requested by", requestedByLabel(document)],
+      ["Requested at", document.requested_at ? new Date(document.requested_at).toLocaleString() : "Unknown"],
       ["Created", document.created_at ? new Date(document.created_at).toLocaleString() : "Not available"],
       ["Document ID", document.id],
     ].map(([label, value]) => <div key={label} className="space-y-1"><dt className="text-ui-fg-subtle">{label}</dt><dd className="break-words [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>

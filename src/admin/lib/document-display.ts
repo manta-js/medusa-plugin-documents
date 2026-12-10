@@ -51,3 +51,12 @@ export function progressDescription(document: DisplayDocument): string {
     default: return document.status;
   }
 }
+
+/** Plain origin text, shared by the table and document information. */
+export function requestedByLabel(document: Pick<import("./document-record").DocumentRecord, "requested_by">): string {
+  const requester = document.requested_by;
+  if (!requester) return "Unknown";
+  if (requester.type === "user") return requester.name || "Unknown";
+  if (requester.type === "workflow") return `Workflow: ${requester.name}`;
+  return requester.name ? `System: ${requester.name}` : "System";
+}

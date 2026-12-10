@@ -7,8 +7,14 @@ const identifier = z
   .string()
   .regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$/)
   .max(200);
+export const documentRequesterSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("user"), id: identifier, name: z.string().trim().min(1).max(500).nullable() }).strict(),
+  z.object({ type: z.literal("workflow"), name: z.string().trim().min(1).max(500) }).strict(),
+  z.object({ type: z.literal("system"), name: z.string().trim().min(1).max(500).optional() }).strict(),
+]);
 const requestSchema = z
   .object({
+    requested_by: documentRequesterSchema.optional(),
     tags: z.unknown().optional(),
     metadata: z.unknown().optional(),
     provider_id: identifier,

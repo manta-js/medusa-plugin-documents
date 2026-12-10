@@ -1,3 +1,4 @@
+import { normalizeDocumentRequester } from "../lib/document-requester";
 import { documentJobRequest, TEMPLATE_PROVIDER_ID, type TemplateDocumentJobRequest } from "../lib/document-template";
 import { validateRegisteredDocumentTags } from "../lib/document-tags";
 import { nativeFileUrl } from "../lib/file-url";
@@ -296,11 +297,14 @@ export async function submitDocumentJob(
       MedusaError.Types.INVALID_DATA,
       "Private File storage must be verified in Documents module options",
     );
+  const { requested_by, ...identity } = request;
   const fingerprint = createHash("sha256")
-    .update(canonical(request))
+    .update(canonical(identity))
     .digest("hex");
   const job = (await service.admitDocumentJob({
     ...request,
+    requested_by: normalizeDocumentRequester(requested_by),
+    requested_at: new Date(),
     tags,
     metadata,
     fingerprint,
@@ -747,12 +751,13 @@ export async function cancelDocumentJob(
 ) {
   return serviceOf(container).controlDocumentJob(id, "cancel");
 }
-export async function retryDocumentJob(container: MedusaContainer, id: string) {
+export async function retryDocumentJob(container: MedusaContainer, id: string, requestedBy?: import("../lib/job-types").DocumentRequester) {
+  const requester = normalizeDocumentRequester(requestedBy);
   const service = serviceOf(container);
   const previous = await service.retrieveDocumentJob(id) as unknown as DocumentJob;
   if (["failed", "cancelled"].includes(previous.status) && previous.workflow_transaction_id && previous.workflow_step_id !== "acknowledged")
     await bounded(acknowledge(container, previous), cleanupMs(service), "Previous document execution acknowledgement timed out");
-  const job = await service.controlDocumentJob(id, "retry") as unknown as DocumentJob;
+  const job = await service.controlDocumentJob(id, "retry", {}, requester) as unknown as DocumentJob;
   try {
     await bounded(
       dispatch(container, job),

@@ -7,7 +7,8 @@ import {
   createDataTableColumnHelper, toast, useDataTable,
 } from "@medusajs/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { generationProgress, isDocumentActive, progressDescription, statusPresentation } from "../../lib/document-display";
+import { useLocation } from "react-router-dom";
+import { generationProgress, isDocumentActive, progressDescription, requestedByLabel, statusPresentation } from "../../lib/document-display";
 import { DocumentReviewDrawer } from "../../components/document-review-drawer";
 import type { DocumentRecord, DocumentLink, DocumentTagDefinition } from "../../lib/document-record";
 import { DocumentTags } from "../../components/document-tags";
@@ -25,6 +26,7 @@ function StateBadge({ document }: { document: Document }) {
   return <StatusBadge color={presentation.color}>{presentation.label}</StatusBadge>;
 }
 const DocumentsPage = () => {
+  const location = useLocation();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [count, setCount] = useState(0);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
@@ -33,6 +35,12 @@ const DocumentsPage = () => {
   const [format, setFormat] = useState("all");
   const [visibility, setVisibility] = useState("all");
   const [tag, setTag] = useState(() => typeof window === "undefined" ? allTags : new URLSearchParams(window.location.search).get("tag") || allTags);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setSearch(params.get("q") ?? "");
+    setTag(params.get("tag") || allTags);
+    setPagination(current => current.pageIndex === 0 ? current : { ...current, pageIndex: 0 });
+  }, [location.search]);
   const [tagDefinitions, setTagDefinitions] = useState<DocumentTagDefinition[]>([]);
   const [tagError, setTagError] = useState("");
   const [loadingTags, setLoadingTags] = useState(true);
@@ -53,17 +61,6 @@ const DocumentsPage = () => {
   const [busy, setBusy] = useState<{ id: string; action: "retry" | "cancel" | "download" | "link" } | null>(null);
   const documentsRef = useRef(documents);
   documentsRef.current = documents;
-  const activeJobs = useRef(new Set<string>());
-  const observe = useCallback((items: Document[]) => {
-    for (const item of items) {
-      if (isDocumentActive(item)) activeJobs.current.add(item.id);
-      else if (activeJobs.current.delete(item.id)) {
-        if (item.status === "ready") toast.success("Document ready", { description: item.filename });
-        if (item.status === "cancelled") toast.success("Generation cancelled", { description: item.filename });
-        if (item.status === "failed") toast.error("Generation failed", { description: item.filename });
-      }
-    }
-  }, []);
   const [selected, setSelected] = useState<Document | null>(null);
   const [generatedLink, setGeneratedLink] = useState<DocumentLink | null>(null);
   const selectedRef = useRef(selected);
@@ -84,7 +81,6 @@ const DocumentsPage = () => {
       const result = await documentRequest<{ documents: Document[]; count: number }>(`${api}?${params}`);
       if (request !== requestId.current) return;
       setError("");
-      observe(result.documents);
       setDocuments(result.documents);
       setCount(result.count);
       if (pagination.pageIndex > 0 && pagination.pageIndex * pagination.pageSize >= result.count)
@@ -94,7 +90,6 @@ const DocumentsPage = () => {
         const visible = result.documents.find(item => item.id === current.id);
         const detail = visible ?? (await documentRequest<{ document: Document }>(`${api}/${encodeURIComponent(current.id)}`)).document;
         if (request === requestId.current && selectedRef.current?.id === current.id) {
-          observe([detail]);
           setSelected(detail);
         }
       }
@@ -103,7 +98,7 @@ const DocumentsPage = () => {
     } finally {
       if (request === requestId.current) { setLoading(false); refreshing.current = false; }
     }
-  }, [pagination.pageIndex, pagination.pageSize, search, status, format, visibility, tag, observe]);
+  }, [pagination.pageIndex, pagination.pageSize, search, status, format, visibility, tag]);
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
   useEffect(() => {
@@ -139,15 +134,13 @@ const DocumentsPage = () => {
       setDocuments(items => items.map(current => current.id === item.id ? result.document : current));
       if (selectedRef.current?.id === item.id) setSelected(result.document);
       if (action === "retry") {
-        activeJobs.current.add(item.id);
         toast.success("Generation requested", { description: item.filename, action: { label: "View progress", altText: "View document generation progress", onClick: () => setSelected(result.document) } });
       }
-      observe([result.document]);
       await refreshRef.current(true);
     } catch (e) {
       setActionError(e instanceof Error ? e.message : `Unable to ${action} document.`);
     } finally { setBusy(null); }
-  }, [observe]);
+  }, []);
 
   const download = useCallback(async (item: Document) => {
     setBusy({ id: item.id, action: "download" });
@@ -232,6 +225,7 @@ const DocumentsPage = () => {
     columnHelper.accessor("format", { header: "Format", cell: ({ row }) => row.original.format.toUpperCase() }),
     columnHelper.accessor("access", { header: "Visibility", cell: ({ row }) => row.original.access === "public" ? "Public" : row.original.access === "private" ? "Private" : "Not specified" }),
     columnHelper.accessor("status", { header: "Status", cell: ({ row }) => { const item = display(row.original); return <div className="space-y-1 py-2"><StateBadge document={item}/>{isDocumentActive(item) && <Text size="xsmall" className="text-ui-fg-subtle">{progressDescription(item)}</Text>}{progress(item)}</div>; } }),
+    columnHelper.accessor("requested_by", { header: "Requested by", cell: ({ row }) => requestedByLabel(row.original) }),
     columnHelper.accessor("created_at", { header: "Created", cell: ({ row }) => <span title={row.original.created_at ? new Date(row.original.created_at).toLocaleString() : undefined}>{row.original.created_at ? new Date(row.original.created_at).toLocaleDateString() : "Not available"}</span> }),
     columnHelper.accessor("id", { id: "actions", header: "Actions", align: "right", truncateTooltip: false, size: 128, minSize: 128, cell: ({ row }) => actions(row.original) }),
   ], [actions, display, tagDefinitions]);

@@ -9,7 +9,13 @@ export type DocumentJobStatus =
 export type DocumentJobInput = Record<string, JsonValue>;
 /** Generic application-owned JSON, separate from provider input and authorization. */
 export type DocumentMetadata = Record<string, JsonValue>;
+/** Trusted server provenance, independent of document authorization. */
+export type DocumentRequester =
+  | { type: "user"; id: string; name: string | null }
+  | { type: "workflow"; name: string }
+  | { type: "system"; name?: string };
 export interface DocumentJobRequest<Tag extends string = string> {
+  requested_by?: DocumentRequester;
   tags?: readonly Tag[];
   metadata?: DocumentMetadata | null;
   provider_id: string;
@@ -29,6 +35,7 @@ export interface DocumentJobProgress {
 }
 export interface DocumentJob extends DocumentJobRequest {
   id: string;
+  requested_at?: string | Date | null;
   status: DocumentJobStatus;
   fingerprint: string;
   attempt_id: string | null;

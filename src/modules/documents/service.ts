@@ -1,3 +1,5 @@
+import { normalizeDocumentRequester } from "../../lib/document-requester";
+import type { DocumentRequester } from "../../lib/job-types";
 import { TEMPLATE_PROVIDER_ID } from "../../lib/document-template";
 import { DocumentTemplateRuntime } from "../../lib/template-runtime";
 import { defineDocumentTags, type DocumentTagDefinition } from "../../lib/document-tags";
@@ -21,6 +23,7 @@ import { createAsyncProviderRegistry } from "../../lib/job-registry";
 import type { AsyncDocumentProvider } from "../../lib/job-types";
 import type { DocumentGenerationProvider } from "../../lib/types";
 export type DocumentsModuleOptions = {
+  admin?: { completion_toasts?: boolean };
   tags?: readonly DocumentTagDefinition[];
   providers?: AsyncDocumentProvider[];
   max_concurrency?: number;
@@ -57,6 +60,7 @@ export default class DocumentsModuleService extends MedusaService({
   get tagDefinitions(): readonly DocumentTagDefinition[] { return this.templateRuntime.tags(this.configuredTagDefinitions); }
   async ensureDocumentTemplates(): Promise<void> { await this.templateRuntime.load(); this.templateRuntime.tags(this.configuredTagDefinitions); }
   readonly jobProviders: ReadonlyMap<string, AsyncDocumentProvider>;
+  readonly adminCompletionToasts: boolean;
   readonly maxConcurrency: number;
   readonly maxRecoveryAttempts: number;
   readonly maxBytes: number;
@@ -79,6 +83,9 @@ export default class DocumentsModuleService extends MedusaService({
     options: DocumentsModuleOptions = {},
   ) {
     super(...arguments);
+    if (options.admin?.completion_toasts !== undefined && typeof options.admin.completion_toasts !== "boolean")
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid Documents option admin.completion_toasts");
+    this.adminCompletionToasts = options.admin?.completion_toasts ?? true;
     this.configuredTagDefinitions = Object.freeze(defineDocumentTags(options.tags ?? []).map(tag => Object.freeze({ ...tag, label: tag.label.trim() })));
     this.privateStorageVerified = options.private_storage_verified === true;
     this.documentProviders = new Map();
@@ -285,7 +292,7 @@ export default class DocumentsModuleService extends MedusaService({
         );
       return rows[0];
     }
-    const created = await this.createDocumentJobs(data as never, context);
+    const created = await this.createDocumentJobs({ ...data, requested_by: normalizeDocumentRequester(data.requested_by), requested_at: new Date() } as never, context);
     await manager.flush?.();
     // Medusa create DTOs can omit database defaults. Admission must use the committed row,
     // otherwise an undefined status skips dispatch until the scheduled reconciler runs.
@@ -387,6 +394,7 @@ export default class DocumentsModuleService extends MedusaService({
     id: string,
     action: "cancel" | "retry",
     @MedusaContext() context: Context = {},
+    requestedBy?: DocumentRequester,
   ) {
     const manager = context.transactionManager as any;
     const rows = await manager.execute(
@@ -430,6 +438,8 @@ export default class DocumentsModuleService extends MedusaService({
       {
         id,
         status: "queued",
+        requested_by: normalizeDocumentRequester(requestedBy),
+        requested_at: new Date(),
         recovery_count: 0,
         progress: null,
         cancel_requested: false,

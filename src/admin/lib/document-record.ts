@@ -1,4 +1,8 @@
 export type DocumentTagDefinition = { id: string; label: string };
+export type DocumentRequester =
+  | { type: "user"; id: string; name: string | null }
+  | { type: "workflow"; name: string }
+  | { type: "system"; name?: string };
 export type DocumentRecord = {
   id: string;
   filename: string;
@@ -10,6 +14,8 @@ export type DocumentRecord = {
   source_ref?: string;
   tags?: string[];
   created_at?: string;
+  requested_by?: DocumentRequester | null;
+  requested_at?: string | null;
   updated_at?: string;
   error_code?: string | null;
   error_message?: string | null;

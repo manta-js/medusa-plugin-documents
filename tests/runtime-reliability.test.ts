@@ -9,6 +9,7 @@ function fixture() {
   db.function("now", () => "2026-12-08T12:00:00Z");
   db.exec(`create table manta_document_job (
     id text primary key, status text, attempt_id text, attempt_count integer default 0,
+    requested_by text, requested_at text,
     recovery_count integer default 0, deleted_at text, cancel_requested integer default 0,
     heartbeat_at text, lease_expires_at text, updated_at text default '2026-12-08T10:00:00Z',
     workflow_transaction_id text, workflow_step_id text, error_code text, progress text,
@@ -30,7 +31,7 @@ function fixture() {
   service.updateDocumentJobs = async ({ id, ...data }: any) => {
     const keys = Object.keys(data);
     db.prepare(`update manta_document_job set ${keys.map(key => `${key} = ?`).join(", ")} where id = ?`)
-      .run(...keys.map(key => typeof data[key] === "boolean" ? Number(data[key]) : data[key]), id);
+      .run(...keys.map(key => typeof data[key] === "boolean" ? Number(data[key]) : data[key] instanceof Date ? data[key].toISOString() : typeof data[key] === "object" && data[key] !== null ? JSON.stringify(data[key]) : data[key]), id);
   };
   return { db, manager, service, context: { manager, transactionManager: manager } };
 }

@@ -1,3 +1,4 @@
+import { documentRequester } from "./document-requester";
 import { randomUUID } from "node:crypto";
 import { catalogJson, describeTemplate } from "./template-catalog";
 import type { AsyncDocumentProvider } from "./job-types";
@@ -93,6 +94,8 @@ export function documentMetadata(job: Partial<DocumentJob>) {
     source_revision,
     tags: tags ?? [],
     metadata: metadata ?? {},
+    requested_by: job.requested_by ?? null,
+    requested_at: job.requested_at ?? null,
     progress,
     error_code: error_code ? (knownError ? error_code : "UNKNOWN_ERROR") : null,
     error_message: error_code
@@ -116,7 +119,7 @@ const commonMetadataFields = [
   "id", "status", "format", "filename", "source_ref", "source_revision",
   "error_code", "byte_size", "checksum", "created_at", "updated_at", "file_id", "mime_type",
 ] as const;
-const jobMetadataFields = [...commonMetadataFields, "access", "provider_id", "progress", "attempt_count", "cancel_requested", "tags", "metadata"];
+const jobMetadataFields = [...commonMetadataFields, "access", "provider_id", "progress", "attempt_count", "cancel_requested", "tags", "metadata", "requested_by", "requested_at"];
 const legacyMetadataFields = [...commonMetadataFields];
 async function retrieve(req: AuthenticatedMedusaRequest) {
   try {
@@ -204,7 +207,7 @@ export async function templatePreview(req: AuthenticatedMedusaRequest, res: Medu
   if (input === undefined) throw new MedusaError(MedusaError.Types.CONFLICT, mode === "structure" ? "No structure preview is configured for this template revision. Configure server-owned structure data and an application layout mode." : "No example is configured for this template revision. Configure server-owned example data in the provider to generate a preview.");
   const basename = (selected.name || template_ref).normalize("NFKD").replace(/\p{Diacritic}/gu, "").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "").slice(0, 100) || "document-template";
   const request = validateDocumentJobRequest({ provider_id, format, filename: `${basename}-${mode}.${format}`, source_ref: `template:${provider_id}:${template_ref}`.slice(0, 200), ...(template_version ? { source_revision: template_version } : {}), input: catalogJson(input), owner_scope: `merchant:${id}`, access: "private", idempotency_key: idempotency_key ?? randomUUID() });
-  const job = await submitDocumentJob(req.scope, request);
+  const job = await submitDocumentJob(req.scope, { ...request, requested_by: await documentRequester(req) });
   res.status(202).json({ document: documentMetadata(job) });
 }
 export async function documents(
@@ -256,7 +259,7 @@ export async function documents(
     !req.body ||
     typeof req.body !== "object" ||
     Array.isArray(req.body) ||
-    Object.hasOwn(req.body, "owner_scope")
+    ["owner_scope", "requested_by", "requested_at"].some(field => Object.hasOwn(req.body as object, field))
   )
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
@@ -266,7 +269,7 @@ export async function documents(
     ...req.body,
     owner_scope: `merchant:${id}`,
   });
-  const job = await submitDocumentJob(req.scope, request);
+  const job = await submitDocumentJob(req.scope, { ...request, requested_by: await documentRequester(req) });
   res.status(202).json({ document: documentMetadata(job) });
 }
 export async function document(
@@ -297,9 +300,11 @@ export async function retry(
   res: MedusaResponse,
 ): Promise<void> {
   actor(req);
+  if (req.body && (typeof req.body !== "object" || Array.isArray(req.body) || Object.keys(req.body).length))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Retry accepts no client-controlled fields");
   res.status(202).json({
     document: documentMetadata(
-      await retryDocumentJob(req.scope, req.params.id),
+      await retryDocumentJob(req.scope, req.params.id, await documentRequester(req)),
     ),
   });
 }
@@ -365,4 +370,11 @@ export async function documentTags(req: AuthenticatedMedusaRequest, res: MedusaR
   actor(req);
   await service(req).ensureDocumentTemplates?.();
   res.json({ tags: service(req).tagDefinitions ?? [] });
+}
+
+/** Safe Admin preferences, guarded by the same document read policy. */
+export async function documentSettings(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
+  actor(req);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({ admin: { completion_toasts: service(req).adminCompletionToasts ?? true } });
 }

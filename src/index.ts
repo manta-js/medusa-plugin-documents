@@ -16,3 +16,6 @@ export { defineDocumentTemplate, documentJobRequest } from "./lib/document-templ
 export type { DocumentTemplateDeclaration, DefinedDocumentTemplate, TemplateDocumentJobRequest, TemplateDocumentJobOptions, BuiltinDocumentEngine } from "./lib/document-template";
 
 export type { DocumentsListWidgetData } from "./admin-injection-zones";
+
+export { documentRequester } from "./lib/document-requester";
+export type { DocumentsModuleOptions } from "./modules/documents/service";
