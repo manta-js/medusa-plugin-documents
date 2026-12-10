@@ -87,6 +87,8 @@ Documents is a generic Medusa plugin maintained by Manta. It works independently
 
 ## Start building
 
+These instructions target candidate 0.6.0. Use the npm command once this version is published by the release pipeline. Before publication, contributors build and qualify the repository; the consumer guide does not claim npm availability.
+
 ```sh
 npm install @mantajs/documents@0.6.0
 ```

@@ -70,12 +70,36 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
 **src/api/middlewares.ts · merge with existing routes**
 
 ```ts
-import { authenticate } from "@medusajs/framework/http"
-// Add to your existing defineMiddlewares({ routes: [...] }).
-export const documentReactionRoute = {
-  matcher: "/admin/document-reactions", method: ["GET", "POST"] as ("GET" | "POST")[],
-  middlewares: [authenticate("user", ["session", "bearer"])],
-}
+import "@mantajs/documents/types/rbac"
+import {
+  authenticate, authorize, defineMiddlewares,
+  type AuthenticatedMedusaRequest, type MedusaRequest,
+  type MedusaResponse, type MedusaNextFunction,
+} from "@medusajs/framework/http"
+import { MedusaModule } from "@medusajs/framework/modules-sdk"
+import { MedusaError, Modules } from "@medusajs/framework/utils"
+
+const createPolicy = authorize({ resource: "manta_document", operation: "create" })
+const requireDocumentCreate = Object.assign(
+  (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+    if (!("auth_context" in req)) {
+      throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Admin authentication required")
+    }
+    if (MedusaModule.isInstalled(Modules.RBAC) && req.rbac_context?.scope != null) {
+      throw new MedusaError(MedusaError.Types.FORBIDDEN, "Global document create permission required")
+    }
+    return createPolicy(req as AuthenticatedMedusaRequest, res, next)
+  },
+  { policies: createPolicy.policies },
+)
+
+export default defineMiddlewares({
+  routes: [{
+    matcher: "/admin/document-reactions",
+    method: ["POST"],
+    middlewares: [authenticate("user", ["session", "bearer"]), requireDocumentCreate],
+  }],
+})
 ```
 
 ## Keep loading while following the job

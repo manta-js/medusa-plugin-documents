@@ -1,6 +1,6 @@
 # Documents 0.6.0 — release candidate
 
-Documents 0.6.0 is a release candidate. It has not been published on npm. This page describes the candidate’s current contracts and the checks required before installation from the registry.
+This page describes the 0.6.0 release candidate. npm installation becomes available when the release pipeline publishes this exact version; candidate status alone does not mean the package is available.
 
 ## Changes in this candidate
 

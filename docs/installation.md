@@ -20,6 +20,8 @@ Use a compatible Medusa application with a running API, durable workers and a wo
 
 ## 1. Install Documents
 
+These instructions target candidate 0.6.0. Use the npm command once this version is published by the release pipeline. Before publication, contributors build and qualify the repository; the consumer guide does not claim npm availability.
+
 **Install**
 
 ```bash
@@ -113,13 +115,34 @@ Add the following entry to the existing application middleware configuration so 
 **src/api/middlewares.ts · add to existing routes**
 
 ```ts
-import { authenticate, defineMiddlewares } from "@medusajs/framework/http"
+import "@mantajs/documents/types/rbac"
+import {
+  authenticate, authorize, defineMiddlewares,
+  type AuthenticatedMedusaRequest, type MedusaRequest,
+  type MedusaResponse, type MedusaNextFunction,
+} from "@medusajs/framework/http"
+import { MedusaModule } from "@medusajs/framework/modules-sdk"
+import { MedusaError, Modules } from "@medusajs/framework/utils"
+
+const createPolicy = authorize({ resource: "manta_document", operation: "create" })
+const requireDocumentCreate = Object.assign(
+  (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+    if (!("auth_context" in req)) {
+      throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Admin authentication required")
+    }
+    if (MedusaModule.isInstalled(Modules.RBAC) && req.rbac_context?.scope != null) {
+      throw new MedusaError(MedusaError.Types.FORBIDDEN, "Global document create permission required")
+    }
+    return createPolicy(req as AuthenticatedMedusaRequest, res, next)
+  },
+  { policies: createPolicy.policies },
+)
 
 export default defineMiddlewares({
   routes: [{
     matcher: "/admin/document-note",
     method: ["POST"],
-    middlewares: [authenticate("user", ["session", "bearer"])],
+    middlewares: [authenticate("user", ["session", "bearer"]), requireDocumentCreate],
   }],
 })
 ```
