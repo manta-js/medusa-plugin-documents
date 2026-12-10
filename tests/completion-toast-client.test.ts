@@ -3,13 +3,21 @@ import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
-test("public watcher and automatic native requests share one SPA-safe authenticated subscription", () => {
+test("public watcher uses native ESM toast store and shares one SPA-safe authenticated subscription", () => {
   const script = `
     const Module = require('node:module');
     const load = Module._load;
-    const notices = [];
+    const notices = globalThis.__nativeToastNotices = [];
+    let esmUiLoads = 0;
+    Module.registerHooks({ resolve(specifier, context, nextResolve) {
+      if (specifier === '@medusajs/ui' && context.conditions.includes('import')) {
+        esmUiLoads++;
+        return {url:'data:text/javascript,' + encodeURIComponent('export const toast = {success: (title,options) => globalThis.__nativeToastNotices.push({title,options}),error: (title,options) => globalThis.__nativeToastNotices.push({title,options})};'),shortCircuit:true};
+      }
+      return nextResolve(specifier,context);
+    }});
     Module._load = function(id, ...args) {
-      if (id === '@medusajs/ui') return { toast: { success: (title, options) => notices.push({title,options}), error: (title, options) => notices.push({title,options}) } };
+      if (id === '@medusajs/ui') throw new Error('CJS toast store must not be used by the native watcher');
       return load.call(this,id,...args);
     };
     globalThis.__BACKEND_URL__ = 'https://backend.example.test';
@@ -44,12 +52,13 @@ test("public watcher and automatic native requests share one SPA-safe authentica
       const before = requests.length;
       await documentRequest('/admin/manta/documents/job/retry', 'POST', {}, {completionToasts:false});
       await watchDocument('job', {completionToasts:false});
-      console.log(JSON.stringify({notices,destination,requests, optOutRequests:requests.length-before}));
+      console.log(JSON.stringify({notices,destination,requests,esmUiLoads, optOutRequests:requests.length-before}));
     })().catch(error => {console.error(error);process.exitCode=1;});
   `;
   const result = spawnSync(process.execPath, ["--import", "tsx", "--eval", script], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   const output = JSON.parse(result.stdout.trim());
+  assert.equal(output.esmUiLoads, 1);
   assert.equal(output.notices.length, 1);
   assert.equal(output.notices[0].title, "Document ready");
   assert.equal(output.notices[0].options.id, "document:job:2026-12-10T09:00:00Z");
@@ -59,3 +68,26 @@ test("public watcher and automatic native requests share one SPA-safe authentica
   assert.ok(output.requests.filter((request: { method: string }) => request.method !== "POST").every((request: { signal: boolean }) => request.signal));
   assert.equal(output.optOutRequests, 1);
 });
+
+for (const mode of ["failure", "timeout"]) {
+  test(`optional native ESM UI ${mode} resolves quietly before actor or job reads`, () => {
+    const source = mode === "failure" ? "throw new Error('UI unavailable');" : "await new Promise(() => {}); export const toast = {};";
+    const script = `
+      const Module = require('node:module');
+      Module.registerHooks({resolve(specifier,context,nextResolve) {
+        if (specifier === '@medusajs/ui' && context.conditions.includes('import')) return {url:${JSON.stringify(`data:text/javascript,${encodeURIComponent(source)}`)},shortCircuit:true};
+        return nextResolve(specifier,context);
+      }});
+      const nativeTimeout = globalThis.setTimeout;
+      globalThis.setTimeout = (callback,ms,...args) => nativeTimeout(callback,ms === 15000 ? 1 : ms,...args);
+      globalThis.window = {location:{origin:'https://admin.example.test'}};
+      let requests = 0;
+      globalThis.fetch = async () => {requests++; throw new Error('No requests expected');};
+      const {watchDocument} = require(${JSON.stringify(resolve("src/admin/lib/watch-document.ts"))});
+      watchDocument('job').then(() => console.log(JSON.stringify({requests}))).catch(error => {console.error(error);process.exitCode=1;});
+    `;
+    const result = spawnSync(process.execPath, ["--import", "tsx", "--eval", script], { encoding: "utf8", timeout: 5000 });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout.trim()), { requests: 0 });
+  });
+}

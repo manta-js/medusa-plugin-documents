@@ -1,8 +1,10 @@
-import { toast } from "@medusajs/ui";
 import { documentsSdk, type DocumentRequestOptions } from "./client";
 import { createDocumentWatcher } from "./completion-watcher";
 
 declare const __BASE__: string | undefined;
+
+let toast: typeof import("@medusajs/ui").toast | undefined;
+let toastModule: Promise<typeof import("@medusajs/ui")> | undefined;
 
 function openDocuments(documentId: string) {
   // Medusa's Admin basename precedes the route. Preserve it when navigating in the SPA.
@@ -15,6 +17,7 @@ const watch = createDocumentWatcher({
   wait: milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
   now: Date.now,
   notify: document => {
+    if (!toast) return;
     const options = { id: `document:${document.id}:${document.requested_at}`, description: document.filename, action: { label: "Open Documents", altText: "Open Documents", onClick: () => openDocuments(document.id) } };
     if (document.status === "ready") toast.success("Document ready", options);
     if (document.status === "failed") toast.error("Generation failed", options);
@@ -25,6 +28,18 @@ const watch = createDocumentWatcher({
 /** Follow a submitted job for this Admin session, including after SPA navigation.
  * Resolves on completion or after a bounded observation period. It does not survive a full reload.
  */
-export function watchDocument(jobId: string, options: DocumentRequestOptions = {}): Promise<void> {
-  return options.completionToasts === false || typeof window === "undefined" ? Promise.resolve() : watch(jobId);
+export async function watchDocument(jobId: string, options: DocumentRequestOptions = {}): Promise<void> {
+  if (options.completionToasts === false || typeof window === "undefined") return;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // Use the same ESM UI store as the native Admin Toaster before checking the actor.
+    const ui = await Promise.race([
+      toastModule ??= import("@medusajs/ui"),
+      new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error("Document toast UI timed out")), 15000); }),
+    ]);
+    toast = ui.toast;
+    clearTimeout(timeout);
+    await watch(jobId);
+  } catch { /* Optional UI loading must not affect the accepted document request. */ }
+  finally { clearTimeout(timeout); }
 }
