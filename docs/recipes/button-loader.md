@@ -16,6 +16,8 @@ Start with the template in [Your first document](https://mantajs.com/docs/medusa
 
 Create `src/api/admin/document-reactions/route.ts`. This complete demo action accepts three application modes. The preview mode submits a document and returns its saved ID; the workflow mode calls the persisted parent workflow. These modes belong to this application endpoint, not to the plugin generation request.
 
+**src/api/admin/document-reactions/route.ts**
+
 ```ts
 import { createHash } from "node:crypto"
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
@@ -61,6 +63,8 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
 }
 ```
 
+**src/api/middlewares.ts · merge with existing routes**
+
 ```ts
 import { authenticate } from "@medusajs/framework/http"
 // Add to your existing defineMiddlewares({ routes: [...] }).
@@ -73,6 +77,8 @@ export const documentReactionRoute = {
 ## Keep loading while following the job
 
 The demo widget exposes the three choices side by side. In its preview branch, loading starts before POST, remains active during status polling, and stops only on a terminal result or local timeout. Ready opens the native document drawer. Failed and Cancelled show the error and release the button.
+
+**src/admin/widgets/document-reactions.tsx**
 
 ```tsx
 import { defineWidgetConfig } from "@medusajs/admin-sdk"

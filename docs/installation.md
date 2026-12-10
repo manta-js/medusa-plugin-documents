@@ -20,11 +20,15 @@ Use a compatible Medusa application with a running API, durable workers and a wo
 
 ## 1. Install Documents
 
+**Install**
+
 ```bash
 npm install @mantajs/documents@0.5.0
 ```
 
 Add this entry to the existing `plugins` array in `medusa-config.ts`. Keep the application’s existing Redis, workflow and File configuration.
+
+**medusa-config.ts · plugins entry**
 
 ```ts
 {
@@ -38,6 +42,8 @@ Set `private_storage_verified: true` after verifying that your File provider rea
 ## 2. Prepare the PDF template
 
 Create `src/documents/note.ts`. This template declares PDFMake as its engine and supplies its native PDF layout.
+
+**src/documents/note.ts**
 
 ```ts
 import { defineDocumentTemplate } from "@mantajs/documents"
@@ -64,6 +70,8 @@ export const note = defineDocumentTemplate({
 ## 3. Add the Admin action
 
 Create `src/api/admin/document-note/route.ts`. This application route submits the prepared template with server-owned data and private visibility. It returns HTTP 202 with the saved job ID.
+
+**src/api/admin/document-note/route.ts**
 
 ```ts
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
@@ -98,6 +106,8 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
 
 Add the following entry to the existing application middleware configuration so the action requires an authenticated Admin user.
 
+**src/api/middlewares.ts · add to existing routes**
+
 ```ts
 import { authenticate, defineMiddlewares } from "@medusajs/framework/http"
 
@@ -113,6 +123,8 @@ export default defineMiddlewares({
 ## 4. Add the button widget
 
 Create `src/admin/widgets/generate-note.tsx`. The plugin exposes the native `documents.list` injection zone. The widget calls your Admin action and refreshes the document list after admission. The template, route and widget belong to your application.
+
+**src/admin/widgets/generate-note.tsx**
 
 ```tsx
 import type { DocumentsListWidgetData } from "@mantajs/documents/admin-injection-zones"

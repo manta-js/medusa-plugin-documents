@@ -10,6 +10,8 @@ Use the [first document setup](https://mantajs.com/docs/medusa-plugins/documents
 
 Create `src/workflows/document-then-receipt.ts`. `submitDocumentJobStep` admits the job. `awaitDocumentJobStep` pauses the parent workflow until the File is ready. The receipt step below then retrieves the real File and records that continuation.
 
+**src/workflows/document-then-receipt.ts**
+
 ```ts
 import { createStep, createWorkflow, StepResponse, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { Modules } from "@medusajs/framework/utils"

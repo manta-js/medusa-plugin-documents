@@ -17,6 +17,8 @@ Delivery is at least once. Use `job_id` as the application idempotency key. A te
 
 Create `src/subscribers/document-ready-feed.ts`. This example chooses Admin recipients from trusted application ownership and limits notifications to its own source reference. Adapt that selection to your application. It verifies the real Ready job and File, then creates a feed notification with a stable idempotency key.
 
+**src/subscribers/document-ready-feed.ts**
+
 ```ts
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { Modules } from "@medusajs/framework/utils"
@@ -46,6 +48,8 @@ export const config: SubscriberConfig = { event: DOCUMENT_READY_EVENT }
 
 The event runs on the server. To make the notification visible in Admin, this application configures Medusa’s Notification module with a local feed provider. The provider sends no email or external message; native Admin reads its stored feed notifications.
 
+**src/modules/admin-feed/service.ts**
+
 ```ts
 import { AbstractNotificationProviderService } from "@medusajs/framework/utils"
 // The native Notification module stores feed messages. No external delivery is needed.
@@ -55,11 +59,15 @@ export default class AdminFeed extends AbstractNotificationProviderService {
 }
 ```
 
+**src/modules/admin-feed/index.ts**
+
 ```ts
 import { ModuleProvider, Modules } from "@medusajs/framework/utils"
 import AdminFeed from "./service"
 export default ModuleProvider(Modules.NOTIFICATION, { services: [AdminFeed] })
 ```
+
+**medusa-config.ts · merge Notification module registration**
 
 ```ts
 // Add this entry to medusa-config.ts modules. This provider only delivers native Admin feed.
