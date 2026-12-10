@@ -65,7 +65,7 @@ jobs:
           assert.match(docs.releaseApproval.qualificationSha256,/^[a-f0-9]{64}$/);
           assert.match(docs.runtimeSource,/^[a-f0-9]{40}$/);
           const collect=p=>fs.readdirSync(p,{withFileTypes:true}).flatMap(e=>e.isDirectory()?collect(`${p}/${e.name}`):[`${p}/${e.name}`]);
-          const files=['AGENTS.md','LICENSE','README.md','llms.txt','CHANGELOG.md','RELEASING.md',...collect('docs').filter(p=>p!=='docs/release-manifest.json')].sort();
+          const files=['AGENTS.md','LICENSE','README.md','llms.txt','CHANGELOG.md','RELEASING.md','THIRD_PARTY_NOTICES.md',...collect('docs').filter(p=>p!=='docs/release-manifest.json')].sort();
           assert.deepEqual(Object.keys(docs.files).sort(),files,'Documentation inventory must be complete');
           for(const [path,hash]of Object.entries(docs.files)) {
             assert(!path.startsWith('/')&&!path.split('/').includes('..')&&!fs.lstatSync(path).isSymbolicLink());
@@ -171,7 +171,7 @@ jobs:
             if(path.startsWith('node_modules/')){
               const root=bundleRoots.find(root=>path.startsWith(`${root}/`));
               assert(root&&roots.get(root).files.has(path),`Unexpected bundled dependency file: ${path}`);
-            }else assert(path.startsWith('.medusa/server/src/')||path.startsWith('docs/')||['package.json','README.md','AGENTS.md','LICENSE','llms.txt','CHANGELOG.md','RELEASING.md','src/ui/styles.css'].includes(path),`Unexpected package file: ${path}`);
+            }else assert(path.startsWith('.medusa/server/src/')||path.startsWith('docs/')||['package.json','README.md','AGENTS.md','LICENSE','llms.txt','CHANGELOG.md','RELEASING.md','THIRD_PARTY_NOTICES.md','src/ui/styles.css'].includes(path),`Unexpected package file: ${path}`);
           }
           assert.deepEqual([...new Set(pack.bundled)].sort(),[...new Set([...roots.values()].map(info=>info.name))].sort(),'npm bundled inventory differs from the ExcelJS runtime closure');
           // Install the exact tarball without source overrides or a warm dependency cache.

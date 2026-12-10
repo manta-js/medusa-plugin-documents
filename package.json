@@ -11,7 +11,8 @@
     "LICENSE",
     "src/ui/styles.css",
     "CHANGELOG.md",
-    "RELEASING.md"
+    "RELEASING.md",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "exports": {
     "./package.json": "./package.json",
