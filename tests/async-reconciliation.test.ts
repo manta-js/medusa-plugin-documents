@@ -133,7 +133,8 @@ test("ready publication flushes staged native ORM updates before reading the ful
   db.exec(`create table manta_document_job (id text, status text, attempt_id text, lease_expires_at text, deleted_at text, cancel_requested integer, file_id text);
     create table manta_document_upload_orphan (job_id text, attempt_id text, file_id text);
     insert into manta_document_job values ('job','uploading','attempt','2026-11-25T12:01:00.000Z',null,0,null);
-    insert into manta_document_upload_orphan values ('job','attempt','file-key');`);
+    insert into manta_document_upload_orphan values ('job','attempt','file-key');
+    alter table manta_document_job add column ready_event_pending boolean not null default false;`);
   let pending: (() => void) | undefined;
   const manager = {
     execute: async (sql: string, bindings: any[] = []) =>
@@ -149,8 +150,8 @@ test("ready publication flushes staged native ORM updates before reading the ful
   service.updateDocumentJobs = (async (data: any) => {
     pending = () => {
       db.prepare(
-        "update manta_document_job set status = ?, file_id = ? where id = ?",
-      ).run(data.status, data.file_id, data.id);
+        "update manta_document_job set status = ?, file_id = ?, ready_event_pending = ? where id = ?",
+      ).run(data.status, data.file_id, Number(data.ready_event_pending), data.id);
     };
     return { ...data };
   }) as any;
@@ -162,6 +163,7 @@ test("ready publication flushes staged native ORM updates before reading the ful
   );
   assert.equal(ready.status, "ready");
   assert.equal(ready.file_id, "file-key");
+  assert.equal(ready.ready_event_pending, 1);
   assert.equal(ready.attempt_id, "attempt");
   assert.equal(
     db

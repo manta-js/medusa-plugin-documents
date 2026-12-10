@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { submitDocumentJob } from "../src/async";
+import { DOCUMENT_READY_EVENT, submitDocumentJob } from "../src/async";
 
 test("admission persists opaque input and dispatches without rendering", async () => {
   let generated = false;
@@ -78,6 +78,7 @@ function workerFixture(
     cancel_requested: false,
     attempt_count: 0,
   };
+  const events: any[] = [];
   const deleted: string[] = [];
   const buffers: Buffer[] = [];
   let uploads = 0;
@@ -114,7 +115,14 @@ function workerFixture(
       )
         throw new Error("fence rejected");
       Object.assign(row, data);
+      if (data.status === "ready") row.ready_event_pending = true;
       return { ...row };
+    },
+    listPendingDocumentReadyEvents: async () => row.ready_event_pending ? [{ id: row.id }] : [],
+    withDocumentReadyEvent: async (_id: string, handler: any) => {
+      if (!row.ready_event_pending || row.status !== "ready" || !row.file_id) return;
+      await handler({ job_id: row.id, file_id: row.file_id });
+      row.ready_event_pending = false;
     },
     recordDocumentUpload: async () => {},
     documentUploadCleanupState: async (
@@ -167,6 +175,8 @@ function workerFixture(
     resolve: (key: string) =>
       key === "manta_documents"
         ? service
+        : key === "event_bus"
+          ? { emit: async (event: any) => { events.push(event); } }
         : key === "file"
           ? files
           : key === "logger"
@@ -178,6 +188,7 @@ function workerFixture(
   };
   return {
     container,
+    events,
     row,
     service,
     files,
@@ -217,6 +228,7 @@ test("byte limit rejects partial output, preserves original error, and cleans ow
     /configured byte limit/,
   );
   assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
   assert.equal(f.row.file_id, undefined);
   assert.deepEqual(f.deleted, ["file-key"]);
 });
@@ -230,6 +242,7 @@ test("provider failure is preserved without attempting upload", async () => {
     (error) => error === original,
   );
   assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
   assert.equal(f.uploads(), 0);
 });
 test("cancellation during generation prevents publication and records cancellation", async () => {
@@ -242,6 +255,7 @@ test("cancellation during generation prevents publication and records cancellati
     /fence rejected/,
   );
   assert.equal(f.row.status, "cancelled");
+  assert.deepEqual(f.events, []);
   assert.equal(f.uploads(), 0);
 });
 test("superseded worker never overwrites newer attempt and removes its own completed upload", async () => {
@@ -348,6 +362,7 @@ test("oversized checkpoint fails generation without invoking File", async () => 
     /checkpoint exceeds 1 MiB/,
   );
   assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
   assert.equal(f.uploads(), 0);
 });
 test("admission defers provider-specific validation to the worker", async () => {
@@ -405,6 +420,7 @@ test("worker validates provider input before invoking the renderer", async () =>
   );
   assert.equal(generated, false);
   assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
   assert.equal(f.uploads(), 0);
 });
 
@@ -461,6 +477,7 @@ test("cooperative stalled generation times out and releases its attempt", async 
     /configured maximum duration/,
   );
   assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
   assert.equal(f.row.error_code, "GENERATION_TIMEOUT");
   assert.equal(f.uploads(), 0);
 });
@@ -483,6 +500,7 @@ test("an upload promise that never settles cannot hold a timed-out job open", as
     /configured maximum duration/,
   );
   assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
   assert.equal(f.row.error_code, "GENERATION_TIMEOUT");
   assert.equal(entered, true);
   assert.deepEqual(f.deleted, ["file-key"]);
@@ -510,6 +528,7 @@ test("a failed pipeline preserves its original error even when File completion n
   );
   assert.equal(entered, true);
   assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
   assert.equal(f.row.error_code, "GENERATION_FAILED");
   assert.deepEqual(f.deleted, ["file-key"]);
 });
@@ -581,6 +600,7 @@ test("a File allocation that never answers is bounded by the attempt deadline", 
   );
   assert.equal(f.row.error_code, "GENERATION_TIMEOUT");
   assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
 });
 test("a hanging File deletion leaves a durable cleanup reference and does not hide the original failure", async () => {
   const f = workerFixture(async () => ({
@@ -606,6 +626,7 @@ test("a hanging File deletion leaves a durable cleanup reference and does not hi
   );
   assert.equal(f.row.upload_file_id, "file-key");
   assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
 });
 test("a late File allocation has its own durable cleanup ledger after a newer attempt starts", async () => {
   const f = workerFixture(async () => ({
@@ -767,6 +788,7 @@ test("a lost ready-commit response never deletes the canonical File", async () =
   assert.equal(fixture.row.status, "ready");
   assert.deepEqual(fixture.deleted, []);
   assert.equal(result?.file_id, "file-key");
+  assert.deepEqual(fixture.events, [{ name: DOCUMENT_READY_EVENT, data: { job_id: fixture.row.id, file_id: "file-key" } }]);
 });
 
 test("orphan cleanup defers File deletion while the database ownership state is unknown", async () => {
@@ -890,6 +912,7 @@ test(
     assert.equal(aborted, true);
     assert.ok(Date.now() - started < 3000);
     assert.equal(f.row.status, "failed");
+  assert.deepEqual(f.events, []);
     assert.equal(f.uploads(), 0);
   },
 );
@@ -935,4 +958,33 @@ test("a stale attempt cannot publish its native public URL", async () => {
   await assert.rejects(processDocumentJob(f.container, f.row.id), /fence rejected/);
   assert.equal(f.row.public_url, undefined);
   assert.notEqual(f.row.status, "ready");
+});
+
+test("public completion follows ready commit and File completion with minimal payload", async () => {
+  const f = workerFixture(async () => ({ stream: Readable.from(["data"]), mime_type: "text/csv" }));
+  await processDocumentJob(f.container, f.row.id);
+  assert.equal(DOCUMENT_READY_EVENT, "document.ready");
+  assert.deepEqual(f.events, [{ name: DOCUMENT_READY_EVENT, data: { job_id: f.row.id, file_id: "file-key" } }]);
+  assert.equal(f.row.ready_event_pending, false);
+});
+
+test("completion broker outage preserves Ready and File, reconciler retries durable pending", async () => {
+  const f = workerFixture(async () => ({ stream: Readable.from(["data"]), mime_type: "text/csv" }));
+  const resolve = f.container.resolve;
+  let offline = true;
+  f.container.resolve = (key: string) => key === "event_bus" ? { emit: async (event: any) => {
+    assert.equal(f.row.status, "ready");
+    assert.equal(f.row.file_id, "file-key");
+    if (offline) throw Error("broker offline");
+    f.events.push(event);
+  } } : resolve(key);
+  await processDocumentJob(f.container, f.row.id);
+  assert.equal(f.row.status, "ready");
+  assert.equal(f.row.ready_event_pending, true);
+  assert.deepEqual(f.deleted, []);
+  offline = false;
+  f.service.listDocumentJobsForReconciliation = async () => [];
+  await reconcileDocumentJobs(f.container);
+  assert.equal(f.events.length, 1);
+  assert.equal(f.row.ready_event_pending, false);
 });
