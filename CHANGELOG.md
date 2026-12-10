@@ -9,6 +9,12 @@ Release candidate.
 - Bound asynchronous CSV/XLSX sources and add explicit streaming XLSX for text-only exports. Illustrated ExcelJS retains its document mode and optional isolated RSS guard.
 - Document paginated, application-authorized catalogue snapshots for large XLSX and PDFKit line sheets, including measured image-memory limits.
 
+## 0.5.1
+
+- Fix release preparation by finding draft and published releases through the authenticated, paginated GitHub API.
+- Read newly created drafts by their release ID and wait briefly for new tags to become visible. Conflicting tags, duplicate releases and authorization failures still stop publication.
+- Keep document generation, templates, providers and Admin behavior unchanged.
+
 ## 0.5.0
 
 December 10, 2026. First public release.

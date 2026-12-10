@@ -85,15 +85,14 @@ jobs:
           assert.equal(git('diff','--name-only',commit,'HEAD','--','src','tests'),'','A runtime change needs a new package version');
           const previous=JSON.parse(git('show',`${commit}:package.json`));assert.equal(previous.version,pkg.version,'Tag version does not match package');
           assert.deepEqual(runtimePackage(pkg),runtimePackage(previous),'A runtime or build change needs a new version');
-          const response=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${tag}`,{headers:{Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});
-          assert(response.ok||response.status===404,`GitHub release lookup failed: ${response.status}`);
-          const release=response.ok?await response.json():null;
+          async function findRelease(tag){const matches=[];for(let page=1;page<=100;page++){const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases?per_page=100&page=${page}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});assert(r.ok,`GitHub release list failed: ${r.status}`);const items=await r.json();assert(Array.isArray(items));matches.push(...items.filter(item=>item.tag_name===tag));assert(matches.length<=1,'Duplicate releases for the same tag; refuse mutation');if(items.length<100)return matches[0]??null;}assert.fail('Release list pagination exceeded 100 pages');}
+          const release=await findRelease(tag);
           let noop=false;
           if(release&&!release.draft){
             execFileSync('gh',['release','download',tag,'--pattern','release-manifest.json','--dir',`${process.env.RUNNER_TEMP}/current-release`],{stdio:'pipe'});
             const published=read(`${process.env.RUNNER_TEMP}/current-release/release-manifest.json`);
             assert.equal(published.source,commit);assert.equal(published.package,pkg.name);assert.equal(published.version,pkg.version);assert.equal(published.tag,tag);
-            const registry=await fetch(`https://registry.npmjs.org/${encodeURIComponent(pkg.name)}/${pkg.version}`);assert(registry.ok,`npm lookup failed: ${registry.status}`);
+            const registry=await fetch(`https://registry.npmjs.org/${encodeURIComponent(pkg.name)}/${pkg.version}`,{cache:'no-store',headers:{'Cache-Control':'no-cache'}});assert(registry.ok,`npm lookup failed: ${registry.status}`);
             assert.equal((await registry.json()).dist.integrity,published.integrity,'Existing npm version must match its release');noop=true;
           }
           if(!noop)assert.equal(commit,head,'Resume the original release workflow at its exact commit; do not move an existing tag');
@@ -140,14 +139,16 @@ jobs:
           const hash=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
           const manifest={schemaVersion:1,package:pkg.name,version:pkg.version,tag,source:process.env.RELEASE_COMMIT,filename,sha256:hash,integrity:pack.integrity};
           const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8'}).trim();
-          const lookup=async()=>{const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${tag}`,{headers:{Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});if(r.status===404)return null;assert(r.ok,`GitHub release lookup failed: ${r.status}`);return r.json();};
+          async function findRelease(tag){const matches=[];for(let page=1;page<=100;page++){const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases?per_page=100&page=${page}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});assert(r.ok,`GitHub release list failed: ${r.status}`);const items=await r.json();assert(Array.isArray(items));matches.push(...items.filter(item=>item.tag_name===tag));assert(matches.length<=1,'Duplicate releases for the same tag; refuse mutation');if(items.length<100)return matches[0]??null;}assert.fail('Release list pagination exceeded 100 pages');}
+          const lookup=()=>findRelease(tag);
           const tagRef=`repos/${process.env.GITHUB_REPOSITORY}/git/ref/tags/${tag}`;
-          async function tagCommit(){const r=await fetch(`https://api.github.com/${tagRef}`,{headers:{Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});if(r.status===404)return null;assert(r.ok,`Tag lookup failed: ${r.status}`);let object=(await r.json()).object;for(let i=0;i<5&&object.type==='tag';i++){object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/tags/${object.sha}`)).object;}assert.equal(object.type,'commit');return object.sha;}
+          async function tagCommit(){const r=await fetch(`https://api.github.com/${tagRef}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});if(r.status===404)return null;assert(r.ok,`Tag lookup failed: ${r.status}`);let object=(await r.json()).object;for(let i=0;i<5&&object.type==='tag';i++){object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/tags/${object.sha}`,'--header','Cache-Control: no-cache')).object;}assert.equal(object.type,'commit');return object.sha;}
+          const visible=async(read,label)=>{for(let attempt=0;attempt<8;attempt++){const value=await read();if(value!==null)return value;if(attempt<7)await new Promise(r=>setTimeout(r,2000));}assert.fail(`${label} did not become visible after 8 checks; rerun the original release workflow`);};
           const existingTag=await tagCommit();
           if(!existingTag)gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/refs`,'--method','POST','--field',`ref=refs/tags/${tag}`,'--field',`sha=${process.env.RELEASE_COMMIT}`);
-          assert.equal(await tagCommit(),process.env.RELEASE_COMMIT,'Release tag must point to the exact inspected commit');
+          assert.equal(existingTag??await visible(tagCommit,'Release tag'),process.env.RELEASE_COMMIT,'Release tag must point to the exact inspected commit');
           let release=await lookup();
-          if(!release){const args=['release','create',tag,'--target',process.env.RELEASE_COMMIT,'--draft','--title',tag,'--notes-file',`${process.env.RUNNER_TEMP}/notes.md`];if(pkg.version.includes('-'))args.push('--prerelease');gh(...args);release=await lookup();assert(release,'Draft release was not created');}
+          if(!release){const args=['api',`repos/${process.env.GITHUB_REPOSITORY}/releases`,'--method','POST','--field',`tag_name=${tag}`,'--field',`target_commitish=${process.env.RELEASE_COMMIT}`,'--field','draft=true','--field',`name=${tag}`,'--field',`body=@${process.env.RUNNER_TEMP}/notes.md`];if(pkg.version.includes('-'))args.push('--field','prerelease=true');const created=JSON.parse(gh(...args));assert(Number.isInteger(created.id),'Release creation did not return an ID');release=await visible(async()=>{const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases/${created.id}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});if(r.status===404)return null;assert(r.ok,`GitHub release ID lookup failed: ${r.status}`);const result=await r.json();assert.equal(result.id,created.id);assert.equal(result.tag_name,tag);return result;},'Draft release');}
           assert.equal(release.target_commitish,process.env.RELEASE_COMMIT,'Existing draft release has a different target; never retarget it implicitly');
           if(release.assets.some(a=>a.name==='release-manifest.json')){
             fs.mkdirSync(`${process.env.RUNNER_TEMP}/existing`,{recursive:true});gh('release','download',tag,'--pattern','release-manifest.json','--dir',`${process.env.RUNNER_TEMP}/existing`);
@@ -197,15 +198,16 @@ jobs:
           assert.equal(manifest.source,process.env.RELEASE_COMMIT);assert.equal(manifest.tag,process.env.RELEASE_TAG);assert.equal(manifest.filename,process.env.ARCHIVE_FILENAME);assert.equal(manifest.integrity,process.env.EXPECTED_INTEGRITY);
           const bytes=fs.readFileSync(file);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),manifest.sha256);assert.equal('sha512-'+crypto.createHash('sha512').update(bytes).digest('base64'),manifest.integrity);
           const url=`https://registry.npmjs.org/${encodeURIComponent(manifest.package)}/${manifest.version}`;
-          async function lookup(){const response=await fetch(url);if(response.status===404)return null;assert(response.ok,`npm lookup failed: ${response.status}`);return response.json();}
+          async function lookup(){const response=await fetch(url,{cache:'no-store',headers:{'Cache-Control':'no-cache'}});if(response.status===404)return null;assert(response.ok,`npm lookup failed: ${response.status}`);return response.json();}
           const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8'}).trim();
-          const checkTag=()=>{let object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/ref/tags/${manifest.tag}`)).object;for(let i=0;i<5&&object.type==='tag';i++)object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/tags/${object.sha}`)).object;assert.equal(object.type,'commit');assert.equal(object.sha,manifest.source,'Release tag changed; refuse publication');};
+          const checkTag=()=>{let object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/ref/tags/${manifest.tag}`,'--header','Cache-Control: no-cache')).object;for(let i=0;i<5&&object.type==='tag';i++)object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/tags/${object.sha}`,'--header','Cache-Control: no-cache')).object;assert.equal(object.type,'commit');assert.equal(object.sha,manifest.source,'Release tag changed; refuse publication');};
           checkTag();
           let current=await lookup();
           if(!current){execFileSync('npm',['publish',file,'--ignore-scripts','--access','public','--tag',manifest.version.includes('-')?'next':'latest'],{stdio:'inherit'});}
           for(let attempt=0;attempt<24;attempt++){current=await lookup();if(current)break;await new Promise(r=>setTimeout(r,5000));}
           assert(current,'npm has not made the version available yet; rerun this workflow to reconcile');assert.equal(current.dist.integrity,manifest.integrity,'An existing npm version differs; never overwrite it');
-          checkTag();const release=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${manifest.tag}`));assert.equal(release.target_commitish,manifest.source,'Release target changed');
+          async function findRelease(tag){const matches=[];for(let page=1;page<=100;page++){const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases?per_page=100&page=${page}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});assert(r.ok,`GitHub release list failed: ${r.status}`);const items=await r.json();assert(Array.isArray(items));matches.push(...items.filter(item=>item.tag_name===tag));assert(matches.length<=1,'Duplicate releases for the same tag; refuse mutation');if(items.length<100)return matches[0]??null;}assert.fail('Release list pagination exceeded 100 pages');}
+          checkTag();const release=await findRelease(manifest.tag);assert(release,'Release disappeared');assert.equal(release.target_commitish,manifest.source,'Release target changed');
           execFileSync('gh',['release','edit',manifest.tag,'--draft=false'],{stdio:'inherit'});checkTag();
           console.log(`Published ${manifest.package}@${manifest.version}; registry integrity verified`);
           JS
