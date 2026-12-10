@@ -90,3 +90,7 @@ Use the sheet tabs at the bottom to switch to Summary. This sheet shows the coll
 | `column.image` | `{ width?: number; height?: number }` | Optional | Image dimensions for a PNG/JPEG data URI value. |
 
 [Build the two-sheet illustrated example](https://mantajs.com/docs/medusa-plugins/documents/recipes/excel-line-sheet/)
+
+## Large catalogues
+
+For thousands of products, follow the [large XLSX/PDF catalogue recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/): immutable references, 100-product pages, file-backed thumbnails and explicit budgets.

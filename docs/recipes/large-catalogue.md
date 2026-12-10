@@ -1,12 +1,12 @@
-# Generate a large catalogue from a worker-owned source
+# Generate a large XLSX or PDF catalogue
 
-Keep the normal template-and-data request for an invoice or another small document. For a large catalogue, `data` contains a small, authorized snapshot reference instead of every product and image. The template's engine opens that source in the worker. The submission API and its JSON limit do not change.
+Submit a small immutable snapshot reference, then read products and thumbnail files in bounded pages on the worker.
 
-Do not pass a JavaScript stream, an iterator, a database connection, an arbitrary file path or thousands of base64 pictures in the request. Executable source code belongs to the application release that runs on both API and worker.
+## Keep the template-and-data request
 
-## Use the existing template contract
+Use the normal JSON request for small documents. For a large catalogue, data contains an authorized snapshot reference and revision. The application owns the source service, business permissions and immutable data. Never submit the entire catalogue, base64 images, streams, iterators, database connections or client-selected file paths.
 
-The following application template selects the existing asynchronous XLSX engine. `openCatalogueSnapshot` is application code: it must authorize the snapshot for the job's source/owner, verify its immutable revision, and return a `DataSource`. It is not a service automatically installed by Documents.
+**src/documents/catalogue-line-sheet.ts**
 
 ```ts
 import { defineDocumentTemplate } from "@mantajs/documents"
@@ -21,7 +21,7 @@ export const lineSheet = defineDocumentTemplate({
     workbookModulePath: require.resolve("exceljs"),
     mode: "document",
     maxOldSpaceSizeMb: 512,
-    maxRssMb: 1024,
+    maxRssMb: 1280,
     rssPollIntervalMs: 100,
     limits: {
       maxRows: 10_000,
@@ -34,7 +34,9 @@ export const lineSheet = defineDocumentTemplate({
 })
 ```
 
-The application action still submits a template and JSON data:
+This example uses the existing asynchronous ExcelJS adapter in illustrated document mode. Set Documents max_concurrency to 1 and qualify the deadline, temporary disk and OS/container process-tree memory budget. A sampled 1280 MiB renderer guard is an example termination threshold, not a memory reservation.
+
+**Authorized server action**
 
 ```ts
 await submitDocumentJob(container, {
@@ -48,46 +50,144 @@ await submitDocumentJob(container, {
 })
 ```
 
-The action authorizes the source before submission. The source adapter also checks the source access rules appropriate to execution or retry. Tags and metadata do not authorize a snapshot. A retry preserves the saved reference; keep that snapshot available and immutable for the retention period. A saved filter against a changing live catalogue is not a snapshot.
+Authorize the snapshot before admission and check the execution/retry access rules in the source service. Keep the revision and template immutable for the request retention period. Tags, metadata and source_ref are descriptive fields, not authorization. A retry preserves the saved reference.
 
-For this illustrated profile, configure the Documents module with `max_concurrency: 1` and a generation deadline large enough for the measured catalogue. The default concurrency of two is not a safe memory reservation for two large workbooks. Give the worker its own process-tree memory and disk limits, while leaving capacity for the API, database and Redis. The renderer's sampled RSS limit does not reserve that memory or account for those other services.
+## Read 100 products per page
 
-## Read a bounded page at a time
+Implement and register the application-owned catalogueSnapshots service described below; Documents does not install it. Snapshot creation materializes ordered product IDs, scalar values and immutable thumbnail files. openAuthorizedForJob validates the job/reference/revision pair and returns a handle whose close method is safe even before iteration. readPage uses immutable keyset ordering and returns at most 100 records; all image paths belong to trusted application storage.
 
-A source returns headers and an `AsyncIterable` of rows. Each row has scalar `values` and, for document-mode XLSX, optional file-backed `images`. The source can supply `total` when it already knows the snapshot count; Documents checks that the produced row count matches it.
+**src/catalogue-snapshots.ts**
 
-Implement the source using a stable cursor and a bounded page, for example 100 products. Query only the fields needed by the export. Yield that page before fetching the next one. Use the supplied `context.signal` in the database, HTTP or file work and close those resources in the iterator's cleanup. The provider stops waiting when cancelled, but cannot terminate arbitrary application promises or synchronous work.
+```ts
+import type { OpenDataSource } from "@mantajs/documents/providers/async-xlsx"
 
-For pictures, prepare small local thumbnails in trusted application code and yield their paths. Check the image content and dimensions before using it. The provider counts the file bytes and validates row/image metadata; it is not an image decoder or a source authorization layer. Keep these files stable until the attempt finishes. Source paging does not help if the source itself first builds an array of 10,000 products or preloads every image.
+type Product = {
+  id: string; sku: string; name: string; price: number
+  thumbnail: { path: string; extension: "png" | "jpeg" }
+}
+// Application-owned contract; readPage uses immutable keyset ordering by id.
+export interface CatalogueSnapshots {
+  openAuthorizedForJob(input: {
+    jobId: string; ref: string; revision: string; signal: AbortSignal
+  }): Promise<{
+    total: number
+    readPage(input: { after?: string; take: number; signal: AbortSignal }): Promise<Product[]>
+    close(): Promise<void>
+  }>
+}
 
-## Select the rendering mode deliberately
+export const openCatalogueSnapshot: OpenDataSource = async (context) => {
+  // A custom engine receives the submitted data as context.input.
+  const { snapshot_ref: ref, snapshot_revision: revision } = context.input
+  if (typeof ref !== "string" || typeof revision !== "string") {
+    throw new Error("An immutable catalogue reference and revision are required")
+  }
+  context.signal.throwIfAborted()
+  const store = context.container.resolve<CatalogueSnapshots>("catalogueSnapshots")
+  const snapshot = await store.openAuthorizedForJob({
+    jobId: context.job_id, ref, revision, signal: context.signal,
+  })
+  return {
+    columns: ["Image", "Product ID", "SKU", "Product", "Price (EUR)"],
+    total: snapshot.total,
+    rows: (async function* () {
+      let after: string | undefined
+      try {
+        for (;;) {
+          context.signal.throwIfAborted()
+          const page = await snapshot.readPage({ after, take: 100, signal: context.signal })
+          if (page.length > 100) throw new Error("Snapshot page exceeds its budget")
+          if (!page.length) break
+          for (const product of page) {
+            context.signal.throwIfAborted()
+            if (after !== undefined && product.id <= after) throw new Error("Unstable snapshot order")
+            yield {
+              values: [null, product.id, product.sku, product.name, product.price],
+              images: [{ ...product.thumbnail, column: 0, width: 160, height: 120 }],
+            }
+            after = product.id
+          }
+        }
+      } finally {
+        await snapshot.close()
+      }
+    })(),
+  }
+}
+```
 
-| Output | Provider or mode | Behavior |
-| --- | --- | --- |
-| Text CSV | `createCsvProvider({ source, limits })` | Writes rows progressively. Images on a shared row source are omitted from CSV. |
-| XLSX without pictures | `createXlsxProvider({ mode: "streaming", workbookModulePath, source, limits })` | Uses ExcelJS `WorkbookWriter`, commits each row and disables shared strings. Embedded images are refused. |
-| Illustrated XLSX | `createXlsxProvider({ mode: "document", workbookModulePath, source, limits })` | Reads the source progressively and renders in a separate process, but ExcelJS retains the workbook and ZIP structures. |
-| Large flowing PDF | Existing PDFKit adapter with an application template | The template can consume its source progressively and write pages to the output stream. Configure the PDF library and qualify its image/page retention. |
+The pull iterator fetches the next page only after the current page is consumed. The isolated XLSX adapter also waits for its child transport. The application service must propagate context.signal to cancellable database/network operations, close cursors and connections in cleanup, and bound cleanup time. Keep snapshot opening free of long-lived resources before iteration, or provide abort cleanup before the first row. Do not preload all images or start detached downloads. Prepare validated small thumbnails, for example 160 × 120 PNG/JPEG files, and retain them until the attempt finishes.
 
-Changing `mode` never removes pictures silently. The simple built-in Excel engine still accepts its existing JSON row arrays and has its existing limits; this recipe does not raise them. React PDF, pdfmake and pdfme keep their native layout contracts. A streamed output file does not make their layout trees progressive, and Documents does not silently convert their templates to another engine.
+## Choose the ExcelJS mode
 
-## Set budgets and qualify the actual catalogue
+Illustrated XLSX uses mode: "document": source reads are progressive, but ExcelJS retains workbook and ZIP structures. Text-only XLSX uses mode: "streaming": WorkbookWriter commits each row with shared strings disabled and rejects any image placement. Give the text template a source without images. CSV writes values progressively and omits image placements. The built-in simple Excel JSON layout retains its existing limits.
 
-Both asynchronous CSV and XLSX sources use these defaults. Override them in trusted server configuration, not in browser data.
+## Reuse the existing PDFKit adapter
 
-| Source budget | Default |
-| --- | --- |
-| Rows | 100,000 |
-| Columns | 1,024 |
-| Bytes in a scalar cell | 1 MiB |
-| Encoded bytes in a row | 8 MiB |
-| Encoded source bytes, excluding image file contents | 256 MiB |
-| Image placements | 10,000 |
-| Bytes in one image file | 512 KiB |
-| Cumulative image file bytes, counted per placement | 256 MiB |
+PDFKit remains an optional application library and its adapter is unchanged. This excerpt uses the same source with an application flowing layout and unbuffered previous pages. React PDF, pdfmake and pdfme templates keep their existing authoring contracts.
 
-These are source admission budgets, not a formula for renderer memory. The illustrated workbook example above uses stricter thumbnail limits. Its 10,000-image configuration is a target to qualify on the application's real data, not a universal capacity guarantee.
+**src/documents/catalogue-pdf.ts**
 
-`maxOldSpaceSizeMb` limits the isolated Node heap, which excludes some buffers and native allocations. On Linux, optional `maxRssMb` samples the isolated renderer's RSS using `/proc`; the default sampling interval is 100 ms. The provider terminates and reaps a renderer observed above that budget. Allocation can overshoot between samples. The guard covers that renderer process, not arbitrary descendants or the whole worker. Configure an OS/container process-tree memory limit and enough temporary disk for the application. An unsupported platform refuses the optional RSS guard instead of pretending to enforce it.
+```ts
+import PDFDocument from "pdfkit"
+import { stat } from "node:fs/promises"
+import { createPdfKitProvider } from "@mantajs/documents/providers/pdfkit"
+import { defineDocumentTemplate } from "@mantajs/documents"
+import { openCatalogueSnapshot } from "../catalogue-snapshots"
 
-Qualify the complete path with representative image sizes, template, storage and concurrent jobs: all product IDs and image-to-row associations, maximum process-tree memory, temporary disk, output size, cancellation during source and archive work, and worker loss/retry. Reduce concurrency, thumbnail sizes or split the output into several documents when the budget is insufficient. A checkpoint does not automatically make ExcelJS or a PDF library resume in the middle of a file.
+const cataloguePdfEngine = createPdfKitProvider({
+  createDocument: () => new PDFDocument({ autoFirstPage: false, bufferPages: false }),
+  templates: {
+    catalogue: async (document, data, context) => {
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid snapshot data")
+      const source = await openCatalogueSnapshot({ ...context, input: data })
+      let completed = 0
+      let imageBytes = 0
+      for await (const row of source.rows) {
+        context.signal.throwIfAborted()
+        if (completed >= 10_000) throw new Error("PDF row budget exceeded")
+        const image = row.images?.[0]
+        if (image) {
+          const bytes = (await stat(image.path)).size
+          imageBytes += bytes
+          if (bytes > 64 * 1024 || imageBytes > 192 * 1024 * 1024) throw new Error("PDF image budget exceeded")
+        }
+        document.addPage()
+        document.fontSize(18).text(String(row.values[3]), 40, 40)
+        document.fontSize(10).text(`${row.values[1]} | ${row.values[2]} | EUR ${row.values[4]}`)
+        if (image) document.image(image.path, 40, 110, { fit: [160, 120] })
+        // Yield to the existing adapter's file consumer, checking abort while waiting.
+        while (document.readableLength > 1024 * 1024) {
+          context.signal.throwIfAborted()
+          await new Promise<void>(resolve => setTimeout(resolve, 1))
+        }
+        if (++completed % 100 === 0) {
+          await context.reportProgress({ completed, total: source.total, phase: "rendering" })
+          await new Promise<void>(resolve => setImmediate(resolve))
+        }
+      }
+    },
+  },
+})
+export const cataloguePdf = defineDocumentTemplate({
+  id: "catalogue-pdf", version: "1", format: "pdf", engine: cataloguePdfEngine,
+})
+```
+
+Submit cataloguePdf with data: { templateRef: "catalogue", data: { snapshot_ref, snapshot_revision } } and the same trusted owner/source controls. The adapter pipelines the PDFKit stream into the attempt file with cancellation, then destroys it on failure. Synchronous drawing calls do not automatically respect output backpressure. The example waits when the readable queue exceeds 1 MiB, checks abort while waiting and caps rows and thumbnail bytes. One product may overshoot the queue threshold. Internal caches and native allocations still require process-tree RSS qualification and an OS budget; XLSX child RSS settings do not govern PDFKit. Validate scalar fields and bound their bytes in the snapshot service.
+
+## Bound the source and renderer
+
+Trusted CSV/XLSX source defaults are 100,000 rows, 1,024 columns, 1 MiB per scalar cell, 8 MiB per encoded row, 256 MiB encoded source excluding image files, 10,000 image placements, 512 KiB per image and 256 MiB cumulative image bytes counted per placement. Override them in server configuration. These source quotas do not predict renderer memory.
+
+maxOldSpaceSizeMb caps the isolated Node heap, excluding some buffers/native allocations. On Linux, maxRssMb samples the renderer through /proc, normally every 100 ms; it terminates and reaps a renderer observed above budget, with possible overshoot between samples. It does not cover descendants or other services. Unsupported platforms reject the optional guard. Qualify maximum process-tree memory, output/disk size, concurrency, source/archive cancellation and worker loss/retry. Reduce thumbnails, concurrency or split documents when the budget is insufficient. Checkpoints do not resume a renderer mid-file automatically.
+
+## Measured boundaries
+
+A local engine comparison used 10,000 distinct 160 × 120 PNG images totaling 163,819,181 bytes. Illustrated XLSX peak RSS changed from about 982 to 976 MiB; PDFKit from 309 to 305 MiB. Illustrated XLSX remains near 1 GiB. Text XLSX changed from 462 to 332 MiB with WorkbookWriter. Paging and isolated XLSX rendering already existed; source quotas, the RSS guard and text-only WorkbookWriter are the additions. These are workload-specific measurements, not universal capacity guarantees.
+
+A separate native catalogue validation generated 10,000 products/images from a 204-byte persisted input, read 100 pages and produced an approximately 165 MB XLSX with every product/image association checked. It does not qualify general HTTP/Admin throughput or production use.
+
+## Download the stored File
+
+Return the admitted document ID, follow status and use the authenticated [download endpoint](https://mantajs.com/docs/medusa-plugins/documents/api/) after Ready. The browser receives a stored Medusa File, never a worker path. For a customer route, enforce [application ownership checks](https://mantajs.com/docs/medusa-plugins/documents/recipes/customer-download/). Requester attribution and optional requester-only completion toasts apply to these jobs too.

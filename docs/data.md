@@ -72,4 +72,4 @@ Ready metadata includes the native File reference `file_id`, MIME type, byte siz
 
 `access` is chosen before upload and defaults to private. The File provider implements storage visibility and URL behavior. The Admin download route remains authenticated even when an external public storage URL is available.
 
-Old generated-document and template records remain for non-destructive upgrades and authorized historical downloads. Back up the job database and File storage together. Removing plugin configuration does not remove stored documents.
+Back up the job database and File storage together. Removing plugin configuration does not remove stored documents.

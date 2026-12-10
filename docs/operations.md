@@ -22,23 +22,13 @@ XLSX workbooks with images can retain substantial workbook/ZIP data even when th
 
 ## Follow and recover work
 
-Check document status and sanitized errors through the Admin or HTTP API. The job is persisted before worker dispatch. If delivery is temporarily unavailable, it remains queued for reconciliation rather than losing its request.
+Check document status and sanitized errors through the Admin or HTTP API. The job is persisted before worker dispatch. If delivery is temporarily unavailable, it remains queued for reconciliation rather than losing its request. Completion wakes queued work, and the installed reconciler runs every minute to repair interrupted delivery and abandoned attempts.
 
-New jobs and new retry cycles execute in a versioned native Medusa workflow. Its asynchronous render step uses the native Redis engine's waiting retries, at five-second intervals, to drive work and recover an abandoned execution. A server-only process admits the job without rendering; a worker executes it. Waiting retries may overlap a still-running callback, so PostgreSQL still limits document rendering capacity and fences each attempt's File publication. These resource and file-ownership checks are separate from native workflow checkpoints.
-
-After a process crash, recovery can require lease expiry and the next native retry. Infrastructure failures during finalization leave the native step waiting rather than exhausting a short retry count and stranding a completed document. The installed reconciler runs every minute to repair admission dispatch, external File cleanup and parent-workflow delivery when systems were unavailable. Investigate jobs that remain queued, repeat worker-loss errors or fail storage cleanup. Fix provider/storage/resource problems before pressing Retry. A retry preserves the saved request and cannot correct an invalid template input.
-
-Native waiting retries have a cost proportional to the number of waiting jobs. `max_concurrency` bounds active renderers, not the queue length. Measure queue size and database/Redis activity for the intended deployment; this package does not promise an unlimited queue or a fixed start-time SLA.
+After a process crash, recovery can require lease expiry plus the reconciliation interval. Investigate jobs that remain queued, repeat worker-loss errors or fail storage cleanup. Fix provider/storage/resource problems before pressing Retry. A retry preserves the saved request and cannot correct an invalid template input.
 
 Cancellation is cooperative for in-process providers. Isolated adapters can terminate their child. Configure service shutdown to stop the whole rendering process tree, not only an API parent while leaving descendants alive.
 
-The scheduled entry point calls `reconcileDocumentJobs`. Normal installation registers it and retains the legacy worker subscriber for existing jobs. New execution does not use Event Bus messages as its render scheduler or manually complete an empty waiting workflow. Event Bus remains in use for the public `document.ready` event and legacy compatibility. Applications do not need a separate polling cron to drive ordinary generation.
-
-## Upgrade running installations
-
-The execution-version migration is additive. Existing jobs retain version 1 and finish through their original workflow and subscriber. New admissions and retry cycles use version 2; no in-flight workflow definition is replaced. Existing ready records and File identifiers remain intact.
-
-Back up the database and File objects, apply the migrations, and deploy matching API/worker builds together. Keep the legacy workflow/subscriber available until old jobs have finished. Do not mix workers that do not know the new workflow with new admissions, or roll back to an older executable while version-2 jobs are in flight. Keeping the migration's column on rollback protects history; it does not make an older worker understand a newer workflow.
+The scheduled entry point calls `reconcileDocumentJobs`. Normal installation registers it. The native workflow drives generation; the Event Module delivers the public `document.ready` completion event. Applications do not need a separate polling cron to drive ordinary generation.
 
 ## Continue parent workflows safely
 
@@ -56,6 +46,8 @@ The plugin does not define business retention, automatically purge old ready doc
 
 The application's HTTP body parser and any reverse proxy apply their limits before Documents receives a request. Large embedded images can receive an HTTP413 even when the provider's JSON limit is higher. Prefer loading trusted product images in an application server action. If an Admin integration intentionally submits those bytes over HTTP, configure its targeted native request-body limit and retain the Documents/provider byte limits. Do not remove authentication or make the whole application's upload size unbounded.
 
-## Progressive catalogue sources
+## Native generation workflow
 
-The asynchronous CSV/XLSX adapters accept server-owned row/cell/image budgets. A small snapshot reference keeps the job request bounded; the application source loads a page at a time and uses the provided cancellation signal. XLSX streaming mode commits rows and refuses images. Illustrated XLSX uses document mode, which retains workbook data even when the source is paged. Optional Linux renderer RSS sampling is a termination guard with possible overshoot, not an OS memory limit or process-tree accounting. See [large catalogues](recipes/large-catalogue.md) for the complete recipe and default budgets.
+Jobs and retry cycles run in the native Medusa workflow manta-document-execution, with manta-document-execute and manta-document-finalize steps. The durable Redis engine drives waiting retries; PostgreSQL guards active capacity and fences File publication. Reconciliation repairs dispatch, File cleanup and parent-workflow delivery. The Event Module delivers document.ready after File storage and Ready. Deploy matching API/worker builds with retained application templates.
+
+Waiting retries can overlap an active callback. Native checkpoints do not replace attempt leases, capacity guards or File ownership checks. Queue length and waiting-retry activity require deployment measurements; max_concurrency does not bound queue length. See the [large catalogue recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/) for explicit source and renderer budgets.

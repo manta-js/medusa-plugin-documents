@@ -7,7 +7,7 @@ The plugin exports 9 route files with 11 method/path combinations. All routes us
 | Method | Path | Purpose | Native policy |
 | --- | --- | --- | --- |
 | `POST` | `/admin/manta/documents` | Admit a generation. | `manta_document:create` |
-| `GET` | `/admin/manta/documents` | List/filter jobs, or request the separate legacy list. | `manta_document:read` |
+| `GET` | `/admin/manta/documents` | List and filter document jobs. | `manta_document:read` |
 | `GET` | `/admin/manta/documents/:id` | Safe document metadata. | `manta_document:read` |
 | `POST` | `/admin/manta/documents/:id/cancel` | Request cancellation. | `manta_document:create` |
 | `POST` | `/admin/manta/documents/:id/retry` | Retry a failed/cancelled job. | `manta_document:create` |

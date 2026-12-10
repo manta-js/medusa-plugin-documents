@@ -32,6 +32,10 @@ Advanced provider factory names remain `createExcelProvider`, `createPdfmeProvid
 4. Check admission, Ready/download, a failed request, cancellation/retry and any parent workflow in the application. Verify public/private File access and real roles.
 5. Keep existing template versions and source revisions stable. Submit a new idempotency key when changing an intended document.
 
-Legacy generated-document records remain available for authorized read/download. Stored-template creation returns `410`; new business templates are exported application declarations. The old Buffer renderer classes, low-level generation utilities and legacy workflow aliases are compatibility exports, not a `forceSync` job option. Use the asynchronous submission and await steps for new integrations.
+Business templates are exported application declarations. Stored-template creation returns `410`. Use the asynchronous submission and await steps to generate documents and continue dependent workflows.
 
 See [compatibility](https://mantajs.com/docs/medusa-plugins/documents/compatibility/), [security](https://mantajs.com/docs/medusa-plugins/documents/security/) and [operations](https://mantajs.com/docs/medusa-plugins/documents/operations/) before choosing deployment limits. When reporting an issue, include package/Medusa/provider versions, the document ID, sanitized error code and a reproducible input/template description. Exclude credentials, signatures and private customer data.
+
+## Native execution and large catalogue budgets
+
+Generation uses a native Medusa workflow with capacity guards and fenced File publication. The asynchronous source adapters add server-owned row/cell/image quotas. The isolated ExcelJS adapter adds text-only WorkbookWriter mode and an optional Linux renderer RSS guard. Progressive reading and the XLSX child process already existed. Illustrated XLSX still retains the workbook; the existing PDFKit adapter and React PDF, pdfmake and pdfme template contracts are unchanged. See the [large catalogue recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/) for measured limits.

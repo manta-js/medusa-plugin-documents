@@ -105,9 +105,8 @@ requested_by and requested_at are server-owned and rejected in HTTP request bodi
 | `format` | `string` | Optional | Exact format such as `pdf`, `xlsx` or `csv`. |
 | `access` | `"public" \| "private"` | Optional | `public` or `private`. |
 | `tag` | `string` | Optional | One exact saved tag ID. Filtering happens before pagination and count. |
-| `legacy=true` | `boolean (query string)` | Optional | Read older generated-document records separately. It cannot be combined with `access` or `tag`; legacy status also accepts `generating`. |
 
-`GET /admin/manta/documents/:id` returns `{ document }`. The safe fields are `id`, `status`, `provider_id`, `access`, `format`, `filename`, `source_ref`, `source_revision`, `tags`, `metadata`, `progress`, `error_code`, `error_message`, `attempt_count`, `cancel_requested`, `byte_size`, `checksum`, `created_at` and `updated_at`. Ready files additionally expose `file_id` and `mime_type`. Some fields can be absent or null, especially for legacy records.
+`GET /admin/manta/documents/:id` returns `{ document }`. The safe fields are `id`, `status`, `provider_id`, `access`, `format`, `filename`, `source_ref`, `source_revision`, `tags`, `metadata`, `progress`, `error_code`, `error_message`, `attempt_count`, `cancel_requested`, `byte_size`, `checksum`, `created_at` and `updated_at`. Ready files additionally expose `file_id` and `mime_type`. Some fields can be absent or null.
 
 Input, checkpoints, owner scope, idempotency keys and internal paths are omitted. `progress` uses provider-defined units, not a document count. Read `status` before attempting a download.
 
@@ -121,7 +120,7 @@ Input, checkpoints, owner scope, idempotency keys and internal paths are omitted
 | `GET /:id/url` | Returns `{ url, access, expires_at }` for a ready current job. Public jobs use their saved native public URL. Private jobs call `File.retrieveFile(file_id)` and use the provider's returned URL. |
 | `GET /tags` | Returns `{ tags: [{ id, label }] }` from the application's registered definitions. |
 
-The File provider controls signing and lifetime. `expires_at` is an ISO timestamp when Documents can read the native URL's expiry, otherwise null. This endpoint accepts no requested expiry duration. A missing usable URL returns a conflict; authorized Download can still work. Temporary signatures are not persisted as permanent document references. Legacy files retain Download, but do not use the current-job URL endpoint.
+The File provider controls signing and lifetime. `expires_at` is an ISO timestamp when Documents can read the native URL's expiry, otherwise null. This endpoint accepts no requested expiry duration. A missing usable URL returns a conflict; authorized Download can still work. Temporary signatures are not persisted as permanent document references.
 
 ## Submit from trusted server code
 
