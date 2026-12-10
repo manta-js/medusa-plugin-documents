@@ -20,7 +20,7 @@ export async function documentRequest<T>(path: string, method: "GET" | "POST" = 
     method,
     ...(method === "POST" ? { body: body ?? {} } : {}),
   });
-  if (method === "POST" && options.completionToasts !== false && /^\/admin\/manta\/documents(?:\/[^/?]+\/retry)?$/.test(path)) {
+  if (method === "POST" && options.completionToasts !== false && /^\/admin\/manta\/documents(?:\/[^/?]+\/retry|\/templates\/preview)?$/.test(path)) {
     const id = (result as { document?: { id?: string } })?.document?.id;
     if (id) void import("./watch-document.js").then(({ watchDocument }) => watchDocument(id)).catch(() => undefined);
   }

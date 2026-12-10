@@ -36,6 +36,7 @@ test("public watcher and automatic native requests share one SPA-safe authentica
     const {watchDocument} = require(${JSON.stringify(resolve("src/admin/lib/watch-document.ts"))});
     (async () => {
       await documentRequest('/admin/manta/documents', 'POST', {});
+      await documentRequest('/admin/manta/documents/templates/preview', 'POST', {});
       await watchDocument('job');
       await new Promise(resolve => setImmediate(resolve));
       await watchDocument('job');

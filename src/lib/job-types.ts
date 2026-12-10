@@ -33,7 +33,8 @@ export interface DocumentJobProgress {
   total?: number;
   phase?: string;
 }
-export interface DocumentJob extends DocumentJobRequest {
+export interface DocumentJob extends Omit<DocumentJobRequest, "requested_by"> {
+  requested_by?: DocumentRequester | null;
   id: string;
   requested_at?: string | Date | null;
   status: DocumentJobStatus;

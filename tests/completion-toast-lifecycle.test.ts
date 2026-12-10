@@ -29,7 +29,7 @@ test("only initiating Alice is notified, including after a transient read failur
   const f = fixture({ failOnce: true });
   await f.watcher("job");
   assert.deepEqual(f.notices, ["ready"]);
-  assert.equal(f.reads(), 3);
+  assert.equal(f.reads(), 4);
 });
 test("Bob, workflows, system jobs and historic jobs never notify", async () => {
   for (const options of [{ actor: "bob" }, { requester: { type: "workflow", name: "Nightly" } }, { requester: { type: "system" } }, { requester: null }]) {

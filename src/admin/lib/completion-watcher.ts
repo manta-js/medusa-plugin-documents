@@ -22,7 +22,12 @@ export function createDocumentWatcher(dependencies: WatchDependencies) {
       if (!actorId) return;
       const key = `${actorId}:${jobId}`;
       const existing = active.get(key);
-      if (existing) return await existing;
+      if (existing) {
+        await existing;
+        // A retry can have been accepted while the previous generation was finishing.
+        if (active.get(key) === existing) active.delete(key);
+        return await watchDocument(jobId);
+      }
       const subscription = (async () => {
         const settings = await dependencies.request<{ admin: { completion_toasts: boolean } }>(`${api}/settings`);
         if (settings.admin?.completion_toasts !== true) return;
@@ -40,6 +45,10 @@ export function createDocumentWatcher(dependencies: WatchDependencies) {
             if (terminal.has(document.status)) {
               // Recheck authentication after the detail request, before displaying names or filenames.
               if (await actor() !== actorId) return;
+              const { document: latest } = await dependencies.request<{ document: DocumentRecord }>(`${api}/${encodeURIComponent(jobId)}`);
+              if (latest.requested_by?.type !== "user" || latest.requested_by.id !== actorId) return;
+              if (latest.requested_at !== document.requested_at || latest.status !== document.status) continue;
+              if (await actor() !== actorId) return;
               completed.add(generation);
               if (completed.size > 256) completed.delete(completed.values().next().value!);
               await dependencies.notify(document);
@@ -54,7 +63,7 @@ export function createDocumentWatcher(dependencies: WatchDependencies) {
         }
       })();
       active.set(key, subscription);
-      try { await subscription; } finally { active.delete(key); }
+      try { await subscription; } finally { if (active.get(key) === subscription) active.delete(key); }
     } catch { /* Optional notifications must never turn a successful request into an error. */ }
   };
 }
