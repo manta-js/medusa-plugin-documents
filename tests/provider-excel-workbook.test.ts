@@ -19,7 +19,8 @@ test("public ExcelJS entry supports native streaming template output", async () 
   const stream = new PassThrough();
   const chunks: Buffer[] = [];
   stream.on("data", (chunk: Buffer) => chunks.push(chunk));
-  const workbook = new nativeExcelJS.stream.xlsx.WorkbookWriter({ stream, useStyles: true });
+  const options: Partial<nativeExcelJS.stream.xlsx.WorkbookWriterOptions> = { stream, useStyles: true };
+  const workbook = new nativeExcelJS.stream.xlsx.WorkbookWriter(options);
   const sheet = workbook.addWorksheet("Products");
   sheet.addRow(["SKU", "Quantity"]).commit();
   sheet.addRow(["ITEM-1", 7]).commit();
