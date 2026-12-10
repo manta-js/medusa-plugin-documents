@@ -3,6 +3,8 @@ import test from "node:test";
 import { executeNativeDocumentStep, finalizeNativeDocumentStep } from "../src/lib/native-execution";
 import { submitDocumentJob } from "../src/async";
 import { guardDocumentWorkflowMutation } from "../src/lib/workflow-http";
+import { DatabaseSync } from "node:sqlite";
+import DocumentsModuleService from "../src/modules/documents/service";
 
 function fixture(status = "queued", mode = "worker") {
   const row: any = { id: "job", execution_version: 2, workflow_transaction_id: "tx", status, file_id: null };
@@ -10,6 +12,7 @@ function fixture(status = "queued", mode = "worker") {
   const service: any = {
     retrieveDocumentJob: async () => ({ ...row }),
     claimDocumentJob: async () => { claims++; return null; },
+    claimDocumentJobForExecution: async () => { claims++; return null; },
     acknowledgeDocumentJob: async (id: string, tx: string) => { if (id === row.id && tx === row.workflow_transaction_id) acknowledgements++; },
   };
   const container: any = { resolve: (key: string) => key === "manta_documents" ? service : key === "configModule" ? { projectConfig: { workerMode: mode } } : { warn() {}, error() {} } };
@@ -63,4 +66,52 @@ test("v2 admission starts the native execution without Event Bus scheduling", as
 
 test("the native execution cannot be mutated through the generic HTTP workflow runner", async () => {
   await assert.rejects(() => guardDocumentWorkflowMutation({ originalUrl: "/admin/workflows-executions/manta-document-execution-v2/run" } as never, {} as never, () => { throw new Error("must refuse"); }), /dedicated/);
+});
+
+test("an obsolete transaction suspended before claim cannot claim a later retry", { timeout: 2000 }, async () => {
+  const f = fixture();
+  let release!: () => void, entered!: () => void, claimed = 0;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  const entering = new Promise<void>(resolve => { entered = resolve; });
+  const claim = async (_id: string, _attempt: string, expected?: any) => {
+    entered(); await blocked;
+    if (!expected || (expected.execution_version === f.row.execution_version && expected.workflow_transaction_id === f.row.workflow_transaction_id)) claimed++;
+    return null;
+  };
+  f.service.claimDocumentJob = claim;
+  f.service.claimDocumentJobForExecution = claim;
+  const pending = executeNativeDocumentStep(f.container, { job_id: "job", execution_id: "tx" });
+  await entering; f.row.workflow_transaction_id = "new-tx"; release();
+  assert.equal((await pending)?.status, "superseded");
+  assert.equal(claimed, 0);
+});
+
+test("execution identity is guarded in the database before claim can mutate a new cycle", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec("create table manta_document_job(id text, execution_version integer, workflow_transaction_id text, deleted_at text); insert into manta_document_job values ('job',2,'new-tx',null)");
+  const manager = { execute: async (sql: string, values: any[] = []) => {
+    if (sql.includes("pg_advisory_xact_lock")) return [];
+    if (/^update /i.test(sql)) throw new Error("must not mutate a foreign execution");
+    return db.prepare(sql.replace(/ for update/gi, "")).all(...values);
+  } };
+  const service: any = Object.create(DocumentsModuleService.prototype);
+  assert.equal(await service.claimDocumentJobForExecution("job", "attempt", { execution_version: 2, workflow_transaction_id: "old-tx" }, { manager, transactionManager: manager }), null);
+  assert.equal(db.prepare("select workflow_transaction_id from manta_document_job").get()!.workflow_transaction_id, "new-tx");
+  db.close();
+});
+
+test("temporary native bookkeeping failures remain recoverable beyond four attempts", async () => {
+  const f = fixture("ready");
+  let attempts = 0;
+  f.service.acknowledgeDocumentJob = async () => { if (++attempts <= 4) throw new Error("fixture database unavailable"); };
+  const outcomes = [];
+  for (let i = 0; i < 5; i++) outcomes.push(await finalizeNativeDocumentStep(f.container, { job_id: "job", execution_id: "tx", status: "ready" }));
+  assert.deepEqual(outcomes, [false, false, false, false, true]);
+});
+
+test("temporary source-state lookup errors leave native execution waiting", async () => {
+  const f = fixture();
+  f.service.retrieveDocumentJob = async () => { throw new Error("fixture database unavailable"); };
+  assert.equal(await executeNativeDocumentStep(f.container, { job_id: "job", execution_id: "tx" }), undefined);
+  assert.equal(f.claims(), 0);
 });

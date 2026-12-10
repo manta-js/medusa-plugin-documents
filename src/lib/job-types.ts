@@ -7,6 +7,8 @@ import type { JsonValue } from "./types";
 export type DocumentJobStatus =
   "queued" | "running" | "uploading" | "ready" | "failed" | "cancelled";
 export type DocumentJobInput = Record<string, JsonValue>;
+/** Server-owned identity carried through the atomic resource claim. */
+export type DocumentExecutionIdentity = { execution_version: number; workflow_transaction_id?: string | null };
 /** Generic application-owned JSON, separate from provider input and authorization. */
 export type DocumentMetadata = Record<string, JsonValue>;
 export interface DocumentJobRequest<Tag extends string = string> {

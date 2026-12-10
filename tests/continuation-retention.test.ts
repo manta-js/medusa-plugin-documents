@@ -23,6 +23,7 @@ test("the native module prepare-shutdown hook drains bounded worker tasks and st
   let claims = 0;
   const pending = new Promise<null>(resolve => { release = () => resolve(null); });
   service.claimDocumentJob = async () => { claims++; return pending; };
+  service.claimDocumentJobForExecution = service.claimDocumentJob;
   const container: any = { resolve: (key: string) => key === "manta_documents" ? service : { error() {}, warn() {} } };
   await documentJobSubscriber({ container, event: { data: { job_id: "shutdown-owned" } } } as any);
   assert.equal(typeof service.__hooks?.onApplicationPrepareShutdown, "function");

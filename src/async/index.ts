@@ -23,7 +23,7 @@ import type {
 } from "@medusajs/framework/types";
 import type DocumentsModuleService from "../modules/documents/service";
 import { validateDocumentJobRequest, validateJobJson } from "../lib/job-schema";
-import type { DocumentJob, DocumentJobRequest } from "../lib/job-types";
+import type { DocumentJob, DocumentJobRequest, DocumentExecutionIdentity } from "../lib/job-types";
 export const DOCUMENT_JOB_WORKFLOW = "manta-document-job";
 export const DOCUMENT_JOB_STEP = "manta-document-job-await-worker";
 export const DOCUMENT_JOB_EVENT = "manta.documents.job.requested";
@@ -387,10 +387,13 @@ async function acknowledge(container: MedusaContainer, job: DocumentJob) {
 export async function processDocumentJob(
   container: MedusaContainer,
   id: string,
+  expected?: DocumentExecutionIdentity,
 ): Promise<DocumentJob | null> {
   const service = serviceOf(container);
   const job = (await bounded(
-    service.claimDocumentJob(id, randomUUID()),
+    expected
+      ? service.claimDocumentJobForExecution(id, randomUUID(), expected)
+      : service.claimDocumentJob(id, randomUUID()),
     cleanupMs(service),
     "Document claim timed out",
   )) as (DocumentJob & { workspace_path?: string }) | null;

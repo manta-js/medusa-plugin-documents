@@ -6,7 +6,8 @@ function pendingClaim() {
   let release!: (value: null) => void;
   const promise = new Promise<null>(resolve => { release = resolve; });
   let claims = 0;
-  const service = { claimDocumentJob: () => { claims++; return promise; } };
+  const claim = () => { claims++; return promise; };
+  const service = { claimDocumentJob: claim, claimDocumentJobForExecution: claim };
   const container: any = { resolve: (key: string) => key === "manta_documents" ? service : { error() {}, warn() {} } };
   return { container, service, release, claims: () => claims };
 }

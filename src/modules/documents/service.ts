@@ -18,7 +18,7 @@ import {
   DocumentContinuation,
 } from "./models";
 import { createAsyncProviderRegistry } from "../../lib/job-registry";
-import type { AsyncDocumentProvider } from "../../lib/job-types";
+import type { AsyncDocumentProvider, DocumentExecutionIdentity } from "../../lib/job-types";
 import type { DocumentGenerationProvider } from "../../lib/types";
 export type DocumentsModuleOptions = {
   tags?: readonly DocumentTagDefinition[];
@@ -303,10 +303,32 @@ export default class DocumentsModuleService extends MedusaService({
     attemptId: string,
     @MedusaContext() context: Context = {},
   ) {
+    return this.claimDocumentJobForExecution(id, attemptId, undefined, context);
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async claimDocumentJobForExecution(
+    id: string,
+    attemptId: string,
+    expected: DocumentExecutionIdentity | undefined,
+    @MedusaContext() context: Context = {},
+  ) {
     const manager = context.transactionManager as any;
     await manager.execute(
       "select pg_advisory_xact_lock(hashtext('manta-document-job-capacity'))",
     );
+    if (expected) {
+      // Hold the row until the capacity/attempt update commits. A retry or old
+      // broker delivery cannot change execution identity between check and claim.
+      const matching = await manager.execute(
+        "select id from manta_document_job where id = ? and execution_version = ?" +
+          (expected.workflow_transaction_id === undefined ? "" : " and workflow_transaction_id is not distinct from ?") +
+          " and deleted_at is null for update",
+        [id, expected.execution_version, ...(expected.workflow_transaction_id === undefined ? [] : [expected.workflow_transaction_id])],
+      );
+      if (!matching.length) return null;
+    }
     const exhausted = await manager.execute(
       "update manta_document_job set status = 'failed', error_code = 'WORKER_LOST', lease_expires_at = null, updated_at = now() where id = ? and deleted_at is null and cancel_requested = false and status in ('running','uploading') and (lease_expires_at is null or lease_expires_at <= now()) and recovery_count >= ? returning *",
       [id, this.maxRecoveryAttempts],

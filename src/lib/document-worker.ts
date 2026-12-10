@@ -2,14 +2,14 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { DOCUMENTS_MODULE } from "../modules/documents";
 import { processDocumentJob, DOCUMENT_JOB_EVENT } from "../async";
-import type { DocumentJob } from "./job-types";
+import type { DocumentJob, DocumentExecutionIdentity } from "./job-types";
 
 const tasks = new WeakMap<object, Map<string, Promise<DocumentJob | null>>>();
 const closing = new WeakSet<object>();
 
 /** Events wake the durable PostgreSQL queue; rendering must not occupy the shared event bus. */
-export function wakeDocumentWorker(container: MedusaContainer, jobId: string): void {
-  void runDocumentWorker(container, jobId).catch(error => {
+export function wakeDocumentWorker(container: MedusaContainer, jobId: string, expected?: DocumentExecutionIdentity): void {
+  void runDocumentWorker(container, jobId, expected).catch(error => {
     try { container.resolve<any>(ContainerRegistrationKeys.LOGGER).error(`Document worker failed for ${jobId}`, error); } catch { /* Do not create an unhandled background rejection. */ }
   });
 }
@@ -17,15 +17,16 @@ export function wakeDocumentWorker(container: MedusaContainer, jobId: string): v
 /** Execute once per local worker and track finite work for graceful shutdown.
  * Scheduling and retries belong to the native workflow for v2 jobs.
  */
-export function runDocumentWorker(container: MedusaContainer, jobId: string): Promise<DocumentJob | null> {
+export function runDocumentWorker(container: MedusaContainer, jobId: string, expected?: DocumentExecutionIdentity): Promise<DocumentJob | null> {
   const service = container.resolve<object>(DOCUMENTS_MODULE);
   if (closing.has(service)) return Promise.resolve(null);
   let running = tasks.get(service);
   if (!running) { running = new Map(); tasks.set(service, running); }
-  if (running.has(jobId)) return Promise.resolve(null);
+  const taskKey = expected ? JSON.stringify([jobId, expected.execution_version, expected.workflow_transaction_id]) : jobId;
+  if (running.has(taskKey)) return Promise.resolve(null);
   const owned = running;
-  const task = processDocumentJob(container, jobId).finally(() => { if (owned.get(jobId) === task) owned.delete(jobId); });
-  owned.set(jobId, task);
+  const task = processDocumentJob(container, jobId, expected).finally(() => { if (owned.get(taskKey) === task) owned.delete(taskKey); });
+  owned.set(taskKey, task);
   return task;
 }
 

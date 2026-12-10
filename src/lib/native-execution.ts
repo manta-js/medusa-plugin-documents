@@ -14,10 +14,25 @@ function serverOnly(container: MedusaContainer): boolean {
   return (config?.projectConfig?.workerMode ?? process.env.MEDUSA_WORKER_MODE ?? "shared") === "server";
 }
 
+function pendingInfrastructure(container: MedusaContainer, jobId: string): void {
+  try { container.resolve<{ warn(message: string): void }>(ContainerRegistrationKeys.LOGGER).warn(`Document ${jobId} awaiting native infrastructure recovery`); }
+  catch { /* Logging must not permanently fail a recoverable native step. */ }
+}
+
 /** Medusa schedules waiting retries; PostgreSQL protects scarce rendering capacity
  * and the canonical File against overlapping native retries and old workers.
  */
 export async function executeNativeDocumentStep(container: MedusaContainer, input: NativeDocumentInput): Promise<NativeDocumentOutcome | undefined> {
+  try { return await executeAttempt(container, input); }
+  catch {
+    // Rendering errors become persisted document outcomes. Unknown infrastructure
+    // state stays WAITING instead of exhausting native retries and stranding a job.
+    pendingInfrastructure(container, input.job_id);
+    return undefined;
+  }
+}
+
+async function executeAttempt(container: MedusaContainer, input: NativeDocumentInput): Promise<NativeDocumentOutcome | undefined> {
   const service = container.resolve<DocumentsModuleService>(DOCUMENTS_MODULE);
   const current = await service.retrieveDocumentJob(input.job_id) as unknown as DocumentJob;
   if (current.execution_version !== 2 || current.workflow_transaction_id !== input.execution_id)
@@ -27,7 +42,7 @@ export async function executeNativeDocumentStep(container: MedusaContainer, inpu
   // native Redis retry runs on a worker when admission uses server-only mode.
   if (serverOnly(container)) return undefined;
   let failure: unknown;
-  try { await runDocumentWorker(container, input.job_id); }
+  try { await runDocumentWorker(container, input.job_id, { execution_version: 2, workflow_transaction_id: input.execution_id }); }
   catch (error) { failure = error; }
   const result = await service.retrieveDocumentJob(input.job_id) as unknown as DocumentJob;
   if (result.workflow_transaction_id !== input.execution_id) return { ...input, status: "superseded" };
@@ -39,10 +54,18 @@ export async function executeNativeDocumentStep(container: MedusaContainer, inpu
 }
 
 /** Final native step: a lost response retries this idempotent write, not rendering. */
-export async function finalizeNativeDocumentStep(container: MedusaContainer, input: NativeDocumentOutcome): Promise<void> {
-  if (input.status === "superseded") return;
-  const service = container.resolve<DocumentsModuleService>(DOCUMENTS_MODULE);
-  const job = await service.retrieveDocumentJob(input.job_id) as unknown as DocumentJob;
-  if (job.execution_version === 2 && terminal(job) && job.workflow_transaction_id === input.execution_id)
+export async function finalizeNativeDocumentStep(container: MedusaContainer, input: NativeDocumentOutcome): Promise<boolean> {
+  if (input.status === "superseded") return true;
+  try {
+    const service = container.resolve<DocumentsModuleService>(DOCUMENTS_MODULE);
+    const job = await service.retrieveDocumentJob(input.job_id) as unknown as DocumentJob;
+    if (job.execution_version !== 2 || job.workflow_transaction_id !== input.execution_id) return true;
+    if (!terminal(job)) return false;
+    if (job.workflow_step_id === "acknowledged") return true;
     await service.acknowledgeDocumentJob(input.job_id, input.execution_id);
+    return true;
+  } catch {
+    pendingInfrastructure(container, input.job_id);
+    return false;
+  }
 }
