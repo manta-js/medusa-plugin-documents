@@ -36,7 +36,7 @@ export const invoice = defineDocumentTemplate({
 
 The illustrated output uses fictional order and customer data. The application prepares the values rendered by the template.
 
-The full [order integration template](https://mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/) adds validated order lines and a table. Keep business amounts and calculations on the application server. A new layout revision gets a new template version; retain revisions needed by queued jobs and retries.
+The full [order integration template](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/) adds validated order lines and a table. Keep business amounts and calculations on the application server. A new layout revision gets a new template version; retain revisions needed by queued jobs and retries.
 
 ## Fonts, images and limits
 

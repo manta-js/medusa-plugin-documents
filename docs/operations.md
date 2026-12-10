@@ -1,6 +1,6 @@
 # Operate generation workers
 
-Run API and worker processes with the same application build and retained template versions, shared PostgreSQL, native durable Redis-backed Workflow Engine/Event Module and shared File storage. A process-local workflow/event adapter is useful for development but does not provide durable cross-process delivery. Keep exported template declarations under `src/documents/` and deploy the compiled application to both processes. Use [installation](/docs/medusa-plugins/documents/installation/) for setup.
+Run API and worker processes with the same application build and retained template versions, shared PostgreSQL, native durable Redis-backed Workflow Engine/Event Module and shared File storage. A process-local workflow/event adapter is useful for development but does not provide durable cross-process delivery. Keep exported template declarations under `src/documents/` and deploy the compiled application to both processes. Use [installation](installation.md) for setup.
 
 ## Set resource limits deliberately
 
@@ -50,4 +50,4 @@ The application's HTTP body parser and any reverse proxy apply their limits befo
 
 Jobs and retry cycles run in the native Medusa workflow manta-document-execution, with manta-document-execute and manta-document-finalize steps. The durable Redis engine drives waiting retries; PostgreSQL guards active capacity and fences File publication. Reconciliation repairs dispatch, File cleanup and parent-workflow delivery. The Event Module delivers document.ready after File storage and Ready. Deploy matching API/worker builds with retained application templates.
 
-Waiting retries can overlap an active callback. Native checkpoints do not replace attempt leases, capacity guards or File ownership checks. Queue length and waiting-retry activity require deployment measurements; max_concurrency does not bound queue length. See the [large catalogue recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/) for explicit source and renderer budgets.
+Waiting retries can overlap an active callback. Native checkpoints do not replace attempt leases, capacity guards or File ownership checks. Queue length and waiting-retry activity require deployment measurements; max_concurrency does not bound queue length. See the [large catalogue recipe](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/) for explicit source and renderer budgets.

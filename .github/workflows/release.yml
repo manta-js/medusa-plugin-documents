@@ -203,10 +203,24 @@ jobs:
           const checkTag=()=>{let object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/ref/tags/${manifest.tag}`,'--header','Cache-Control: no-cache')).object;for(let i=0;i<5&&object.type==='tag';i++)object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/tags/${object.sha}`,'--header','Cache-Control: no-cache')).object;assert.equal(object.type,'commit');assert.equal(object.sha,manifest.source,'Release tag changed; refuse publication');};
           checkTag();
           let current=await lookup();
-          if(!current){execFileSync('npm',['publish',file,'--ignore-scripts','--access','public','--tag',manifest.version.includes('-')?'next':'latest'],{stdio:'inherit'});}
-          for(let attempt=0;attempt<24;attempt++){current=await lookup();if(current)break;await new Promise(r=>setTimeout(r,5000));}
-          assert(current,'npm has not made the version available yet; rerun this workflow to reconcile');assert.equal(current.dist.integrity,manifest.integrity,'An existing npm version differs; never overwrite it');
           async function findRelease(tag){const matches=[];for(let page=1;page<=100;page++){const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases?per_page=100&page=${page}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});assert(r.ok,`GitHub release list failed: ${r.status}`);const items=await r.json();assert(Array.isArray(items));matches.push(...items.filter(item=>item.tag_name===tag));assert(matches.length<=1,'Duplicate releases for the same tag; refuse mutation');if(items.length<100)return matches[0]??null;}assert.fail('Release list pagination exceeded 100 pages');}
+          const prepared=await findRelease(manifest.tag);assert(prepared,'Release disappeared');assert.equal(prepared.target_commitish,manifest.source,'Release target changed');
+          if(!current){
+            // Persist intent before npm: a retry cannot know whether an interrupted publish was accepted.
+            const receipt='npm-publication-attempt.json',receiptFile=`${dir}/${receipt}`;
+            if(prepared.assets.some(asset=>asset.name===receipt)){
+              const receiptDir=`${dir}/publication-attempt`;fs.mkdirSync(receiptDir,{recursive:true});
+              gh('release','download',manifest.tag,'--pattern',receipt,'--dir',receiptDir);
+              assert.deepEqual(JSON.parse(fs.readFileSync(`${receiptDir}/${receipt}`,'utf8')),manifest,'Publication attempt must retain the exact source and archive');
+            }else{
+              assert(prepared.draft,'Cannot start npm publication from an already published release');
+              fs.writeFileSync(receiptFile,JSON.stringify(manifest,null,2)+'\n');
+              gh('release','upload',manifest.tag,receiptFile);
+              execFileSync('npm',['publish',file,'--ignore-scripts','--access','public','--tag',manifest.version.includes('-')?'next':'latest'],{stdio:'inherit'});
+            }
+          }
+          for(let attempt=0;!current&&attempt<60;attempt++){await new Promise(r=>setTimeout(r,5000));current=await lookup();}
+          assert(current,'npm has not made the version available yet; rerun this workflow to reconcile');assert.equal(current.dist.integrity,manifest.integrity,'An existing npm version differs; never overwrite it');
           checkTag();const release=await findRelease(manifest.tag);assert(release,'Release disappeared');assert.equal(release.target_commitish,manifest.source,'Release target changed');
           execFileSync('gh',['release','edit',manifest.tag,'--draft=false'],{stdio:'inherit'});checkTag();
           console.log(`Published ${manifest.package}@${manifest.version}; registry integrity verified`);

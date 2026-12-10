@@ -4,7 +4,7 @@ Submit a document, pause only this workflow, then run its next action with the s
 
 ## Before you start
 
-Use the [first document setup](https://mantajs.com/docs/medusa-plugins/documents/installation/) with durable native workers and Workflow Engine. The application prepares an authorized serializable request with `documentJobRequest(template, { data, ... })`.
+Use the [first document setup](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/) with durable native workers and Workflow Engine. The application prepares an authorized serializable request with `documentJobRequest(template, { data, ... })`.
 
 ## Add the durable wait step
 
@@ -41,9 +41,9 @@ export const documentThenReceipt = createWorkflow(
 
 Run this application workflow from an authorized server action with `{ request }`, rather than calling only the submit step. Keep API and worker on the same application build so the persisted workflow and template definitions are available to both.
 
-The [API reference](https://mantajs.com/docs/medusa-plugins/documents/api/#continue-a-persisted-workflow-after-ready) shows the serializable request contract. Medusa documents [long-running workflows](https://docs.medusajs.com/learn/fundamentals/workflows/long-running-workflow).
+The [API reference](https://docs.mantajs.com/docs/medusa-plugins/documents/api/#continue-a-persisted-workflow-after-ready) shows the serializable request contract. Medusa documents [long-running workflows](https://docs.medusajs.com/learn/fundamentals/workflows/long-running-workflow).
 
-The [demo server action](https://mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/#server-action) shows the authenticated invocation with a stable transaction ID. Its Run workflow button starts this workflow.
+The [demo server action](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/#server-action) shows the authenticated invocation with a stable transaction ID. Its Run workflow button starts this workflow.
 
 ## Follow the pause and continuation
 

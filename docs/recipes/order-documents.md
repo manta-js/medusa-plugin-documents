@@ -8,7 +8,7 @@ Add an application-owned Generate document button and an order document list. Th
 
 Illustrated example. Invoice output from the illustrated order integration.
 
-Prerequisite: [install Documents](https://mantajs.com/docs/medusa-plugins/documents/installation/). The example uses an invoice template. The same integration pattern applies to a quote or packing slip: choose its prepared template and supply the matching application data.
+Prerequisite: [install Documents](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/). The example uses an invoice template. The same integration pattern applies to a quote or packing slip: choose its prepared template and supply the matching application data.
 
 ## 1. Prepare the invoice template
 
@@ -281,7 +281,7 @@ export default function GenerateInvoice({ data: order }: DetailWidgetProps<HttpT
 export const config = defineWidgetConfig({ zone: "order.details" })
 ```
 
-This button only requests the invoice and links to its library record. It does not add a list of all order documents or create native module links. The [order-documents recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/#1-find-the-documents-belonging-to-an-order) explains that separate application integration.
+This button only requests the invoice and links to its library record. It does not add a list of all order documents or create native module links. The [order-documents recipe](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/#1-find-the-documents-belonging-to-an-order) explains that separate application integration.
 
 ## 4. List and open order documents
 

@@ -58,7 +58,7 @@ Keep sheets and columns in the template. Engine limits can be set through `engin
 
 The Admin preview is read only, supports sheet tabs and horizontal scrolling, and displays supported embedded images and formatting. An untitled fixed gutter numbers the displayed data rows from 1. Column headers remain above the data; this preview counter does not add a column to the downloaded workbook. Saved formula results can be displayed; the preview does not recalculate formulas or reproduce every Excel feature.
 
-`maxInputBytes` and `maxOutputBytes` bound request and output size. Individual workbooks are also subject to provider row, sheet, image and template validation limits. See the [provider contract](https://mantajs.com/docs/medusa-plugins/documents/extensions/) before accepting large datasets.
+`maxInputBytes` and `maxOutputBytes` bound request and output size. Individual workbooks are also subject to provider row, sheet, image and template validation limits. See the [provider contract](https://docs.mantajs.com/docs/medusa-plugins/documents/extensions/) before accepting large datasets.
 
 ## Review the workbook in Medusa
 
@@ -89,8 +89,8 @@ Use the sheet tabs at the bottom to switch to Summary. This sheet shows the coll
 | `column.numFmt` | `string` | Optional | Excel number format. |
 | `column.image` | `{ width?: number; height?: number }` | Optional | Image dimensions for a PNG/JPEG data URI value. |
 
-[Build the two-sheet illustrated example](https://mantajs.com/docs/medusa-plugins/documents/recipes/excel-line-sheet/)
+[Build the two-sheet illustrated example](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/excel-line-sheet/)
 
 ## Large catalogues
 
-For thousands of products, follow the [large XLSX/PDF catalogue recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/): immutable references, 100-product pages, file-backed thumbnails and explicit budgets.
+For thousands of products, follow the [large XLSX/PDF catalogue recipe](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/): immutable references, 100-product pages, file-backed thumbnails and explicit budgets.

@@ -4,7 +4,7 @@ Prepare a two-sheet XLSX template, embed five product images in server-side data
 
 ## Prerequisites
 
-Complete [installation](https://mantajs.com/docs/medusa-plugins/documents/installation/). Keep product image files in trusted application storage and validate their format and size before embedding them.
+Complete [installation](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/). Keep product image files in trusted application storage and validate their format and size before embedding them.
 
 ## 1. Prepare Products and Summary
 

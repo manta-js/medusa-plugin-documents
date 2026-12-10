@@ -6,10 +6,10 @@ Choose the native authoring model for a PDF layout: React PDF components, PDFMak
 
 All three PDF engines are included in the Documents package. Declare the engine in each prepared template.
 
-These instructions target candidate 0.6.0. Use the npm command once this version is published by the release pipeline. Before publication, contributors build and qualify the repository; the consumer guide does not claim npm availability.
+Install Documents in your Medusa application:
 
 ```sh
-npm install @mantajs/documents@0.6.0
+npm install @mantajs/documents@0.6.1
 ```
 
 | Choose | Why it fits | Template authoring | Output |
@@ -32,14 +32,14 @@ export const invoice = defineDocumentTemplate({
 
 The template's layout uses the chosen engine's native language. React PDF components, PDFme schemas, PDFMake definitions and Excel sheets remain distinct authoring models. Changing a business template's engine means adapting its layout, while its application integration can keep calling that template with the same business data.
 
-Export template declarations from `src/documents/` and use the application's normal build. Keep the same application build and retained template revisions on the API and worker. The [order integration recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/) supplies the complete plugin configuration, route and button. Additional engines can implement the [provider extension contract](https://mantajs.com/docs/medusa-plugins/documents/extensions/#implement-another-provider).
+Export template declarations from `src/documents/` and use the application's normal build. Keep the same application build and retained template revisions on the API and worker. The [order integration recipe](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/) supplies the complete plugin configuration, route and button. Additional engines can implement the [provider extension contract](https://docs.mantajs.com/docs/medusa-plugins/documents/extensions/#implement-another-provider).
 
 ## Engine guides
 
-[React PDF](https://mantajs.com/docs/medusa-plugins/documents/providers/react-pdf/)
+[React PDF](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/react-pdf/)
 
-[PDFMake](https://mantajs.com/docs/medusa-plugins/documents/providers/pdfmake/)
+[PDFMake](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/pdfmake/)
 
-[PDFme](https://mantajs.com/docs/medusa-plugins/documents/providers/pdfme/)
+[PDFme](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/pdfme/)
 
-[Excel and CSV templates](https://mantajs.com/docs/medusa-plugins/documents/providers/excel/)
+[Excel and CSV templates](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/excel/)

@@ -1,6 +1,6 @@
 # HTTP route inventory
 
-The plugin exports 10 route files with 12 method/path combinations. All routes use native merchant authentication. Additional RBAC policies apply when native RBAC is installed. See [the HTTP reference](/docs/medusa-plugins/documents/api/) for complete fields, filtering and errors.
+The plugin exports 10 route files with 12 method/path combinations. All routes use native merchant authentication. Additional RBAC policies apply when native RBAC is installed. See [the HTTP reference](api.md) for complete fields, filtering and errors.
 
 ## Introduction
 

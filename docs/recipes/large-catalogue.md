@@ -183,7 +183,7 @@ Submit cataloguePdf with data: { templateRef: "catalogue", data: { snapshot_ref,
 
 Trusted CSV/XLSX source defaults are 100,000 rows, 1,024 columns, 1 MiB per scalar cell, 8 MiB per encoded row, 256 MiB encoded source excluding image files, 10,000 image placements, 512 KiB per image and 256 MiB cumulative image bytes counted per placement. Override them in server configuration. These source quotas do not predict renderer memory.
 
-maxOldSpaceSizeMb caps the isolated Node heap, excluding some buffers/native allocations. On Linux, maxRssMb samples the renderer through /proc, normally every 100 ms; it terminates and reaps a renderer observed above budget, with possible overshoot between samples. It does not cover descendants or other services. Unsupported platforms reject the optional guard. Qualify maximum process-tree memory, output/disk size, concurrency, source/archive cancellation and worker loss/retry. Reduce thumbnails, concurrency or split documents when the budget is insufficient. Checkpoints do not resume a renderer mid-file automatically.
+maxOldSpaceSizeMb caps the isolated Node heap, excluding some buffers/native allocations. On Linux, maxRssMb samples the renderer through /proc, normally every 100 ms; it terminates and reaps a renderer observed above budget, with possible overshoot between samples. It does not cover descendants or other services. Unsupported platforms reject the optional guard. If a live renderer cannot be sampled reliably, the guard fails the generation and terminates the renderer; an unreadable sample does not disable the configured budget. Qualify maximum process-tree memory, output/disk size, concurrency, source/archive cancellation and worker loss/retry. Reduce thumbnails, concurrency or split documents when the budget is insufficient. Checkpoints do not resume a renderer mid-file automatically.
 
 ## Measured boundaries
 
@@ -193,4 +193,4 @@ A separate native catalogue validation generated 10,000 products/images from a 2
 
 ## Download the stored File
 
-Return the admitted document ID, follow status and use the authenticated [download endpoint](https://mantajs.com/docs/medusa-plugins/documents/api/) after Ready. The browser receives a stored Medusa File, never a worker path. For a customer route, enforce [application ownership checks](https://mantajs.com/docs/medusa-plugins/documents/recipes/customer-download/). Requester attribution and optional requester-only completion toasts apply to these jobs too.
+Return the admitted document ID, follow status and use the authenticated [download endpoint](https://docs.mantajs.com/docs/medusa-plugins/documents/api/) after Ready. The browser receives a stored Medusa File, never a worker path. For a customer route, enforce [application ownership checks](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/customer-download/). Requester attribution and optional requester-only completion toasts apply to these jobs too.

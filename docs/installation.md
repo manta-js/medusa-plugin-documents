@@ -16,16 +16,16 @@ Actual PDF produced by the template below, opened from the Ready row.
 
 ## Before you start
 
-Use a compatible Medusa application with a running API, durable workers and a working private File provider. API and worker use the same application build and template versions. See [compatibility](https://mantajs.com/docs/medusa-plugins/documents/compatibility/) and [deployment](https://mantajs.com/docs/medusa-plugins/documents/operations/) for the runtime setup.
+Use a compatible Medusa application with a running API, durable workers and a working private File provider. API and worker use the same application build and template versions. See [compatibility](https://docs.mantajs.com/docs/medusa-plugins/documents/compatibility/) and [deployment](https://docs.mantajs.com/docs/medusa-plugins/documents/operations/) for the runtime setup.
 
 ## 1. Install Documents
 
-These instructions target candidate 0.6.0. Use the npm command once this version is published by the release pipeline. Before publication, contributors build and qualify the repository; the consumer guide does not claim npm availability.
+Install Documents in your Medusa application:
 
 **Install**
 
 ```bash
-npm install @mantajs/documents@0.6.0
+npm install @mantajs/documents@0.6.1
 ```
 
 Add this entry to the existing `plugins` array in `medusa-config.ts`. Keep the application’s existing Redis, workflow and File configuration.
@@ -212,4 +212,4 @@ export const config = defineWidgetConfig({ zone: "documents.list" })
 
 Rebuild and start the application using its normal deployment process. Open Documents in Medusa Admin and click Generate document in the new widget. The row appears as Queued or in progress, then becomes Ready automatically. Open the row to preview the PDF, then use Download.
 
-[Understand fire and forget and workflow continuation](https://mantajs.com/docs/medusa-plugins/documents/learn/). To generate documents beside a business record, follow [Documents on an order](https://mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/).
+[Understand fire and forget and workflow continuation](https://docs.mantajs.com/docs/medusa-plugins/documents/learn/). To generate documents beside a business record, follow [Documents on an order](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/).

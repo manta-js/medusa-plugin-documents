@@ -86,6 +86,6 @@ The provider, recipient selection and UI channel are application integration. Th
 
 Generate in background releases the button after admission. The subscriber adds the notification after Ready.
 
-Use the [demo application action and widget](https://mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/#server-action) with background mode and its source reference. The same saved job becomes Ready; its server event produces the visible Admin notification. Repeated delivery of that job does not duplicate this example’s notification.
+Use the [demo application action and widget](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/#server-action) with background mode and its source reference. The same saved job becomes Ready; its server event produces the visible Admin notification. Repeated delivery of that job does not duplicate this example’s notification.
 
-For the standard completion toast, use the [native UI watcher](https://mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/#native-completion-toast). This recipe adds a persistent notification as an application integration.
+For the standard completion toast, use the [native UI watcher](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/button-loader/#native-completion-toast). This recipe adds a persistent notification as an application integration.

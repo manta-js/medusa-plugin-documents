@@ -39,7 +39,7 @@ PDFme interprets its own template schemas and plugins. Keep templates, plugin im
 
 ## Native PDFme JSX
 
-`createPdfmeJsxProvider` is available from `@mantajs/documents/providers/pdfme/jsx`. Register callbacks returning native `@pdfme/jsx` rendering results. That is PDFme's JSX language, with its own authoring library, not React PDF JSX. This advanced factory uses the provider request contract described in [extensions](https://mantajs.com/docs/medusa-plugins/documents/extensions/).
+`createPdfmeJsxProvider` is available from `@mantajs/documents/providers/pdfme/jsx`. Register callbacks returning native `@pdfme/jsx` rendering results. That is PDFme's JSX language, with its own authoring library, not React PDF JSX. This advanced factory uses the provider request contract described in [extensions](https://docs.mantajs.com/docs/medusa-plugins/documents/extensions/).
 
 A callback receives JSON data and can return its render result synchronously or as a Promise. The overall Documents request still executes as background work.
 
@@ -47,4 +47,4 @@ A callback receives JSON data and can return its render result synchronously or 
 
 For JSON templates the default input limit is 64 KiB and output limit 32 MiB. JSX has its own configurable byte limits. Keep immutable template revisions and retain versions needed by queued requests and retries. The rendering engine handles layout; Documents manages the lifecycle and File upload.
 
-See [provider contracts](https://mantajs.com/docs/medusa-plugins/documents/extensions/) and the [order document recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/) for request and application configuration.
+See [provider contracts](https://docs.mantajs.com/docs/medusa-plugins/documents/extensions/) and the [order document recipe](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/) for request and application configuration.

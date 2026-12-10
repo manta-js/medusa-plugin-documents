@@ -1,8 +1,14 @@
-# Documents 0.6.0 — release candidate
+# Documents 0.6.1
 
-This page describes the 0.6.0 release candidate. npm installation becomes available when the release pipeline publishes this exact version; candidate status alone does not mean the package is available.
+Documents 0.6.1 provides asynchronous PDF, Excel and CSV generation for Medusa. Install `@mantajs/documents@0.6.1` and follow the setup guide below.
 
-## Changes in this candidate
+## Changes in 0.6.1
+
+- The optional Linux XLSX RSS guard fails the generation if a live renderer cannot be sampled reliably, and terminates the renderer before reporting failure.
+- Remove unused service code while preserving the public document APIs.
+- Correct installation guidance and portable documentation links.
+
+## Document generation
 
 - Generation uses one native Medusa workflow, `manta-document-execution`, with `manta-document-execute` and `manta-document-finalize` steps. PostgreSQL capacity guards and attempt ownership protect rendering and File publication. `submitDocumentJob`, `submitDocumentJobStep` and `awaitDocumentJobStep` remain the application APIs.
 - The PDF and Excel engines are unchanged: React PDF, PDFMake, PDFme and ExcelJS keep their native template contracts. Business templates declare their engine, format, version, tags and layout; application actions submit the template and its data. The existing optional PDFKit adapter also remains unchanged.
@@ -22,18 +28,18 @@ All built-in engines belong to `@mantajs/documents`. Business templates select a
 | PDFme JSX | `@mantajs/documents/providers/pdfme/jsx` |
 | Excel and CSV | `@mantajs/documents/providers/excel` |
 
-Templates, data sources, business permissions, Order/Customer relationships and delivery actions belong to the application. See [extensions](https://mantajs.com/docs/medusa-plugins/documents/extensions/) for custom engines and the existing PDFKit adapter.
+Templates, data sources, business permissions, Order/Customer relationships and delivery actions belong to the application. See [extensions](https://docs.mantajs.com/docs/medusa-plugins/documents/extensions/) for custom engines and the existing PDFKit adapter.
 
 ## Prepare a fresh installation
 
-1. Until npm publication is verified, use only a qualified local candidate for evaluation. The release pipeline must qualify the exact package archive, publish it and verify its registry identity and integrity before an npm installation is advertised as available.
-2. Follow [installation](https://mantajs.com/docs/medusa-plugins/documents/installation/) to configure a compatible Medusa application, native durable workers and File storage. Deploy the same application build and template versions to API and worker.
+1. Install `@mantajs/documents@0.6.1` in your Medusa application with npm.
+2. Follow [installation](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/) to configure a compatible Medusa application, native durable workers and File storage. Deploy the same application build and template versions to API and worker.
 3. Run native Medusa migrations to create the document job tables. Configure private File isolation and native Admin permissions before accepting requests.
 4. Verify admission, Ready/download, a failed request, cancellation/retry, requester-only toasts and any dependent parent workflow. Check public/private File access with the application’s actual roles.
 5. Keep template versions and source revisions immutable for the retention period of saved requests. Back up document records and File objects together.
 
 ## Generate a large catalogue
 
-Follow the [large XLSX/PDF catalogue recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/) for a small authorized snapshot reference, immutable 100-product pages, file-backed thumbnails and explicit source, renderer and OS budgets. The RSS guard terminates an observed over-budget renderer; it does not make an illustrated workbook fit within 1 GiB.
+Follow the [large XLSX/PDF catalogue recipe](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/large-catalogue/) for a small authorized snapshot reference, immutable 100-product pages, file-backed thumbnails and explicit source, renderer and OS budgets. The RSS guard terminates an observed over-budget renderer; it does not make an illustrated workbook fit within 1 GiB.
 
-Review [compatibility](https://mantajs.com/docs/medusa-plugins/documents/compatibility/), [security](https://mantajs.com/docs/medusa-plugins/documents/security/) and [operations](https://mantajs.com/docs/medusa-plugins/documents/operations/) before choosing deployment limits. Report issues with package/Medusa/engine versions, the document ID, a sanitized error code and a reproducible template/input description. Exclude credentials, signatures and private customer data.
+Review [compatibility](https://docs.mantajs.com/docs/medusa-plugins/documents/compatibility/), [security](https://docs.mantajs.com/docs/medusa-plugins/documents/security/) and [operations](https://docs.mantajs.com/docs/medusa-plugins/documents/operations/) before choosing deployment limits. Report issues with package/Medusa/engine versions, the document ID, a sanitized error code and a reproducible template/input description. Exclude credentials, signatures and private customer data.

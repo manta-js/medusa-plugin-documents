@@ -9,7 +9,11 @@ For a new release:
 3. Push the qualified release commit to `main`. The Release workflow validates version and documentation consistency, checks types and lint, runs unit tests, builds with Medusa, and inspects the npm archive.
 4. The workflow prepares a draft GitHub release at the exact source commit. With publishing enabled, it publishes that archive to npm, verifies registry integrity and makes the release public.
 
-A retry uses the same tag and archive. An existing npm version must have the same integrity. Tags and published package versions are never overwritten. Source changes need a new version; documentation-only updates can remain on `main` without republishing the existing package.
+A retry uses the same tag and archive. The publish job waits up to five minutes for npm metadata within its ten-minute timeout; only registry 404 responses are retried. Authorization, rate-limit and other registry errors stop the job. An existing npm version must have the same integrity. Tags and published package versions are never overwritten. Source changes need a new version; documentation-only updates can remain on `main` without republishing the existing package.
+
+Before invoking npm, the workflow attaches `npm-publication-attempt.json` to the draft release. This receipt binds the attempt to the exact source and archive. If a run stops after npm accepts the archive, a retry verifies the receipt and waits for registry metadata without publishing again. Once the registry integrity matches, it makes the GitHub release public.
+
+If npm fails before accepting the archive, or the version remains absent after the wait, inspect the original npm output and registry state. A receipt records an attempt, not confirmed acceptance. Remove it only after confirming that no publication was accepted and authorizing another attempt. Never delete or replace a tag, package version or release archive to force a retry.
 
 ## First publication
 

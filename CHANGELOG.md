@@ -1,8 +1,13 @@
 # Changelog
 
-## 0.6.0
+## 0.6.1
 
-Release candidate.
+- Fail closed when the optional Linux XLSX RSS guard cannot sample a live renderer; terminate and reap the renderer before reporting failure.
+- Remove unused internal service code without changing public document generation APIs.
+- Wait up to five minutes for npm registry metadata, retain a publication-attempt receipt and reconcile retries without republishing the inspected archive. Registry authorization errors and integrity mismatches continue to stop publication.
+- Update stable installation instructions and documentation URLs, and repair repository-relative links to setup, security and API references.
+
+## 0.6.0
 
 - Execute generation and recovery through one native Medusa workflow; remove the unused waiting workflow, render Event Bus subscriber and execution-version compatibility path.
 - Keep existing rendering engines, document progress, cancellation, retry, File publication and requester-only feedback.

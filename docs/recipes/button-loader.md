@@ -10,7 +10,7 @@ Start with an authenticated application action that returns HTTP 202 and the job
 
 The loader remains active after HTTP 202.
 
-Start with the template in [Your first document](https://mantajs.com/docs/medusa-plugins/documents/installation/). The complete demo also imports the workflow in [Wait in a workflow](https://mantajs.com/docs/medusa-plugins/documents/recipes/workflow-after-ready/); create that file before using the three-mode action below.
+Start with the template in [Your first document](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/). The complete demo also imports the workflow in [Wait in a workflow](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/workflow-after-ready/); create that file before using the three-mode action below.
 
 ## The demo application action
 

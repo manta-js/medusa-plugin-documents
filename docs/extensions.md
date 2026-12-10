@@ -42,7 +42,7 @@ Export declarations from `.ts` or `.tsx` files under `src/documents/`. Deploy th
 
 An invoice can use PDFMake while a catalogue uses React PDF and a workbook uses Excel in the same application. The submission does not select a rendering engine or duplicate the template's format and tags. `filename` defaults to the template ID plus its format extension; supply a business filename when useful.
 
-Each engine keeps its own authoring language. See the [engine guides](https://mantajs.com/docs/medusa-plugins/documents/providers/). Use a new version when layout or behavior changes; saved requests retain a version reference, not a private copy of application code. Duplicate template identities and unknown engines are configuration errors. The saved rendering fingerprint covers the template identity, engine, format, layout and engine options; editorial tags and metadata are excluded. It detects differences in those declared rendering fields, not changes to imported helpers or the complete build. Keep versions immutable and deploy the same application build to API and worker.
+Each engine keeps its own authoring language. See the [engine guides](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/). Use a new version when layout or behavior changes; saved requests retain a version reference, not a private copy of application code. Duplicate template identities and unknown engines are configuration errors. The saved rendering fingerprint covers the template identity, engine, format, layout and engine options; editorial tags and metadata are excluded. It detects differences in those declared rendering fields, not changes to imported helpers or the complete build. Keep versions immutable and deploy the same application build to API and worker.
 
 ### Template metadata fields
 
@@ -60,7 +60,7 @@ Each engine keeps its own authoring language. See the [engine guides](https://ma
 
 `documentJobRequest(template, { data, owner_scope, idempotency_key, ... })` produces a JSON-safe `DocumentJobRequest` for `submitDocumentJobStep({ request })`. Prepare that request in trusted server code before invoking a persisted workflow. Pass serializable requests into workflow inputs; template callbacks belong in application files.
 
-Follow submission with `awaitDocumentJobStep({ job_id: job.id })` when the next application step needs the finished File. See [the workflow recipe](https://mantajs.com/docs/medusa-plugins/documents/recipes/workflow-after-ready/#add-wait).
+Follow submission with `awaitDocumentJobStep({ job_id: job.id })` when the next application step needs the finished File. See [the workflow recipe](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/workflow-after-ready/#add-wait).
 
 ## Additional tag definitions
 
@@ -142,4 +142,4 @@ The Documents page exposes the native Medusa injection zone `documents.list`. Ad
 | --- | --- | --- |
 | `data.refreshDocuments` | `() => Promise<void>` | Refresh the current list after your application action submits a document. |
 
-The [first document guide](https://mantajs.com/docs/medusa-plugins/documents/installation/) contains a complete button and server-action example. Widgets, business templates and their generation actions belong to the application. Medusa Admin users can arrange widgets through native layout controls.
+The [first document guide](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/) contains a complete button and server-action example. Widgets, business templates and their generation actions belong to the application. Medusa Admin users can arrange widgets through native layout controls.

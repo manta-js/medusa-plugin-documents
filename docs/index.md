@@ -8,7 +8,7 @@ Building document generation into a store means handling more than the file itse
 
 Each template declares its rendering engine, format, version, tags and layout. Your application calls that template with its business data; Documents handles background generation and stores the result through Medusa File. It works independently of Manta's B2B packages and supports additional rendering engines.
 
-[Generate your first document](https://mantajs.com/docs/medusa-plugins/documents/installation/)
+[Generate your first document](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/)
 
 ## Generate the documents your business needs
 
@@ -52,7 +52,7 @@ Illustrated example. Read-only spreadsheet preview with five product images
 
 The same library can hold a public product catalogue and a private sales workbook. Give a buyer an illustrated Excel line sheet with five product photographs, SKUs and prices, or export a text-only CSV for another system. PDF pages and supported spreadsheet content can be reviewed in the Admin preview.
 
-[Explore the Products and Summary worksheets](https://mantajs.com/docs/medusa-plugins/documents/providers/excel/#review-the-workbook-in-medusa).
+[Explore the Products and Summary worksheets](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/excel/#review-the-workbook-in-medusa).
 
 ## One package, four rendering engines
 
@@ -60,13 +60,13 @@ Install `@mantajs/documents` once. An invoice template can declare PDFMake while
 
 Use React PDF for React-authored PDF layouts, pdfme for its PDF template and positioned-field model, pdfmake for flowing text and table definitions, and Excel for XLSX or CSV exports. Each engine interprets its own layout format. A shared document workflow does not mean that one template source works in every engine.
 
-[Choose a template technology](https://mantajs.com/docs/medusa-plugins/documents/providers/)
+[Choose a template technology](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/)
 
 ## From template to stored file
 
 Prepare the layout in a native template. The application authorizes an action and submits the template with JSON data. Documents runs generation asynchronously and exposes the job and stored result in Admin.
 
-[Generate your first document](https://mantajs.com/docs/medusa-plugins/documents/installation/)
+[Generate your first document](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/)
 
 ## What your integration can use
 
@@ -85,19 +85,19 @@ Documents is a generic Medusa plugin maintained by Manta. It works independently
 
 ## Start building
 
-These instructions target candidate 0.6.0. Use the npm command once this version is published by the release pipeline. Before publication, contributors build and qualify the repository; the consumer guide does not claim npm availability.
+Install Documents in your Medusa application:
 
 ```sh
-npm install @mantajs/documents@0.6.0
+npm install @mantajs/documents@0.6.1
 ```
 
-[Generate your first document](https://mantajs.com/docs/medusa-plugins/documents/installation/) · [Learn the document journey](https://mantajs.com/docs/medusa-plugins/documents/learn/) · [Integration recipes](https://mantajs.com/docs/medusa-plugins/documents/use-cases/) · [API reference](https://mantajs.com/docs/medusa-plugins/documents/api/)
+[Generate your first document](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/) · [Learn the document journey](https://docs.mantajs.com/docs/medusa-plugins/documents/learn/) · [Integration recipes](https://docs.mantajs.com/docs/medusa-plugins/documents/use-cases/) · [API reference](https://docs.mantajs.com/docs/medusa-plugins/documents/api/)
 
 ## Find the contract you need
 
-- [Declare templates and extend rendering](https://mantajs.com/docs/medusa-plugins/documents/extensions/).
-- [Submit, follow, retry and cancel](https://mantajs.com/docs/medusa-plugins/documents/api/).
-- [Tags, metadata and document fields](https://mantajs.com/docs/medusa-plugins/documents/data/).
-- [File sharing and customer access](https://mantajs.com/docs/medusa-plugins/documents/security/).
-- [Operate the server and worker](https://mantajs.com/docs/medusa-plugins/documents/operations/).
-- [Compatibility](https://mantajs.com/docs/medusa-plugins/documents/compatibility/) and [changes](https://mantajs.com/docs/medusa-plugins/documents/release/).
+- [Declare templates and extend rendering](https://docs.mantajs.com/docs/medusa-plugins/documents/extensions/).
+- [Submit, follow, retry and cancel](https://docs.mantajs.com/docs/medusa-plugins/documents/api/).
+- [Tags, metadata and document fields](https://docs.mantajs.com/docs/medusa-plugins/documents/data/).
+- [File sharing and customer access](https://docs.mantajs.com/docs/medusa-plugins/documents/security/).
+- [Operate the server and worker](https://docs.mantajs.com/docs/medusa-plugins/documents/operations/).
+- [Compatibility](https://docs.mantajs.com/docs/medusa-plugins/documents/compatibility/) and [changes](https://docs.mantajs.com/docs/medusa-plugins/documents/release/).
