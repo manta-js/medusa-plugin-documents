@@ -1,0 +1,23 @@
+# Packing slip per native fulfillment
+
+This application example supplies a PDFMake template and a pure snapshot adapter. It is not an invoice, a customs document, an ERP integration or proof of delivery. It requires no Core dependency. The generic Documents plugin remains unchanged. Example PDFs use fictional data and visibly say `EXAMPLE`.
+
+`packingSlipSnapshot` receives an already authorized native Order and exactly one of its native Fulfillments. It maps fulfillment items through `line_item_id`; quantities come only from the fulfillment. Native fulfillment ID is the shipment reference. No separate parcel numbers are invented. The application supplies the authorized B2B company name when applicable; shipping-address company is retained independently. Dates are the fulfillment creation date and optional cancellation date. No generation timestamp changes the snapshot when reprinting.
+
+## Application integration contract (not implemented here)
+
+1. Authenticate the Admin actor and check source Order/Fulfillment permissions. Fetch the fulfillment through the order's actual association; reject an unrelated ID. Do not accept quantities, company names, addresses or requester metadata from the browser.
+2. Before admitting the first generation, persist the adapter's JSON snapshot and template version in an application record with a database unique constraint on native fulfillment ID. Use a transaction/lock for concurrent clicks. The application owns this persistence; this example has no database, endpoint or process-local substitute for that lock.
+3. Use `packingSlipRequest(savedSnapshot, serverDerivedOwnerScope)` with `submitDocumentJob`; attach `await documentRequester(req)` as `requested_by`. Keep the initial owner scope stable for this business record so another authorized Admin reuses the same job. Reuse the initial snapshot and job/File on subsequent clicks. An idempotency key is admission protection, not a replacement for durable snapshot storage or a guarantee beyond job-retention lifetime.
+4. Return the accepted document with HTTP 202. The application Admin button `Generate packing slip` calls this route and passes the document to `watchDocument`. Show Queued/Running, retryable Failed, Ready and Cancelled. On Ready, use the existing Documents review/preview and download APIs; the PDF viewer supplies printing. The server route must independently enforce access on each operation.
+5. A later native fulfillment cancellation must be shown as Cancelled beside the action and document link. Preserve an existing PDF as a historical snapshot, clearly identified as predating cancellation; never silently present it as a valid active shipment. A fulfillment cancelled before first generation produces a visibly cancelled slip. Reprinting an existing slip downloads that exact File; it never creates another snapshot/job or modifies fulfillment, shipment or delivered state.
+
+The reference Admin has `order.details.before/after` and side injection zones, but no fulfillment-section injection zone. The target `Generate packing slip` action belongs in the existing native fulfillment action menu and therefore needs an explicit Dashboard extension point or a recipe adapter. This extension is not implemented or qualified by this example. There is no existing Documents `GenerateDocumentWidget` to attach automatically. Do not add a duplicate Order widget for this journey.
+
+Export the template from the consuming application's `src/documents/` for discovery, using `defineDocumentTemplate` from `@mantajs/documents`. This repository example imports its equivalent source entry only to test against the current candidate. API and workers must retain the same template version. The provided request helper produces the native serializable Documents request; it does not mark the order shipped or delivered.
+
+## Covered locally
+
+The tests cover fulfillment quantities, two partial shipments, deterministic admission key, cancellation labelling and rejection of missing/duplicate/invalid lines. The generated examples exercise the actual Documents PDFMake provider, without HTTP admission, queue, worker, File storage or an integrated Admin application. A provider-rendered PDF demonstrates the template, not the connected asynchronous journey.
+
+Run the four checks with `node_modules/.bin/tsx --tsconfig tsconfig.tests.json --test tests/packing-slip-example.test.ts`, and typecheck this example with `node_modules/.bin/tsc -p examples/packing-slip/tsconfig.json`. This source example is available in the repository; the package's published runtime exports remain unchanged.

@@ -4,7 +4,7 @@ import tsParser from "@typescript-eslint/parser";
 const config: Linter.Config[] = [
   { ignores: ["node_modules/**", ".medusa/**"] },
   {
-    files: ["src/**/*.{ts,tsx}", "tests/**/*.ts", "eslint.config.mts"],
+    files: ["src/**/*.{ts,tsx}", "tests/**/*.ts", "examples/**/*.ts", "eslint.config.mts"],
     languageOptions: { parser: tsParser, parserOptions: { sourceType: "module", ecmaFeatures: { jsx: true } } },
     rules: {
       "no-debugger": "error",
