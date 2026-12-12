@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { MedusaError } from "@medusajs/framework/utils";
 import DocumentsModuleService from "../src/modules/documents/service";
-import { documentSettings } from "../src/lib/admin";
+import { documentSettings, documentUrl } from "../src/lib/admin";
 import { canCopyDocumentLink } from "../src/admin/lib/document-link-policy";
 
 test("private link capability defaults to enabled and accepts only explicit boolean opt-out", () => {
@@ -40,4 +40,32 @@ test("UI public Copy remains available independently of private settings and unf
       for (const access of ["public", "private"] as const)
         assert.equal(canCopyDocumentLink({ status, access }, capability), false);
   }
+});
+
+test("disabled private URL access also refuses legacy visibility before touching File", async () => {
+  for (const access of ["private", undefined]) {
+    let fileCalls = 0;
+    const req = {
+      params: { id: "legacy" }, auth_context: { actor_type: "user", actor_id: "merchant_test" },
+      scope: { resolve: (key: string) => {
+        if (key === "file") { fileCalls++; throw new Error("Disabled private links must not resolve File"); }
+        return { privateDownloadLinksEnabled: false, retrieveDocumentJob: async () => ({ status: "ready", file_id: "opaque-native-id", access }) };
+      } },
+    };
+    await assert.rejects(documentUrl(req as never, { setHeader() {}, json() {} } as never), error => error instanceof MedusaError && error.type === MedusaError.Types.CONFLICT);
+    assert.equal(fileCalls, 0);
+  }
+});
+test("enabled private links preserve an opaque native URL without guessing its expiry", async () => {
+  const nativeUrl = "https://files.test/resource/opaque?token=unaltered%2Bnative%3Dvalue";
+  const fileId = "opaque-native-id";
+  let payload: unknown;
+  const req = {
+    params: { id: "opaque" }, auth_context: { actor_type: "user", actor_id: "merchant_test" },
+    scope: { resolve: (key: string) => key === "file"
+      ? { retrieveFile: async (id: string) => { assert.equal(id, fileId); return { id, url: nativeUrl }; } }
+      : { privateDownloadLinksEnabled: true, retrieveDocumentJob: async () => ({ status: "ready", file_id: fileId, access: "private" }) } },
+  };
+  await documentUrl(req as never, { setHeader() {}, json(value: unknown) { payload = value; } } as never);
+  assert.deepEqual(payload, { url: nativeUrl, access: "private", expires_at: null });
 });
