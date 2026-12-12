@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3 — local candidate
+
+- Target exactly Medusa 2.23.1 and Medusa UI 4.3.1 in the development and peer dependency profiles. Other Medusa/UI versions require separate qualification.
+- Preserve the document APIs, rendering engines, patched bundled ExcelJS dependency closure and third-party notices.
+- This candidate is not published. Strict npm resolution, product checks and native application qualification are required before promotion.
+
 ## 0.6.2
 
 - Ship the patched ExcelJS runtime dependency closure in the npm archive through standard `bundleDependencies`; GitHub remains the source-code distribution.

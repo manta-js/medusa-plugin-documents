@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/documents",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Create, track and share PDF and spreadsheet documents in Medusa",
   "files": [
     ".medusa/server",
@@ -73,20 +73,20 @@
     "test:unit": "tsx --tsconfig tsconfig.tests.json --test --test-concurrency=1 tests/*.test.ts"
   },
   "peerDependencies": {
-    "@medusajs/framework": "2.23.0",
-    "@medusajs/medusa": "2.23.0",
-    "@medusajs/admin-sdk": "2.23.0",
-    "@medusajs/ui": "4.3.0",
-    "@medusajs/icons": "2.23.0",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "7.18.5",
-    "@medusajs/js-sdk": "2.23.0",
-    "@medusajs/dashboard": "2.23.0",
-    "@medusajs/admin-shared": "2.23.0"
+    "@medusajs/js-sdk": "2.23.1",
+    "@medusajs/dashboard": "2.23.1",
+    "@medusajs/admin-shared": "2.23.1"
   },
   "devDependencies": {
-    "@medusajs/cli": "2.23.0",
+    "@medusajs/cli": "2.23.1",
     "@types/node": "24.19.4",
     "typescript": "6.0.3",
     "@types/react": "^19.0.0",
@@ -97,12 +97,12 @@
     "eslint": "10.15.0",
     "@typescript-eslint/parser": "8.74.0",
     "@types/fontkit": "2.0.9",
-    "@medusajs/framework": "2.23.0",
-    "@medusajs/medusa": "2.23.0",
-    "@medusajs/admin-sdk": "2.23.0",
-    "@medusajs/ui": "4.3.0",
-    "@medusajs/icons": "2.23.0",
-    "@medusajs/js-sdk": "2.23.0",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1",
     "tsx": "4.20.6",
     "pdf-lib": "1.17.1"
   },
