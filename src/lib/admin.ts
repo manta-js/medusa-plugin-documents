@@ -335,6 +335,11 @@ export async function documentUrl(
     res.json({ url, access: "public", expires_at: null });
     return;
   }
+  if (service(req).privateDownloadLinksEnabled === false)
+    throw new MedusaError(
+      MedusaError.Types.CONFLICT,
+      "Private download links are disabled for this installation. Use authenticated Download instead.",
+    );
   const files = req.scope.resolve<IFileModuleService>(Modules.FILE);
   const file = await files.retrieveFile(job.file_id);
   const url = nativeFileUrl(file.url);
@@ -354,5 +359,8 @@ export async function documentTags(req: AuthenticatedMedusaRequest, res: MedusaR
 export async function documentSettings(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   actor(req);
   res.setHeader("Cache-Control", "private, no-store");
-  res.json({ admin: { completion_toasts: service(req).adminCompletionToasts ?? true } });
+  res.json({
+    admin: { completion_toasts: service(req).adminCompletionToasts ?? true },
+    capabilities: { private_download_links: service(req).privateDownloadLinksEnabled ?? true },
+  });
 }

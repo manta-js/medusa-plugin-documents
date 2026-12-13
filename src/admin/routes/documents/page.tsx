@@ -13,6 +13,7 @@ import { DocumentReviewDrawer } from "../../components/document-review-drawer";
 import type { DocumentRecord, DocumentLink, DocumentTagDefinition } from "../../lib/document-record";
 import { DocumentTags } from "../../components/document-tags";
 import styles from "./documents.css?inline";
+import { canCopyDocumentLink } from "../../lib/document-link-policy";
 import { documentRequest, documentDownload } from "../../lib/client";
 
 type Document = DocumentRecord;
@@ -50,6 +51,15 @@ const DocumentsPage = () => {
     window.addEventListener("popstate", followLocation);
     return () => window.removeEventListener("popstate", followLocation);
   }, [location.search]);
+  const [privateLinksEnabled, setPrivateLinksEnabled] = useState<boolean | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    setPrivateLinksEnabled(null);
+    void documentRequest<{ capabilities?: { private_download_links?: unknown } }>(`${api}/settings`)
+      .then(result => { if (mounted) setPrivateLinksEnabled(result.capabilities?.private_download_links === true); })
+      .catch(() => { if (mounted) setPrivateLinksEnabled(null); });
+    return () => { mounted = false; };
+  }, []);
   const [tagDefinitions, setTagDefinitions] = useState<DocumentTagDefinition[]>([]);
   const [tagError, setTagError] = useState("");
   const [loadingTags, setLoadingTags] = useState(true);
@@ -173,6 +183,7 @@ const DocumentsPage = () => {
   }, []);
 
   const copyLink = useCallback(async (item: Document) => {
+    if (!canCopyDocumentLink(item, privateLinksEnabled)) return;
     setBusy({ id: item.id, action: "link" });
     setActionError("");
     try {
@@ -190,7 +201,7 @@ const DocumentsPage = () => {
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Unable to obtain a document link.");
     } finally { setBusy(null); }
-  }, []);
+  }, [privateLinksEnabled]);
 
   const display = useCallback((item: Document): Document => ({
     ...item,
@@ -215,12 +226,12 @@ const DocumentsPage = () => {
     const link = <Tooltip content={linkLabel}><IconButton className="relative" size="small" variant="transparent" aria-label={linkLabel} aria-busy={linking} disabled={!!busy} isLoading={linking} onClick={() => void copyLink(item)}><SquareTwoStack/></IconButton></Tooltip>;
     return <div className="flex flex-nowrap items-center justify-end gap-2" onClick={event => event.stopPropagation()}>
       {processing && cancel}
-      {!processing && item.status === "ready" && link}
+      {!processing && canCopyDocumentLink(item, privateLinksEnabled) && link}
       {processing && activity(view)}
       {!processing && !retrying && ["failed", "cancelled"].includes(item.status) && <Tooltip content="Retry"><IconButton size="small" variant="transparent" aria-label="Retry" disabled={!!busy} onClick={() => void control(item, "retry")}><ArrowPath/></IconButton></Tooltip>}
       {!processing && item.status === "ready" && <Tooltip content="Download"><IconButton className="relative" size="small" variant="transparent" aria-label="Download" aria-busy={downloading} disabled={!!busy} isLoading={downloading} onClick={() => void download(item)}><ArrowDownTray/></IconButton></Tooltip>}
     </div>;
-  }, [busy, control, copyLink, display, download]);
+  }, [busy, control, copyLink, display, download, privateLinksEnabled]);
 
   const progress = (item: Document) => {
     const percentage = generationProgress(item);
@@ -279,7 +290,7 @@ const DocumentsPage = () => {
     </Container>
       </LayoutComposer.Entry> }}
     />
-    <DocumentReviewDrawer document={selected ? display(selected) : null} actions={selected && actions(selected)} link={generatedLink} error={actionError} tagDefinitions={tagDefinitions} onClose={() => { setSelected(null); setActionError(""); }}/>
+    <DocumentReviewDrawer document={selected ? display(selected) : null} actions={selected && actions(selected)} link={generatedLink?.access === "private" && privateLinksEnabled !== true ? null : generatedLink} error={actionError} tagDefinitions={tagDefinitions} onClose={() => { setSelected(null); setActionError(""); }}/>
 
   </>;
 };

@@ -14,6 +14,7 @@ Run API and worker processes with the same application build and retained templa
 | `dispatch_timeout_ms` | `number` | Optional | `250` | Bounded wait for delivery/dispatch operations. |
 | `cleanup_timeout_ms` | `number` | Optional | `5000` | Bounded cleanup and shutdown work. |
 | `continuation_retention_ms` | `number` | Optional | `604800000` | Retention window for pending parent-workflow continuations. |
+| `private_download_links` | `boolean` | Optional | `true` | Permit private links through native File. Disable for Local File storage outside public/static access; authenticated Download remains available. |
 | `private_storage_verified` | `boolean` | Optional | `false` | Operator confirmation of actual private File isolation. |
 
 Use a private worker `TMPDIR` with sufficient space, trusted ownership and restrictive permissions. Generated artifacts can exist temporarily before File upload. Set disk and process-tree memory limits for the application; byte limits and renderer heap limits do not cap all native/image memory.

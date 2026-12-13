@@ -78,7 +78,7 @@ test("Admin settings default on and honor native module opt-out without changing
     const service = new DocumentsModuleService({}, disabled ? { admin: { completion_toasts: false } } : {});
     let payload: any;
     await documentSettings({ auth_context: { actor_type: "user", actor_id: "A" }, scope: { resolve: () => service } } as any, { setHeader() {}, json(value: any) { payload = value; } } as any);
-    assert.deepEqual(payload, { admin: { completion_toasts: !disabled } });
+    assert.deepEqual(payload, { admin: { completion_toasts: !disabled }, capabilities: { private_download_links: true } });
   }
   await assert.rejects(documentSettings({ auth_context: { actor_type: "customer", actor_id: "A" } } as any, {} as any), /authentication/);
 });

@@ -29,6 +29,8 @@ Choose application limits using representative images, fonts, row counts, source
 
 Use a native File provider supporting the upload/download stream methods required by generation and download. A usable private URL additionally depends on what that provider returns from `retrieveFile`; its signing duration belongs to the provider configuration. Public URL support depends on its upload result/configuration.
 
+For native Medusa Local File with private storage outside its public directory, configure `private_download_links: false`. This provider does not implement usable private presigned URLs. Documents uses authenticated Download instead and hides private Copy actions until settings explicitly enable them. Providers with usable signed or opaque URLs retain their native URL unchanged; unknown expiry is not evidence that a provider cannot support links.
+
 Private storage, encryption, key management and object lifecycle are separate native storage responsibilities. S3-compatible development checks do not establish production AWS account policy, encryption configuration or crash behavior. No particular cloud provider is required by the generic plugin.
 
 Native optional RBAC guards are distinct from an installed, licensed application role setup. Without native RBAC, authenticated merchants share the global Admin library. Configure and verify real application roles and source-specific customer access separately.

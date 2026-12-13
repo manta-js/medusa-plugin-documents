@@ -2,6 +2,9 @@
 
 ## 0.6.3 — local candidate
 
+- Add `private_download_links` (boolean, default `true`) so installations without private URL support can disable private/legacy URL requests while retaining authenticated Download and permanent public links.
+- Expose the private link capability to Admin; hide private Copy actions until that capability is explicitly available. Native opaque/signed provider URLs remain unchanged when enabled.
+
 - Target exactly Medusa 2.23.1 and Medusa UI 4.3.1 in the development and peer dependency profiles. Other Medusa/UI versions require separate qualification.
 - Preserve the document APIs, rendering engines, patched bundled ExcelJS dependency closure and third-party notices.
 - This candidate is not published. Strict npm resolution, product checks and native application qualification are required before promotion.

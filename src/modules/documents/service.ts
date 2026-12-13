@@ -35,6 +35,8 @@ export type DocumentsModuleOptions = {
   /** Delivery window from subscription registration. Parent workflow retention must cover it. */
   continuation_retention_ms?: number;
   private_storage_verified?: boolean;
+  /** Whether native File can issue usable private download links. Download streams are independent. */
+  private_download_links?: boolean;
 };
 export default class DocumentsModuleService extends MedusaService({
   DocumentTemplate,
@@ -76,6 +78,8 @@ export default class DocumentsModuleService extends MedusaService({
     },
   };
   readonly privateStorageVerified: boolean;
+  private readonly privateDownloadLinks: boolean;
+  get privateDownloadLinksEnabled(): boolean { return this.privateDownloadLinks; }
   constructor(
     dependencies: Record<string, unknown>,
     options: DocumentsModuleOptions = {},
@@ -83,6 +87,9 @@ export default class DocumentsModuleService extends MedusaService({
     super(...arguments);
     if (options.admin?.completion_toasts !== undefined && typeof options.admin.completion_toasts !== "boolean")
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid Documents option admin.completion_toasts");
+    if (options.private_download_links !== undefined && typeof options.private_download_links !== "boolean")
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid Documents option private_download_links");
+    this.privateDownloadLinks = options.private_download_links ?? true;
     this.adminCompletionToasts = options.admin?.completion_toasts ?? true;
     this.configuredTagDefinitions = Object.freeze(defineDocumentTags(options.tags ?? []).map(tag => Object.freeze({ ...tag, label: tag.label.trim() })));
     this.privateStorageVerified = options.private_storage_verified === true;
