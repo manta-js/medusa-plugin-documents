@@ -11,6 +11,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
+    permissions:
+      contents: write
     if: (github.repository == 'manta-js/medusa-plugin-bank-transfer' || github.repository == 'manta-js/medusa-plugin-documents') && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
