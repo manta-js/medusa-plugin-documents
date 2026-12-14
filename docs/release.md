@@ -1,3 +1,16 @@
+# Documents 0.6.3 — local candidate
+
+Documents 0.6.3 targets exactly Medusa 2.23.1 and Medusa UI 4.3.1. This candidate is not published. Its native npm lock, types, lint, unit tests, Medusa build, archive and application qualification must pass before promotion. Do not install the public 0.6.2 package into this profile by bypassing its peers.
+
+## Candidate changes
+
+- Align the development and peer dependency profiles with Medusa 2.23.1 and UI 4.3.1 without widening the supported version range.
+- Retain the document APIs, engines, bundled patched ExcelJS runtime and third-party notices.
+
+The release approval for 0.6.2 does not qualify 0.6.3. No new release approval is recorded until the exact candidate has been verified.
+
+## Current public release
+
 # Documents 0.6.2
 
 Documents 0.6.2 provides asynchronous PDF, Excel and CSV generation for Medusa. Install `@mantajs/documents@0.6.2` and follow the setup guide below.

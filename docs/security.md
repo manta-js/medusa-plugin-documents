@@ -20,7 +20,9 @@ Choose `access` before generating. `private` is the default and requires `privat
 
 Public output is deliberately shareable through the File provider's public URL. Both public and private documents still use the authenticated Admin Download route when accessed through Documents.
 
-For a private URL request, Documents calls native `File.retrieveFile(file_id)` and returns its usable HTTP(S) URL. The File provider controls signing and validity. A signed URL delegates access to whoever holds it until its own storage rules expire or revoke it. Revoking an application membership does not automatically invalidate an already-issued storage signature. Use an authorized streaming facade when every request must recheck business permissions.
+Set `private_download_links: false` when the File provider cannot issue a usable private download link. Private and historic unspecified-visibility URL requests then return `409` before File URL retrieval; authenticated Download and permanent public URLs remain available. Native Medusa Local File with a private directory outside public/static access needs this setting: its returned private URL does not serve that file.
+
+When private links are enabled (the compatibility default), Documents calls native `File.retrieveFile(file_id)` and returns its usable HTTP(S) URL. The File provider controls signing and validity. A signed URL delegates access to whoever holds it until its own storage rules expire or revoke it. Revoking an application membership does not automatically invalidate an already-issued storage signature. Use an authorized streaming facade when every request must recheck business permissions.
 
 There is no generic Store/customer route in the plugin. Build one in the application when needed and authorize the actual source before calling File or returning a URL.
 

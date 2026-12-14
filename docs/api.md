@@ -120,7 +120,7 @@ Input, checkpoints, owner scope, idempotency keys and internal paths are omitted
 | `GET /:id/url` | Returns `{ url, access, expires_at }` for a ready current job. Public jobs use their saved native public URL. Private jobs call `File.retrieveFile(file_id)` and use the provider's returned URL. |
 | `GET /tags` | Returns `{ tags: [{ id, label }] }` from the application's registered definitions. |
 
-The File provider controls signing and lifetime. `expires_at` is an ISO timestamp when Documents can read the native URL's expiry, otherwise null. This endpoint accepts no requested expiry duration. A missing usable URL returns a conflict; authorized Download can still work. Temporary signatures are not persisted as permanent document references.
+The File provider controls signing and lifetime. `expires_at` is an ISO timestamp when Documents can read the native URL's expiry, otherwise null. This endpoint accepts no requested expiry duration. With module option `private_download_links: false`, private and legacy unspecified-visibility requests return `409` before native URL retrieval. Public URL requests are unaffected. A missing usable URL returns a conflict; authorized Download can still work. Temporary signatures are not persisted as permanent document references.
 
 ## Submit from trusted server code
 
@@ -184,4 +184,4 @@ Import `DOCUMENT_READY_EVENT` and `DocumentReadyEventData` from `@mantajs/docume
 
 `await documentRequester(req)` returns trusted provenance from the authenticated Medusa request. Pass it as requested_by in server-side submission. HTTP clients cannot set requested_by or requested_at. The timestamp is always assigned by Documents.
 
-`GET /admin/manta/documents/settings` returns `{ admin: { completion_toasts: boolean } }` for authenticated Admin clients. The default is true. Set the module option `admin.completion_toasts` to false to disable native completion toasts. Document processing and statuses are unchanged.
+`GET /admin/manta/documents/settings` returns `{ admin: { completion_toasts: boolean }, capabilities: { private_download_links: boolean } }` for authenticated Admin clients. The default is true. Set the module option `admin.completion_toasts` to false to disable native completion toasts. Document processing and statuses are unchanged. The private link capability reflects the boolean module option `private_download_links` (default true). Admin private Copy actions require a known `true` capability; loading, missing settings and settings failures keep those actions hidden. Public Copy and authenticated Download remain available.
