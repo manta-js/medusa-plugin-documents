@@ -2,31 +2,31 @@
   "schemaVersion": 1,
   "enabled": true,
   "repository": "manta-js/medusa-plugin-documents",
-  "releaseId": 481875556,
-  "releaseTag": "standalone-1.1.0-alpha.1",
-  "sourceCommit": "007269ead9d8a9cd73547cbe6f6f721ffec0b711",
+  "releaseId": 482325418,
+  "releaseTag": "standalone-1.1.0-alpha.2",
+  "sourceCommit": "0d3dd47408d6f4595e8dcf7f50f9d5860cee3a46",
   "qualification": {
-    "assetId": 880384476,
-    "sha256": "57eda9e8d1a58c0c1601e4ac866650a4b0540270efc491a7888200898746e28c"
+    "assetId": 881903800,
+    "sha256": "c2d992c29556ca2ef9be9e28ce8758a3d8a78d0990d545ee58881cd1bb4830ab"
   },
   "documentation": {
-    "preparedAt": "2026-12-14T13:05:45+00:00",
-    "branch": "docs/suite-1.1.0-beta.1",
-    "baseCommit": "590eafb786c736de6d0bb624871c22e0e0006c16",
-    "coverageSha256": "26c798ce3c2fbe7f5c366ccc3aaecd4698612c4e02582e4621e9ff6fdfa56132",
-    "diffSha256": "8b1b413479aca6acd201c9b9d30248818369fe6675b9864fd4bf97bf34931b33",
+    "preparedAt": "2026-12-14T19:06:39+00:00",
+    "branch": "docs/beta1-alpha1-conformite-20261214",
+    "baseCommit": "1180b809683ef4317e2ccdd54c1e3b481344c5e0",
+    "coverageSha256": "b3f1fcc81234c30d683e05ee05e368bf9b3255430cb46a30b59d8bf90a9459de",
+    "diffSha256": "27b6e3cc7ac1989bc986a09e4fa24f892187a222cbd0bc9988fab94cf668d431",
     "owner": "manta-docs-owner"
   },
   "package": {
     "name": "@mantajs/documents",
-    "version": "1.1.0-alpha.1",
-    "sha256": "147e93682f071cb9e64d30b51f13d51b36ba7d151d3eb0c28ec7f263b6436b08",
-    "integrity": "sha512-sL1SSERBceqCHBP28Lmpsn4qUmkNNbC3i0R+Tge+OBerFGYWVIbrjfXxxVwImUhABKsqrRSQadDAeavYnnszpw==",
-    "sourceCommit": "007269ead9d8a9cd73547cbe6f6f721ffec0b711",
-    "sourceTree": "d9e423d2365c65e75d6290ce833627922f53143f",
-    "filename": "mantajs-documents-1.1.0-alpha.1.tgz",
-    "assetId": 880377756,
-    "bytes": 11009365,
+    "version": "1.1.0-alpha.2",
+    "sourceCommit": "0d3dd47408d6f4595e8dcf7f50f9d5860cee3a46",
+    "sourceTree": "190d75b145140dd778a466aa2303ad70d677d1ba",
+    "filename": "mantajs-documents-1.1.0-alpha.2.tgz",
+    "assetId": 881845867,
+    "bytes": 11009356,
+    "sha256": "2392f5bf1afbe39e9d065be274a03f94991440c1b467b2f44dbb8d8055ddbd04",
+    "integrity": "sha512-m42/X4jvBAql21y21FDtzj1tA7uPe5Qhe3OqvF3PJd7NanSOv59U6YIrDOt+coJ6Lx3OE+jrjyKwdd/kzP4lDw==",
     "tag": "alpha"
   }
 }
