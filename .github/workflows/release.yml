@@ -273,7 +273,8 @@ jobs:
               assert(prepared.draft,'Cannot start npm publication from an already published release');
               fs.writeFileSync(receiptFile,JSON.stringify(manifest,null,2)+'\n');
               gh('release','upload',manifest.tag,receiptFile);
-              execFileSync('npm',['publish',file,'--ignore-scripts','--access','public','--tag',manifest.version.includes('-')?'next':'latest'],{stdio:'inherit'});
+              const {releaseTag}=await import('./scripts/release-tag.mjs');
+              execFileSync('npm',['publish',file,'--ignore-scripts','--access','public','--tag',releaseTag(manifest.version)],{stdio:'inherit'});
             }
           }
           for(let attempt=0;!current&&attempt<60;attempt++){await new Promise(r=>setTimeout(r,5000));current=await lookup();}
