@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "package": "@mantajs/documents",
-  "version": "1.1.0-alpha.2",
+  "version": "1.1.0-beta.1",
   "docsRevision": 21,
-  "runtimeSource": "851efe8c8252b98bca2ee35484d62be9a8cc544b",
+  "runtimeSource": "edd0d8c6afb85d9703277b0cf9d01dff693d1f4f",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://docs.mantajs.com/docs/medusa-plugins/documents/",
   "files": {
@@ -62,7 +62,7 @@
     "docs/security.md": "ace62ffef5c0c41f624385f33f2c3f6ff45cd8291a0c14ba9bc3f52ac486f0ae",
     "docs/use-cases.md": "c728724ebafc526f7f984299f03d08b32552fad0dd235f5c38c0921aedb4bbc8",
     "llms.txt": "b9eb74a0bc5d62aa3cea7dbe763aa51f8a87f47ada4c99ecc301dd2552c697bd",
-    "package.json": "993b27d31821de562682086922ea2f0c3aa960ab819683692628701985d83086"
+    "package.json": "617ef7d7e5b18b059f9cf119b81a41306c78cccb92179cb1eb0658ea2ff3ac96"
   },
   "status": "candidate-not-published",
   "qualificationStatus": "pending-integrated-release",
