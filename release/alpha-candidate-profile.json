@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "alpha-candidate-before-cold-v1",
+  "authority": "Explicit user instruction 2026-12-14 14:45 UTC: publish Alpha first; tests from published libraries afterwards; no Beta/official documentation GO",
+  "scope": "Candidate Alpha publication with pipeline qualification explicitly pending",
+  "publicAttestationStatus": "candidate-publication-pipeline-pending",
+  "requiredPrepublicationChecks": [
+    "artifactPack",
+    "contracts",
+    "secrets",
+    "licenses",
+    "nativePublisherDryRun"
+  ],
+  "deferredChecks": {
+    "coldInstall": "pending-after-publication",
+    "coldMigration": "pending-after-publication",
+    "dependencyAudit": "pending-after-publication",
+    "functionalAcceptance": "pending-after-publication"
+  },
+  "perPackageChecks": [
+    "build",
+    "archiveContent",
+    "licenses",
+    "privacy"
+  ],
+  "dependencyAuditStatus": "deferred-after-publication",
+  "harnessPolicy": ".harness/alpha-candidate-policy.json",
+  "retained": [
+    "Immutable exact TAR/source/version/repository/SRI guards",
+    "Raw simple TAR guard",
+    "Native publisher environment isolation",
+    "Durable intent before native npm; exact public registry readback",
+    "Alpha-only tag; stable/latest/Beta forbidden for this profile",
+    "Existing complete Alpha pipeline and global Beta policies unchanged"
+  ],
+  "bootstrap": {
+    "names": [
+      "@mantajs/lists",
+      "@mantajs/approvals",
+      "@mantajs/sales-representative",
+      "create-manta-app"
+    ],
+    "versionPattern": "1.1.0-alpha.N",
+    "secret": "NPM_ALPHA_BOOTSTRAP_TOKEN",
+    "transport": "Genuine native npm from GitHub Actions only",
+    "retirement": "Remove temporary secret and disable flag after all four permanent trusted publishers are verified"
+  },
+  "notClaimed": [
+    "No completed cold backend/migration qualification",
+    "No global dependency advisory clearance",
+    "No exhaustive functional acceptance",
+    "No Beta or official documentation delivery"
+  ]
+}

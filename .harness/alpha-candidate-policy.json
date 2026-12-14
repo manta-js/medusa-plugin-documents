@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "required_checks": [
+    "Build candidat",
+    "Archives et identités",
+    "Secrets et confidentialité",
+    "Licences",
+    "Contrats de publication",
+    "Dry-run natif"
+  ],
+  "required_audits": [
+    "security",
+    "performance",
+    "ci",
+    "code",
+    "components"
+  ]
+}
