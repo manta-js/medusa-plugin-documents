@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/documents",
-  "version": "0.6.2",
+  "version": "1.1.0-alpha.1",
   "description": "Create, track and share PDF and spreadsheet documents in Medusa",
   "files": [
     ".medusa/server",
@@ -112,7 +112,8 @@
   "license": "MIT",
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org"
+    "registry": "https://registry.npmjs.org",
+    "tag": "alpha"
   },
   "dependencies": {
     "exceljs": "4.4.0",

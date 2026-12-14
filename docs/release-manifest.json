@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@mantajs/documents",
-  "version": "0.6.2",
+  "version": "1.1.0-alpha.1",
   "docsRevision": 20,
   "runtimeSource": "823104b07765aab1e324f3337472aed4ea0f42f9",
   "medusaVersion": "2.23.0",
@@ -18,6 +18,7 @@
     "docs/compatibility.md": "b6fd24c4fd0db9714a9b72f54448d347c879a5c89bdaad43cd87223416fd0976",
     "docs/data.md": "42eaba74a7395889ae147d4ffabd71bbd065c06be10cb695d204c47ebfe1a2b3",
     "docs/extensions.md": "091c2ccf11d7a49c4e85ff1f520f3258b80d753d8eefb73933be857ebb77267c",
+    "docs/history/release-manifest.0.6.2-r20.json": "deccd258620ae0bc612287e1c2ac791e601f04bf5cf8f7b7105cb8869f7ff39d",
     "docs/images/customer-download-en.svg": "e0363b2242d1e0e4a415290a17d0c2b79956142a8f7ec0d1aa47e8089cd45000",
     "docs/images/document-generation-queued.png": "0b671b23d4f71097a20c231ca3b68a9b65e2d90736f8c4e8fa88573fc05d05a7",
     "docs/images/document-generation-ready.png": "5623ae5eea071c333c28aab49da64d1e81567a0bcdb9c648a8060d5a8892d81a",
@@ -60,12 +61,10 @@
     "docs/release.md": "bba733ecdda68eab116520d04d7def84ffae57db07969eb881dea813c37e4e48",
     "docs/security.md": "7354525b381c573283cc26e149b647460f264e11e146651bbf3d82be7293364d",
     "docs/use-cases.md": "c728724ebafc526f7f984299f03d08b32552fad0dd235f5c38c0921aedb4bbc8",
-    "llms.txt": "b9eb74a0bc5d62aa3cea7dbe763aa51f8a87f47ada4c99ecc301dd2552c697bd"
+    "llms.txt": "b9eb74a0bc5d62aa3cea7dbe763aa51f8a87f47ada4c99ecc301dd2552c697bd",
+    "package.json": "f255711010034a10ae8a3db66020ab8d37cf3c42bbc8328c36ed9ca8ac1ccf59"
   },
-  "releaseApproval": {
-    "version": "0.6.2",
-    "runtimeSource": "823104b07765aab1e324f3337472aed4ea0f42f9",
-    "docsRevision": 20,
-    "qualificationSha256": "484b6224539a3787f70f604e58ff902449f136f8db7210937126ab336cec2d00"
-  }
+  "status": "alpha-candidate-not-published",
+  "qualificationStatus": "pending-alpha-distribution",
+  "npmAvailability": "unverified"
 }
