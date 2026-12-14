@@ -9,21 +9,33 @@ import {createHash} from 'node:crypto';
 import {prepare, boundedRequest, github, verifyArchive, verifyArchiveBytes, hash, REPOSITORY, npmSemver,releaseTag,repositoryGithub,EXTERNAL_REPOSITORIES} from './prepare-suite.mjs';
 export const READBACK_POLLS=240; // 20min polling allowance at5s; bounded, never republish.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-// A prior intention is a publication barrier, not permission to retry.
+// Only an exact public TAR's HTTP404 is transient registry visibility.
+export class RegistryVisibilityPendingError extends Error {
+ constructor(){super('Registry TAR visibility pending (HTTP404); publication intent retained');this.name='RegistryVisibilityPendingError';}
+}
+// A prior intention is a publication barrier, not permission to retry native npm.
 export async function reconcilePackage(record,d){
  const current=await d.lookup();const state=await d.getState();
  const confirm=async(status,value)=>{assert.equal(value.dist?.integrity,record.integrity,'Existing registry integrity differs');await d.readback(value);await d.persistConfirmed();return {status};};
- if(current)return confirm('already-public',current);
+ const pending=detail=>Error(`Publication pending/uncertain${detail}; intent retained, reconcile registry without republishing`);
+ if(current){
+  for(let attempt=0;attempt<(d.polls??READBACK_POLLS);attempt++){
+   try{return await confirm('already-public',current);}catch(error){if(!(error instanceof RegistryVisibilityPendingError))throw error;}
+   await (d.sleep??sleep)(5000);
+  }
+  throw pending(' while public TAR visibility propagates');
+ }
  if(state.confirmed)throw Error('Previously confirmed version disappeared; operator reconciliation required');
  if(state.intent)throw Error('Previous publication intent pending/uncertain; never republish automatically');
  if(d.beforeIntent)await d.beforeIntent();
  await d.persistIntent(); // Must be durably acknowledged and read back before npm.
  let nativeError;try{await d.publish();}catch(e){nativeError=e;}
  for(let attempt=0;attempt<(d.polls??READBACK_POLLS);attempt++){
-  let value;try{value=await d.lookup();}catch{value=null;}
-  if(value)return confirm('confirmed',value);await (d.sleep??sleep)(5000);
+  const value=await d.lookup();
+  if(value){try{return await confirm('confirmed',value);}catch(error){if(!(error instanceof RegistryVisibilityPendingError))throw error;}}
+  await (d.sleep??sleep)(5000);
  }
- throw Error(`Publication pending/uncertain${nativeError?' after publish-phase error':''}; intent retained, reconcile registry without republishing`);
+ throw pending(nativeError?' after publish-phase error':'');
 }
 function identity(record,planSha256){return {schemaVersion:1,planSha256,package:record.name,version:record.version,sha256:record.sha256,integrity:record.integrity};}
 function assertIdentity(value,expected){for(const [k,v]of Object.entries(expected)){if(k==='planSha256'){assert.match(value[k]??'',/^[a-f0-9]{64}$/);continue;}assert.equal(value[k],v,`Persisted intention identity differs: ${k}`);}}
@@ -47,9 +59,9 @@ export function assertTagAdvance(version,current){
 export async function tagAdvance(record){
  const r=await boundedRequest(`https://registry.npmjs.org/-/package/${encodeURIComponent(record.name)}/dist-tags`);if(r.status===404)return;assert.equal(r.status,200,'Tag lookup failed; refuse publication');assertTagAdvance(record.version,JSON.parse(r.body)[record.tag]);
 }
-export async function registryReadback(record,value){
- assert.equal(value.dist?.integrity,record.integrity);const url=new URL(value.dist.tarball);assert.equal(url.origin,'https://registry.npmjs.org');const tar=await boundedRequest(url.href,{maxBytes:record.bytes});assert.equal(tar.status,200);assert.equal(tar.body.length,record.bytes);assert.equal(hash(tar.body),record.sha256);assert.equal('sha512-'+createHash('sha512').update(tar.body).digest('base64'),record.integrity);
- const tags=await boundedRequest(`https://registry.npmjs.org/-/package/${encodeURIComponent(record.name)}/dist-tags`);assert.equal(tags.status,200);assert.equal(JSON.parse(tags.body)[record.tag??'latest'],record.version,'Dist-tag differs; never move it automatically');
+export async function registryReadback(record,value,{request=boundedRequest}={}){
+ assert.equal(value.dist?.integrity,record.integrity);const url=new URL(value.dist.tarball);assert.equal(url.origin,'https://registry.npmjs.org');const tar=await request(url.href,{maxBytes:record.bytes});if(tar.status===404)throw new RegistryVisibilityPendingError();assert.equal(tar.status,200);assert.equal(tar.body.length,record.bytes);assert.equal(hash(tar.body),record.sha256);assert.equal('sha512-'+createHash('sha512').update(tar.body).digest('base64'),record.integrity);
+ const tags=await request(`https://registry.npmjs.org/-/package/${encodeURIComponent(record.name)}/dist-tags`);assert.equal(tags.status,200);assert.equal(JSON.parse(tags.body)[record.tag??'latest'],record.version,'Dist-tag differs; never move it automatically');
 }
 export function validatePublisherEnvironment(environment,npmVersion){
  assert.equal(npmVersion,'11.21.3','Exact npm toolchain required');
