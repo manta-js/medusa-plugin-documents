@@ -1,1 +1,32 @@
-{"schemaVersion":1,"enabled":false}
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "repository": "manta-js/medusa-plugin-documents",
+  "releaseId": 481875556,
+  "releaseTag": "standalone-1.1.0-alpha.1",
+  "sourceCommit": "007269ead9d8a9cd73547cbe6f6f721ffec0b711",
+  "qualification": {
+    "assetId": 880384476,
+    "sha256": "57eda9e8d1a58c0c1601e4ac866650a4b0540270efc491a7888200898746e28c"
+  },
+  "documentation": {
+    "preparedAt": "2026-12-14T13:05:45+00:00",
+    "branch": "docs/suite-1.1.0-beta.1",
+    "baseCommit": "590eafb786c736de6d0bb624871c22e0e0006c16",
+    "coverageSha256": "26c798ce3c2fbe7f5c366ccc3aaecd4698612c4e02582e4621e9ff6fdfa56132",
+    "diffSha256": "8b1b413479aca6acd201c9b9d30248818369fe6675b9864fd4bf97bf34931b33",
+    "owner": "manta-docs-owner"
+  },
+  "package": {
+    "name": "@mantajs/documents",
+    "version": "1.1.0-alpha.1",
+    "sha256": "147e93682f071cb9e64d30b51f13d51b36ba7d151d3eb0c28ec7f263b6436b08",
+    "integrity": "sha512-sL1SSERBceqCHBP28Lmpsn4qUmkNNbC3i0R+Tge+OBerFGYWVIbrjfXxxVwImUhABKsqrRSQadDAeavYnnszpw==",
+    "sourceCommit": "007269ead9d8a9cd73547cbe6f6f721ffec0b711",
+    "sourceTree": "d9e423d2365c65e75d6290ce833627922f53143f",
+    "filename": "mantajs-documents-1.1.0-alpha.1.tgz",
+    "assetId": 880377756,
+    "bytes": 11009365,
+    "tag": "alpha"
+  }
+}
