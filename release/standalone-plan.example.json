@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "enabled": false,
+  "repository": "manta-js/medusa-plugin-documents",
+  "releaseId": 1,
+  "releaseTag": "standalone-qualified-alpha-example",
+  "sourceCommit": "0000000000000000000000000000000000000000",
+  "qualification": {
+    "assetId": 99,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "documentation": {
+    "preparedAt": "REPLACE_WITH_ACTUAL_ISO_TIMESTAMP",
+    "branch": "docs/REPLACE-WITH-PREPARED-BRANCH",
+    "baseCommit": "0000000000000000000000000000000000000000",
+    "coverageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "owner": "REPLACE-OWNER"
+  },
+  "package": {
+    "name": "@mantajs/documents",
+    "version": "1.1.0-alpha.1",
+    "sourceCommit": "0000000000000000000000000000000000000000",
+    "sourceTree": "0000000000000000000000000000000000000000",
+    "filename": "mantajs-core-1.2.0.tgz",
+    "assetId": 100,
+    "bytes": 1,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "tag": "alpha"
+  }
+}

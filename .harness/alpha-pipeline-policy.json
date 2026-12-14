@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "required_checks": [
+    "Types",
+    "Qualité",
+    "Tests",
+    "Build",
+    "Dépendances",
+    "Secrets",
+    "Sécurité du code",
+    "Contrats Alpha",
+    "Migration froide Alpha",
+    "Installation froide Alpha",
+    "Licences",
+    "Archives exactes Alpha",
+    "Dry-run npm natif",
+    "Documentation embarquée",
+    "Connexion MCP documentaire"
+  ],
+  "required_audits": [
+    "security",
+    "performance",
+    "ci",
+    "code",
+    "components"
+  ],
+  "max_age_seconds": {
+    "Dépendances": 86400
+  }
+}

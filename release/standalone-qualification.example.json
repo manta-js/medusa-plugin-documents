@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "0000000000000000000000000000000000000000",
+  "status": "template-not-qualified",
+  "sanitized": true,
+  "qualification": {
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "checkedAt": "REPLACE_WITH_ACTUAL_ISO_TIMESTAMP",
+    "reviewer": "REPLACE-REVIEWER",
+    "profile": "alpha-artifact-pipeline-v1",
+    "checks": {
+      "coldInstall": "pending",
+      "coldMigration": "pending",
+      "contracts": "pending",
+      "secrets": "pending",
+      "licenses": "pending",
+      "dependencyAudit": "pending",
+      "artifactPack": "pending",
+      "nativePublisherDryRun": "pending"
+    }
+  },
+  "documentation": {
+    "preparedAt": "REPLACE_WITH_ACTUAL_ISO_TIMESTAMP",
+    "branch": "docs/REPLACE-WITH-PREPARED-BRANCH",
+    "baseCommit": "0000000000000000000000000000000000000000",
+    "coverageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "owner": "REPLACE-OWNER"
+  },
+  "package": {
+    "name": "@mantajs/documents",
+    "version": "1.1.0-alpha.1",
+    "sourceCommit": "0000000000000000000000000000000000000000",
+    "sourceTree": "0000000000000000000000000000000000000000",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "checks": {
+      "types": "pending",
+      "quality": "pending",
+      "tests": "pending",
+      "build": "pending",
+      "distribution": "pending",
+      "licenses": "pending",
+      "privacy": "pending"
+    },
+    "audit": {
+      "checkedAt": "REPLACE_WITH_ACTUAL_ISO_TIMESTAMP",
+      "expiresAt": "REPLACE_WITH_ACTUAL_ISO_TIMESTAMP",
+      "high": 0,
+      "critical": 0,
+      "scope": "runtime-and-application-peers-and-bundled"
+    }
+  }
+}

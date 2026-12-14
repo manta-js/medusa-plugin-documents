@@ -1,285 +1,66 @@
-name: Release
-
+name: Standalone npm release (qualified artifacts)
 on:
   push:
     branches: [main]
+    paths: [release/standalone-plan.json]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: documents-release
+  group: standalone-npm-release
   cancel-in-progress: false
-
-env:
-  CI: 'true'
-  MEDUSA_DISABLE_TELEMETRY: '1'
-
 jobs:
   prepare:
-    if: github.repository == 'manta-js/medusa-plugin-documents' && github.ref == 'refs/heads/main' && github.event.repository.private == false
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: write
-    outputs:
-      noop: ${{ steps.source.outputs.noop }}
-      tag: ${{ steps.prepare.outputs.tag }}
-      commit: ${{ steps.source.outputs.commit }}
-      integrity: ${{ steps.prepare.outputs.integrity }}
-      filename: ${{ steps.prepare.outputs.filename }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24.14.1'
-          package-manager-cache: false
-      - run: npm install --global npm@11.21.3 --ignore-scripts
-      - name: Validate version, documentation and immutable source
-        id: source
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: manta-js/medusa-plugin-documents
-        shell: bash
-        run: |
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          import crypto from 'node:crypto';
-          import {execFileSync} from 'node:child_process';
-          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
-          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
-          const pkg=read('package.json'), lock=read('package-lock.json'), docs=read('docs/release-manifest.json');
-          assert.equal(pkg.name,'@mantajs/documents');
-          assert.equal(pkg.repository.url,'git+https://github.com/manta-js/medusa-plugin-documents.git');assert.equal(pkg.publishConfig.access,'public');assert.equal(pkg.publishConfig.registry,'https://registry.npmjs.org');
-          assert.match(pkg.version,/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/);
-          assert.equal(lock.version,pkg.version); assert.equal(lock.packages[''].version,pkg.version);
-          assert.equal(docs.package,pkg.name); assert.equal(docs.version,pkg.version);
-          assert.equal(docs.releaseApproval.version,pkg.version);
-          assert.equal(docs.releaseApproval.runtimeSource,docs.runtimeSource);
-          assert.equal(docs.releaseApproval.docsRevision,docs.docsRevision);
-          assert.match(docs.releaseApproval.qualificationSha256,/^[a-f0-9]{64}$/);
-          assert.match(docs.runtimeSource,/^[a-f0-9]{40}$/);
-          const collect=p=>fs.readdirSync(p,{withFileTypes:true}).flatMap(e=>e.isDirectory()?collect(`${p}/${e.name}`):[`${p}/${e.name}`]);
-          const files=['AGENTS.md','LICENSE','README.md','llms.txt','CHANGELOG.md','RELEASING.md','THIRD_PARTY_NOTICES.md',...collect('docs').filter(p=>p!=='docs/release-manifest.json')].sort();
-          assert.deepEqual(Object.keys(docs.files).sort(),files,'Documentation inventory must be complete');
-          for(const [path,hash]of Object.entries(docs.files)) {
-            assert(!path.startsWith('/')&&!path.split('/').includes('..')&&!fs.lstatSync(path).isSymbolicLink());
-            assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex'),hash,`Stale documentation: ${path}`);
-          }
-          git('merge-base','--is-ancestor',docs.runtimeSource,'HEAD');
-          assert.equal(git('diff','--name-only',docs.runtimeSource,'HEAD','--','src','tests','tsconfig.json','tsconfig.admin.json','tsconfig.tests.json','eslint.config.mts'),'','Runtime changed: qualify it and update runtimeSource before releasing');
-          const qualified=JSON.parse(git('show',`${docs.runtimeSource}:package.json`));
-          const runtimePackage=value=>Object.fromEntries(Object.entries(value).filter(([key])=>!['version','files','publishConfig','bugs','homepage','repository','description','keywords','author','contributors','funding'].includes(key)));
-          assert.deepEqual(runtimePackage(pkg),runtimePackage(qualified),'Package runtime, build or validation scripts changed without qualification');
-          const oldLock=JSON.parse(git('show',`${docs.runtimeSource}:package-lock.json`));
-          oldLock.version=lock.version;oldLock.packages[''].version=lock.packages[''].version;assert.deepEqual(oldLock,lock,'Dependency lock changed without runtime qualification');
-          const tag=`v${pkg.version}`, head=git('rev-parse','HEAD');
-          let commit=head;
-          try {commit=git('rev-list','-n','1',tag);}catch{}
-          git('merge-base','--is-ancestor',commit,'HEAD');
-          assert.equal(git('diff','--name-only',commit,'HEAD','--','src','tests'),'','A runtime change needs a new package version');
-          const previous=JSON.parse(git('show',`${commit}:package.json`));assert.equal(previous.version,pkg.version,'Tag version does not match package');
-          assert.deepEqual(runtimePackage(pkg),runtimePackage(previous),'A runtime or build change needs a new version');
-          async function findRelease(tag){const matches=[];for(let page=1;page<=100;page++){const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases?per_page=100&page=${page}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});assert(r.ok,`GitHub release list failed: ${r.status}`);const items=await r.json();assert(Array.isArray(items));matches.push(...items.filter(item=>item.tag_name===tag));assert(matches.length<=1,'Duplicate releases for the same tag; refuse mutation');if(items.length<100)return matches[0]??null;}assert.fail('Release list pagination exceeded 100 pages');}
-          const release=await findRelease(tag);
-          let noop=false;
-          if(release&&!release.draft){
-            execFileSync('gh',['release','download',tag,'--pattern','release-manifest.json','--dir',`${process.env.RUNNER_TEMP}/current-release`],{stdio:'pipe'});
-            const published=read(`${process.env.RUNNER_TEMP}/current-release/release-manifest.json`);
-            assert.equal(published.source,commit);assert.equal(published.package,pkg.name);assert.equal(published.version,pkg.version);assert.equal(published.tag,tag);
-            const registry=await fetch(`https://registry.npmjs.org/${encodeURIComponent(pkg.name)}/${pkg.version}`,{cache:'no-store',headers:{'Cache-Control':'no-cache'}});assert(registry.ok,`npm lookup failed: ${registry.status}`);
-            assert.equal((await registry.json()).dist.integrity,published.integrity,'Existing npm version must match its release');noop=true;
-          }
-          if(!noop)assert.equal(commit,head,'Resume the original release workflow at its exact commit; do not move an existing tag');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT,`commit=${commit}\nnoop=${noop}\n`);
-          JS
-      - name: Check out the exact release commit
-        if: steps.source.outputs.noop != 'true'
-        env:
-          RELEASE_COMMIT: ${{ steps.source.outputs.commit }}
-        run: git checkout --detach "$RELEASE_COMMIT"
-      - if: steps.source.outputs.noop != 'true'
-        run: npm ci
-      - if: steps.source.outputs.noop != 'true'
-        run: npm run typecheck
-      - if: steps.source.outputs.noop != 'true'
-        run: npm run lint
-      - if: steps.source.outputs.noop != 'true'
-        run: npm run test:unit
-      - if: steps.source.outputs.noop != 'true'
-        run: npm run build
-      - name: Pack and prepare GitHub release
-        id: prepare
-        if: steps.source.outputs.noop != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: manta-js/medusa-plugin-documents
-          RELEASE_COMMIT: ${{ steps.source.outputs.commit }}
-        shell: bash
-        run: |
-          git diff --quiet
-          test -z "$(git ls-files --others --exclude-standard)"
-          mkdir -p "$RUNNER_TEMP/package"
-          npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP/package" > "$RUNNER_TEMP/pack.json"
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';import assert from 'node:assert/strict';import crypto from 'node:crypto';import {execFileSync} from 'node:child_process';
-          const pkg=JSON.parse(fs.readFileSync('package.json','utf8')), [pack]=JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/pack.json`,'utf8'));
-          const tag=`v${pkg.version}`, filename=pack.filename, file=`${process.env.RUNNER_TEMP}/package/${filename}`;
-          assert(pack.files.some(f=>f.path==='.medusa/server/src/index.js'));
-          // Only the installed runtime dependency closure of ExcelJS may be bundled.
-          // Compare with the published dependency inventories using the pinned npm, never arbitrary node_modules files.
-          assert.deepEqual(pkg.bundleDependencies,['exceljs']);
-          const roots=new Map(), repository=fs.realpathSync('.'), inventoryCache=fs.mkdtempSync(`${process.env.RUNNER_TEMP}/bundle-inventory-cache-`);
-          function dependency(name,from,optional=false){
-            assert.match(name,/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i);
-            let parent=from;
-            while(parent.startsWith(repository)){
-              const candidate=`${parent}/node_modules/${name}`;
-              if(fs.existsSync(`${candidate}/package.json`)){
-                assert(!fs.lstatSync(candidate).isSymbolicLink(),'Bundled dependency cannot be a symlink');
-                const root=candidate.slice(repository.length+1);
-                assert(root.startsWith('node_modules/'),'Bundled dependency escaped node_modules');
-                if(roots.has(root))return;
-                const manifest=JSON.parse(fs.readFileSync(`${candidate}/package.json`,'utf8'));
-                assert.equal(manifest.name,name);
-                assert.match(manifest.version,/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
-                roots.set(root,{name,version:manifest.version,files:null});
-                for(const child of Object.keys(manifest.dependencies??{}))dependency(child,candidate,Object.hasOwn(manifest.optionalDependencies??{},child));
-                for(const child of Object.keys(manifest.optionalDependencies??{}))if(!Object.hasOwn(manifest.dependencies??{},child))dependency(child,candidate,true);
-                return;
-              }
-              const next=parent.slice(0,parent.lastIndexOf('/'));if(next===parent)break;parent=next;
-            }
-            assert(optional,`Missing bundled runtime dependency: ${name}`);
-          }
-          dependency('exceljs',repository);
-          for(const [root,info]of roots){
-            const [inventory]=JSON.parse(execFileSync('npm',['pack',`${info.name}@${info.version}`,'--dry-run','--ignore-scripts','--json','--cache',inventoryCache],{encoding:'utf8',maxBuffer:32*1024*1024}));
-            // Older registry tarballs (notably DefinitelyTyped) can retain a non-package archive root.
-            let prefix='';
-            if(!inventory.files.some(f=>f.path==='package.json')){
-              const manifests=inventory.files.filter(f=>f.path.endsWith('/package.json')).sort((a,b)=>a.path.length-b.path.length);
-              assert(manifests.length,'Published dependency inventory has no package manifest');
-              prefix=manifests[0].path.slice(0,-'package.json'.length);
-              assert(inventory.files.every(f=>f.path.startsWith(prefix)),`Inconsistent published archive root: ${info.name}`);
-            }
-            info.files=new Set(inventory.files.map(f=>f.path.slice(prefix.length)).filter(path=>path&&!path.startsWith('node_modules/')).map(path=>`${root}/${path}`));
-            assert(pack.files.some(f=>f.path===`${root}/package.json`),`Runtime dependency missing from bundle: ${root}`);
-          }
-          const bundleRoots=[...roots.keys()].sort((a,b)=>b.length-a.length);
-          for(const entry of pack.files){
-            const path=entry.path;
-            assert(!path.startsWith('/')&&!path.split('/').includes('..')&&!path.includes('\\'),'Unsafe archive path');
-            assert(!/(^|\/)(?:\.env(?:\..*)?|\.npmrc|\.git|id_rsa|id_ed25519|[^/]*\.(?:pem|key))$/i.test(path),`Private file in archive: ${path}`);
-            if(path.startsWith('node_modules/')){
-              const root=bundleRoots.find(root=>path.startsWith(`${root}/`));
-              assert(root&&roots.get(root).files.has(path),`Unexpected bundled dependency file: ${path}`);
-            }else assert(path.startsWith('.medusa/server/src/')||path.startsWith('docs/')||['package.json','README.md','AGENTS.md','LICENSE','llms.txt','CHANGELOG.md','RELEASING.md','THIRD_PARTY_NOTICES.md','src/ui/styles.css'].includes(path),`Unexpected package file: ${path}`);
-          }
-          // npm's bundled summary lists top-level packages; nested packages are checked by files above.
-          assert.deepEqual([...new Set(pack.bundled)].sort(),[...new Set([...roots.entries()].filter(([root])=>!root.includes('/node_modules/')).map(([,info])=>info.name))].sort(),'npm bundled inventory differs from the top-level ExcelJS runtime closure');
-          // Install the exact tarball without source overrides or a warm dependency cache.
-          // The application supplies Medusa peers; this gate audits the Documents runtime dependencies.
-          const consumer=fs.mkdtempSync(`${process.env.RUNNER_TEMP}/tarball-consumer-`),cache=fs.mkdtempSync(`${process.env.RUNNER_TEMP}/tarball-consumer-cache-`);
-          fs.writeFileSync(`${consumer}/package.json`,JSON.stringify({name:'documents-release-consumer',version:'1.0.0',private:true}));
-          execFileSync('npm',['install',file,'--omit=dev','--ignore-scripts','--legacy-peer-deps','--no-fund','--no-audit','--cache',cache],{cwd:consumer,stdio:'inherit'});
-          execFileSync('npm',['audit','--omit=dev','--audit-level=high','--cache',cache],{cwd:consumer,stdio:'inherit'});
-          const docs=JSON.parse(fs.readFileSync('docs/release-manifest.json','utf8'));for(const path of Object.keys(docs.files))assert(pack.files.some(f=>f.path===path),`Documented file missing from archive: ${path}`);
-          const changelog=fs.readFileSync('CHANGELOG.md','utf8'), heading=`## ${pkg.version}\n`, start=changelog.indexOf(heading);assert(start>=0,'Missing version changelog');
-          const notes=changelog.slice(start+heading.length).split('\n## ')[0].trim();assert(notes.length>=40,'Release notes must describe the change');
-          fs.writeFileSync(`${process.env.RUNNER_TEMP}/notes.md`,notes+'\n');
-          const hash=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-          const manifest={schemaVersion:1,package:pkg.name,version:pkg.version,tag,source:process.env.RELEASE_COMMIT,filename,sha256:hash,integrity:pack.integrity};
-          const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8'}).trim();
-          async function findRelease(tag){const matches=[];for(let page=1;page<=100;page++){const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases?per_page=100&page=${page}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});assert(r.ok,`GitHub release list failed: ${r.status}`);const items=await r.json();assert(Array.isArray(items));matches.push(...items.filter(item=>item.tag_name===tag));assert(matches.length<=1,'Duplicate releases for the same tag; refuse mutation');if(items.length<100)return matches[0]??null;}assert.fail('Release list pagination exceeded 100 pages');}
-          const lookup=()=>findRelease(tag);
-          const tagRef=`repos/${process.env.GITHUB_REPOSITORY}/git/ref/tags/${tag}`;
-          async function tagCommit(){const r=await fetch(`https://api.github.com/${tagRef}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});if(r.status===404)return null;assert(r.ok,`Tag lookup failed: ${r.status}`);let object=(await r.json()).object;for(let i=0;i<5&&object.type==='tag';i++){object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/tags/${object.sha}`,'--header','Cache-Control: no-cache')).object;}assert.equal(object.type,'commit');return object.sha;}
-          const visible=async(read,label)=>{for(let attempt=0;attempt<8;attempt++){const value=await read();if(value!==null)return value;if(attempt<7)await new Promise(r=>setTimeout(r,2000));}assert.fail(`${label} did not become visible after 8 checks; rerun the original release workflow`);};
-          const existingTag=await tagCommit();
-          if(!existingTag)gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/refs`,'--method','POST','--field',`ref=refs/tags/${tag}`,'--field',`sha=${process.env.RELEASE_COMMIT}`);
-          assert.equal(existingTag??await visible(tagCommit,'Release tag'),process.env.RELEASE_COMMIT,'Release tag must point to the exact inspected commit');
-          let release=await lookup();
-          if(!release){const args=['api',`repos/${process.env.GITHUB_REPOSITORY}/releases`,'--method','POST','--field',`tag_name=${tag}`,'--field',`target_commitish=${process.env.RELEASE_COMMIT}`,'--field','draft=true','--field',`name=${tag}`,'--field',`body=@${process.env.RUNNER_TEMP}/notes.md`];if(pkg.version.includes('-'))args.push('--field','prerelease=true');const created=JSON.parse(gh(...args));assert(Number.isInteger(created.id),'Release creation did not return an ID');release=await visible(async()=>{const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases/${created.id}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});if(r.status===404)return null;assert(r.ok,`GitHub release ID lookup failed: ${r.status}`);const result=await r.json();assert.equal(result.id,created.id);assert.equal(result.tag_name,tag);return result;},'Draft release');}
-          assert.equal(release.target_commitish,process.env.RELEASE_COMMIT,'Existing draft release has a different target; never retarget it implicitly');
-          if(release.assets.some(a=>a.name==='release-manifest.json')){
-            fs.mkdirSync(`${process.env.RUNNER_TEMP}/existing`,{recursive:true});gh('release','download',tag,'--pattern','release-manifest.json','--dir',`${process.env.RUNNER_TEMP}/existing`);
-            assert.deepEqual(JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/existing/release-manifest.json`,'utf8')),manifest,'An existing release must retain the exact source and archive');
-          } else {
-            assert(release.draft,'Cannot add unqualified files to an already published release');fs.writeFileSync(`${process.env.RUNNER_TEMP}/release-manifest.json`,JSON.stringify(manifest,null,2)+'\n');
-            if(!release.assets.some(a=>a.name===filename))gh('release','upload',tag,file);
-            gh('release','upload',tag,`${process.env.RUNNER_TEMP}/release-manifest.json`);
-          }
-          fs.appendFileSync(process.env.GITHUB_OUTPUT,`tag=${tag}\nintegrity=${pack.integrity}\nfilename=${filename}\n`);
-          JS
-
-  publish:
-    needs: prepare
-    if: needs.prepare.result == 'success' && needs.prepare.outputs.noop != 'true' && vars.NPM_PUBLISH_ENABLED == 'true' && github.event.repository.private == false
+    if: (github.repository == 'manta-js/medusa-plugin-bank-transfer' || github.repository == 'manta-js/medusa-plugin-documents') && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+      digest: ${{ steps.gate.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with: {node-version: '24.14.1', package-manager-cache: false}
+      - name: Pin native npm and its exact semantic-version tooling
+        run: npm install --global npm@11.21.3 --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Test release contracts (synthetic transport, no publication)
+        run: node --test release/tests/standalone.test.mjs
+      - name: Validate exact qualified archives (no rebuild or upload)
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_EVENT_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+        shell: bash
+        run: |
+          node release/standalone.mjs prepare release/standalone-plan.json "$RUNNER_TEMP/standalone-prepare"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const file=`${process.env.RUNNER_TEMP}/standalone-prepare/READY.json`;
+          const r=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):null;
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,`enabled=${!!r}\ndigest=${r?.planSha256??''}\n`);
+          JS
+  publish:
+    needs: prepare
+    # Unset/false blocks OIDC publication. The environment is configured externally.
+    if: needs.prepare.outputs.enabled == 'true' && vars.STANDALONE_NPM_RELEASE_ENABLED == 'true'
+    environment: npm-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: write
       id-token: write
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ needs.prepare.outputs.commit }}
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24.14.1'
-          registry-url: https://registry.npmjs.org
-          package-manager-cache: false
-      - run: npm install --global npm@11.21.3 --ignore-scripts
-      - name: Publish the inspected archive and finish the release
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {ref: '${{ github.sha }}', fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with: {node-version: '24.14.1', package-manager-cache: false}
+      - name: Pin native OIDC-capable npm (no project lifecycle)
+        run: npm install --global npm@11.21.3 --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Revalidate inputs, persist intention, publish exact TAR, reconcile registry
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: manta-js/medusa-plugin-documents
-          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-          RELEASE_COMMIT: ${{ needs.prepare.outputs.commit }}
-          EXPECTED_INTEGRITY: ${{ needs.prepare.outputs.integrity }}
-          ARCHIVE_FILENAME: ${{ needs.prepare.outputs.filename }}
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/release"
-          gh release download "$RELEASE_TAG" --pattern "$ARCHIVE_FILENAME" --pattern release-manifest.json --dir "$RUNNER_TEMP/release"
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';import assert from 'node:assert/strict';import crypto from 'node:crypto';import {execFileSync} from 'node:child_process';
-          const dir=`${process.env.RUNNER_TEMP}/release`,manifest=JSON.parse(fs.readFileSync(`${dir}/release-manifest.json`,'utf8')),file=`${dir}/${process.env.ARCHIVE_FILENAME}`;
-          assert.equal(manifest.source,process.env.RELEASE_COMMIT);assert.equal(manifest.tag,process.env.RELEASE_TAG);assert.equal(manifest.filename,process.env.ARCHIVE_FILENAME);assert.equal(manifest.integrity,process.env.EXPECTED_INTEGRITY);
-          const bytes=fs.readFileSync(file);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),manifest.sha256);assert.equal('sha512-'+crypto.createHash('sha512').update(bytes).digest('base64'),manifest.integrity);
-          const url=`https://registry.npmjs.org/${encodeURIComponent(manifest.package)}/${manifest.version}`;
-          async function lookup(){const response=await fetch(url,{cache:'no-store',headers:{'Cache-Control':'no-cache'}});if(response.status===404)return null;assert(response.ok,`npm lookup failed: ${response.status}`);return response.json();}
-          const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8'}).trim();
-          const checkTag=()=>{let object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/ref/tags/${manifest.tag}`,'--header','Cache-Control: no-cache')).object;for(let i=0;i<5&&object.type==='tag';i++)object=JSON.parse(gh('api',`repos/${process.env.GITHUB_REPOSITORY}/git/tags/${object.sha}`,'--header','Cache-Control: no-cache')).object;assert.equal(object.type,'commit');assert.equal(object.sha,manifest.source,'Release tag changed; refuse publication');};
-          checkTag();
-          let current=await lookup();
-          async function findRelease(tag){const matches=[];for(let page=1;page<=100;page++){const r=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases?per_page=100&page=${page}`,{cache:'no-store',headers:{'Cache-Control':'no-cache',Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});assert(r.ok,`GitHub release list failed: ${r.status}`);const items=await r.json();assert(Array.isArray(items));matches.push(...items.filter(item=>item.tag_name===tag));assert(matches.length<=1,'Duplicate releases for the same tag; refuse mutation');if(items.length<100)return matches[0]??null;}assert.fail('Release list pagination exceeded 100 pages');}
-          const prepared=await findRelease(manifest.tag);assert(prepared,'Release disappeared');assert.equal(prepared.target_commitish,manifest.source,'Release target changed');
-          if(!current){
-            // Persist intent before npm: a retry cannot know whether an interrupted publish was accepted.
-            const receipt='npm-publication-attempt.json',receiptFile=`${dir}/${receipt}`;
-            if(prepared.assets.some(asset=>asset.name===receipt)){
-              const receiptDir=`${dir}/publication-attempt`;fs.mkdirSync(receiptDir,{recursive:true});
-              gh('release','download',manifest.tag,'--pattern',receipt,'--dir',receiptDir);
-              assert.deepEqual(JSON.parse(fs.readFileSync(`${receiptDir}/${receipt}`,'utf8')),manifest,'Publication attempt must retain the exact source and archive');
-            }else{
-              assert(prepared.draft,'Cannot start npm publication from an already published release');
-              fs.writeFileSync(receiptFile,JSON.stringify(manifest,null,2)+'\n');
-              gh('release','upload',manifest.tag,receiptFile);
-              const {releaseTag}=await import('./scripts/release-tag.mjs');
-              execFileSync('npm',['publish',file,'--ignore-scripts','--access','public','--tag',releaseTag(manifest.version)],{stdio:'inherit'});
-            }
-          }
-          for(let attempt=0;!current&&attempt<60;attempt++){await new Promise(r=>setTimeout(r,5000));current=await lookup();}
-          assert(current,'npm has not made the version available yet; rerun this workflow to reconcile');assert.equal(current.dist.integrity,manifest.integrity,'An existing npm version differs; never overwrite it');
-          checkTag();const release=await findRelease(manifest.tag);assert(release,'Release disappeared');assert.equal(release.target_commitish,manifest.source,'Release target changed');
-          execFileSync('gh',['release','edit',manifest.tag,'--draft=false'],{stdio:'inherit'});checkTag();
-          console.log(`Published ${manifest.package}@${manifest.version}; registry integrity verified`);
-          JS
+          GITHUB_EVENT_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+          STANDALONE_NPM_RELEASE_ENABLED: ${{ vars.STANDALONE_NPM_RELEASE_ENABLED }}
+          EXPECTED_PLAN_SHA256: ${{ needs.prepare.outputs.digest }}
+        run: node release/standalone.mjs publish release/standalone-plan.json "$RUNNER_TEMP/standalone-publish"

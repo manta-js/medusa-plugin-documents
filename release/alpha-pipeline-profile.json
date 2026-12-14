@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "alpha-artifact-pipeline-v1",
+  "scope": "Exact coordinated Alpha artifacts and install/build/package/publication pipeline only",
+  "requiredChecks": {
+    "coldInstall": "Fresh CLI and backend consumer installation from exact archives, empty caches and no manufacturing overrides",
+    "coldMigration": "Migrations on disposable new/upgrade backends with data/link preservation, no human demo reset",
+    "contracts": "Public entry points, exact dependency/peer pins, ordered 10 workspaces plus two exact external identities, CLI 11 vendors",
+    "secrets": "Secret and privacy inspection of candidate sources and exact distributed files",
+    "licenses": "Exact bundled/runtime dependency inventory and notices",
+    "dependencyAudit": "Fresh runtime + supplied application peers + bundled audits, no high/critical; publisher toolchain findings retain a separately reviewed bounded disposition",
+    "artifactPack": "Exact owned bytes, digests, safe TAR profile and fresh qualified source binding",
+    "nativePublisherDryRun": "Native pinned npm dry-run on final exact TARs, isolated configuration and lifecycle disabled; actual publication still requires durable intent and registry readback"
+  },
+  "retainedRequirements": [
+    "Existing per-package types/quality/tests/build/distribution/licenses/privacy qualification",
+    "Existing fresh dependency audit and exact source/archive/metadata checks",
+    "Unchanged global quality policy and Beta acceptance policy"
+  ],
+  "explicitlyPending": [
+    "Exhaustive functional acceptance after Alpha deployment",
+    "Official 1.1.0-beta.1 promotion requires user GO",
+    "Official documentation publication requires Beta GO"
+  ],
+  "activationDefault": "disabled",
+  "reviewStatus": "candidate-requires-independent-scope-and-evidence-review",
+  "harnessPolicy": ".harness/alpha-pipeline-policy.json",
+  "dryRunLimit": "Native dry-run proves neither account permission nor OIDC. Actual native publication, exact registry readback and Alpha deployment stay pending until separately completed.",
+  "requiredAuditAxes": {
+    "security": "Fresh source/secret/runtime and publisher-input review on exact candidate; any bounded toolchain disposition needs independent review",
+    "performance": "Bounded package/install/build resource observations; exhaustive business performance remains pending after Alpha",
+    "ci": "Read exact provider triggers and environments; native dry-run and durable-intent contracts; real OIDC and publication results remain pending",
+    "code": "Review consolidated release and CLI behavior, dependency graph and failure/recovery contracts",
+    "components": "Review exact private source identities, all12 distributables and bundled dependency/license inventories"
+  }
+}
