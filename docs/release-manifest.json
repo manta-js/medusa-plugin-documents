@@ -61,8 +61,7 @@
     "docs/release.md": "bba733ecdda68eab116520d04d7def84ffae57db07969eb881dea813c37e4e48",
     "docs/security.md": "7354525b381c573283cc26e149b647460f264e11e146651bbf3d82be7293364d",
     "docs/use-cases.md": "c728724ebafc526f7f984299f03d08b32552fad0dd235f5c38c0921aedb4bbc8",
-    "llms.txt": "b9eb74a0bc5d62aa3cea7dbe763aa51f8a87f47ada4c99ecc301dd2552c697bd",
-    "package.json": "f255711010034a10ae8a3db66020ab8d37cf3c42bbc8328c36ed9ca8ac1ccf59"
+    "llms.txt": "b9eb74a0bc5d62aa3cea7dbe763aa51f8a87f47ada4c99ecc301dd2552c697bd"
   },
   "status": "alpha-candidate-not-published",
   "qualificationStatus": "pending-alpha-distribution",
