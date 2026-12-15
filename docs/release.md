@@ -1,13 +1,13 @@
-# Documents 1.1.0-beta.1 — local candidate
+# Documents 1.1.0-alpha.3 — local candidate
 
-Documents 1.1.0-beta.1 targets exactly Medusa 2.23.1 and Medusa UI 4.3.1. This candidate is not published. Its native npm lock, types, lint, unit tests, Medusa build, archive and application qualification must pass before promotion. Do not install the public 0.6.2 package into this profile by bypassing its peers.
+Documents 1.1.0-alpha.3 targets exactly Medusa 2.23.1 and Medusa UI 4.3.1. This candidate is not published. Its native npm lock, types, lint, unit tests, Medusa build, archive and application qualification must pass before promotion. Do not install the public 0.6.2 package into this profile by bypassing its peers.
 
 ## Candidate changes
 
 - Align the development and peer dependency profiles with Medusa 2.23.1 and UI 4.3.1 without widening the supported version range.
 - Retain the document APIs, engines, bundled patched ExcelJS runtime and third-party notices.
 
-The historical release approval for 0.6.2 does not qualify 1.1.0-beta.1. No new release approval is recorded until the exact candidate has been verified.
+The historical release approval for 0.6.2 does not qualify 1.1.0-alpha.3. No new release approval is recorded until the exact candidate has been verified.
 
 ## Historical 0.6.2 release reference
 
@@ -45,7 +45,7 @@ Templates, data sources, business permissions, Order/Customer relationships and 
 
 ## Prepare a fresh installation
 
-1. Install the exact qualified `@mantajs/documents@1.1.0-beta.1` candidate archive in your Medusa application with npm; the historical 0.6.2 receipt does not qualify it.
+1. Install the exact qualified `@mantajs/documents@1.1.0-alpha.3` candidate archive in your Medusa application with npm; the historical 0.6.2 receipt does not qualify it.
 2. Follow [installation](installation.md) to configure a compatible Medusa application, native durable workers and File storage. Deploy the same application build and template versions to API and worker.
 3. Run native Medusa migrations to create the document job tables. Configure private File isolation and native Admin permissions before accepting requests.
 4. Verify admission, Ready/download, a failed request, cancellation/retry, requester-only toasts and any dependent parent workflow. Check public/private File access with the application’s actual roles.

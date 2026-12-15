@@ -1,6 +1,6 @@
 # Compatibility and integration boundaries
 
-The local 1.1.0-beta.1 candidate targets the exact Medusa profile below. It is not published or qualified yet. The public 0.6.2 package retains its Medusa `2.23.0` / UI `4.3.0` peers and does not satisfy this candidate profile.
+The local 1.1.0-alpha.3 candidate targets the exact Medusa profile below. It is not published or qualified yet. The public 0.6.2 package retains its Medusa `2.23.0` / UI `4.3.0` peers and does not satisfy this candidate profile.
 
 ## Candidate reference profile
 

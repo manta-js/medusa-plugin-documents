@@ -2,7 +2,7 @@
 
 [Coordinated Beta features and migration limits](docs/beta-1.md)
 
-Suite candidate: `@mantajs/documents@1.1.0-beta.1` for Medusa 2.23.1; not published or generally qualified by this offline guide.
+Suite candidate: `@mantajs/documents@1.1.0-alpha.3` for Medusa 2.23.1; not published or generally qualified by this offline guide.
 
 [Documentation](docs/index.md) · [Medusa plugins](https://mantajs.com/docs/)
 
