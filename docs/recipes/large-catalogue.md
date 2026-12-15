@@ -193,4 +193,4 @@ A separate native catalogue validation generated 10,000 products/images from a 2
 
 ## Download the stored File
 
-Return the admitted document ID, follow status and use the authenticated [download endpoint](https://docs.mantajs.com/docs/medusa-plugins/documents/api/) after Ready. The browser receives a stored Medusa File, never a worker path. For a customer route, enforce [application ownership checks](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/customer-download/). Requester attribution and optional requester-only completion toasts apply to these jobs too.
+Return the admitted document ID, follow status and use the authenticated [download endpoint](../api.md) after Ready. The browser receives a stored Medusa File, never a worker path. For a customer route, enforce [application ownership checks](customer-download.md). Requester attribution and optional requester-only completion toasts apply to these jobs too.

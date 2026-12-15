@@ -1,6 +1,6 @@
 # Compatibility and integration boundaries
 
-The local 0.6.3 candidate targets the exact Medusa profile below. It is not published or qualified yet. The public 0.6.2 package retains its Medusa `2.23.0` / UI `4.3.0` peers and does not satisfy this candidate profile.
+The local 1.1.0-beta.1 candidate targets the exact Medusa profile below. It is not published or qualified yet. The public 0.6.2 package retains its Medusa `2.23.0` / UI `4.3.0` peers and does not satisfy this candidate profile.
 
 ## Candidate reference profile
 
@@ -15,7 +15,7 @@ The local 0.6.3 candidate targets the exact Medusa profile below. It is not publ
 | Declared npm toolchain | `11.21.3` |
 | TypeScript | `6.0.3` |
 
-One package exposes the React PDF, pdfme JSON/JSX, pdfmake and ExcelJS factories. Business templates select their engine and retain its native layout type. The template-first server API coexists with the existing provider admission contract. Public entry points and compatibility adapters are listed in [extensions](https://docs.mantajs.com/docs/medusa-plugins/documents/extensions/).
+One package exposes the React PDF, pdfme JSON/JSX, pdfmake and ExcelJS factories. Business templates select their engine and retain its native layout type. The template-first server API coexists with the existing provider admission contract. Public entry points and compatibility adapters are listed in [extensions](extensions.md).
 
 Use the declared peer versions when installing into a Medusa application. Do not bypass conflicts with `--force` or `--legacy-peer-deps`. Other Medusa/UI patch releases, operating systems and storage adapters require application verification rather than an assumed compatibility claim.
 

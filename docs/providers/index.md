@@ -32,14 +32,14 @@ export const invoice = defineDocumentTemplate({
 
 The template's layout uses the chosen engine's native language. React PDF components, PDFme schemas, PDFMake definitions and Excel sheets remain distinct authoring models. Changing a business template's engine means adapting its layout, while its application integration can keep calling that template with the same business data.
 
-Export template declarations from `src/documents/` and use the application's normal build. Keep the same application build and retained template revisions on the API and worker. The [order integration recipe](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/) supplies the complete plugin configuration, route and button. Additional engines can implement the [provider extension contract](https://docs.mantajs.com/docs/medusa-plugins/documents/extensions/#implement-another-provider).
+Export template declarations from `src/documents/` and use the application's normal build. Keep the same application build and retained template revisions on the API and worker. The [order integration recipe](../recipes/order-documents.md) supplies the complete plugin configuration, route and button. Additional engines can implement the [provider extension contract](../extensions.md#implement-another-provider).
 
 ## Engine guides
 
-[React PDF](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/react-pdf/)
+[React PDF](react-pdf.md)
 
-[PDFMake](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/pdfmake/)
+[PDFMake](pdfmake.md)
 
-[PDFme](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/pdfme/)
+[PDFme](pdfme.md)
 
-[Excel and CSV templates](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/excel/)
+[Excel and CSV templates](excel.md)

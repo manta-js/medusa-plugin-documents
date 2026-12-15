@@ -4,7 +4,7 @@
 
 ## Start
 
-[Documentation](https://docs.mantajs.com/docs/medusa-plugins/documents/) · [Medusa plugins](https://docs.mantajs.com/docs/medusa-plugins/)
+[Documentation](docs/index.md) · [Medusa plugins](https://mantajs.com/docs/)
 
 - [Overview](docs/index.md)
 - [Installation and configuration](docs/installation.md)
@@ -24,3 +24,4 @@
 - [Large XLSX/PDF catalogues](docs/recipes/large-catalogue.md): immutable snapshot references, paged application sources and explicit memory/image budgets.
 
 For custom isolated XLSX adapters, resolve `workbookModulePath` with `require.resolve("@mantajs/documents/providers/excel/workbook")`. The npm archive includes the patched ExcelJS runtime dependency closure through standard `bundleDependencies`; GitHub distributes source code.
+- [Coordinated Beta features and migration limits](docs/beta-1.md): Current scope, upgrade limits and proof boundaries.

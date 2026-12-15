@@ -1,6 +1,6 @@
 # Integrating Documents
 
-[Documentation](https://docs.mantajs.com/docs/medusa-plugins/documents/) · [Medusa plugins](https://docs.mantajs.com/docs/medusa-plugins/)
+[Documentation](docs/index.md) · [Medusa plugins](https://mantajs.com/docs/)
 
 Use [the overview](docs/index.md) and [installation](docs/installation.md) to register `@mantajs/documents`. This package provides asynchronous document generation, built-in React PDF, PDFMake, PDFme and Excel engines and a generic Documents Admin page. The consuming application owns templates, datasets and business permissions.
 

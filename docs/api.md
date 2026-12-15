@@ -158,7 +158,7 @@ export const createSummaryWorkflow = createWorkflow(
 
 `awaitDocumentJobStep` suspends the native workflow and resumes it with `job_id`, `status: 'ready'`, `file_id`, `checksum`, `mime_type` and `byte_size`. A failed or cancelled document fails the waiting parent step. Place an application-owned notification, webhook or attachment step after it. To react independently of a waiting workflow, subscribe to the native `document.ready` event. See the completion-event reference and notification recipe.
 
-For fire and forget, submit the job without adding the await step. There is no `forceSync` mode. HTTP response timing belongs to the calling route. Set parent workflow retention long enough for the configured continuation window; see [operations](https://docs.mantajs.com/docs/medusa-plugins/documents/operations/).
+For fire and forget, submit the job without adding the await step. There is no `forceSync` mode. HTTP response timing belongs to the calling route. Set parent workflow retention long enough for the configured continuation window; see [operations](operations.md).
 
 ## Template catalogue compatibility API
 
@@ -178,7 +178,7 @@ Rendering failures are document states rather than a replacement admission respo
 
 Import `DOCUMENT_READY_EVENT` and `DocumentReadyEventData` from `@mantajs/documents`. The event name is `document.ready`, with payload `{ job_id: string, file_id: string }`. It is published after successful storage and committed Ready, with retryable at-least-once delivery. Subscribers deduplicate by `job_id`.
 
-[Complete subscriber and Admin notification recipe](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/notification/).
+[Complete subscriber and Admin notification recipe](recipes/notification.md).
 
 ## Requester context and Admin settings
 

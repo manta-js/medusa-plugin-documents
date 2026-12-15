@@ -16,7 +16,7 @@ Actual PDF produced by the template below, opened from the Ready row.
 
 ## Before you start
 
-Use a compatible Medusa application with a running API, durable workers and a working private File provider. API and worker use the same application build and template versions. See [compatibility](https://docs.mantajs.com/docs/medusa-plugins/documents/compatibility/) and [deployment](https://docs.mantajs.com/docs/medusa-plugins/documents/operations/) for the runtime setup.
+Use a compatible Medusa application with a running API, durable workers and a working private File provider. API and worker use the same application build and template versions. See [compatibility](compatibility.md) and [deployment](operations.md) for the runtime setup.
 
 ## 1. Install Documents
 
@@ -212,4 +212,4 @@ export const config = defineWidgetConfig({ zone: "documents.list" })
 
 Rebuild and start the application using its normal deployment process. Open Documents in Medusa Admin and click Generate document in the new widget. The row appears as Queued or in progress, then becomes Ready automatically. Open the row to preview the PDF, then use Download.
 
-[Understand fire and forget and workflow continuation](https://docs.mantajs.com/docs/medusa-plugins/documents/learn/). To generate documents beside a business record, follow [Documents on an order](https://docs.mantajs.com/docs/medusa-plugins/documents/recipes/order-documents/).
+[Understand fire and forget and workflow continuation](learn.md). To generate documents beside a business record, follow [Documents on an order](recipes/order-documents.md).

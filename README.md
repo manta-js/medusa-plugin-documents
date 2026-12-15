@@ -1,6 +1,10 @@
 # Generate PDF, Excel and CSV documents in Medusa
 
-[Documentation](https://docs.mantajs.com/docs/medusa-plugins/documents/) · [Medusa plugins](https://docs.mantajs.com/docs/medusa-plugins/)
+[Coordinated Beta features and migration limits](docs/beta-1.md)
+
+Suite candidate: `@mantajs/documents@1.1.0-beta.1` for Medusa 2.23.1; not published or generally qualified by this offline guide.
+
+[Documentation](docs/index.md) · [Medusa plugins](https://mantajs.com/docs/)
 
 Documents generates PDFs, Excel workbooks (XLSX) and CSV exports in Medusa from your business templates and data. Author an invoice with PDFMake, a catalogue with React PDF, a positioned form with PDFme or a line sheet with Excel. All four rendering engines are included and can run together.
 
@@ -10,7 +14,7 @@ Building document generation into a store means handling more than the file itse
 
 Each template declares its rendering engine, format, version, tags and layout. Your application calls that template with its business data; Documents handles background generation and stores the result through Medusa File. It works independently of Manta's B2B packages and supports additional rendering engines.
 
-[Generate your first document](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/)
+[Generate your first document](docs/installation.md)
 
 ## Generate the documents your business needs
 
@@ -54,7 +58,7 @@ Illustrated example. Read-only spreadsheet preview with five product images
 
 The same library can hold a public product catalogue and a private sales workbook. Give a buyer an illustrated Excel line sheet with five product photographs, SKUs and prices, or export a text-only CSV for another system. PDF pages and supported spreadsheet content can be reviewed in the Admin preview.
 
-[Explore the Products and Summary worksheets](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/excel/#review-the-workbook-in-medusa).
+[Explore the Products and Summary worksheets](docs/providers/excel.md#review-the-workbook-in-medusa).
 
 ## One package, four rendering engines
 
@@ -62,13 +66,13 @@ Install `@mantajs/documents` once. An invoice template can declare PDFMake while
 
 Use React PDF for React-authored PDF layouts, pdfme for its PDF template and positioned-field model, pdfmake for flowing text and table definitions, and Excel for XLSX or CSV exports. Each engine interprets its own layout format. A shared document workflow does not mean that one template source works in every engine.
 
-[Choose a template technology](https://docs.mantajs.com/docs/medusa-plugins/documents/providers/)
+[Choose a template technology](docs/providers/index.md)
 
 ## From template to stored file
 
 Prepare the layout in a native template. The application authorizes an action and submits the template with JSON data. Documents runs generation asynchronously and exposes the job and stored result in Admin.
 
-[Generate your first document](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/)
+[Generate your first document](docs/installation.md)
 
 ## What your integration can use
 
@@ -93,13 +97,13 @@ Install Documents in your Medusa application:
 npm install @mantajs/documents@0.6.2
 ```
 
-[Generate your first document](https://docs.mantajs.com/docs/medusa-plugins/documents/installation/) · [Learn the document journey](https://docs.mantajs.com/docs/medusa-plugins/documents/learn/) · [Integration recipes](https://docs.mantajs.com/docs/medusa-plugins/documents/use-cases/) · [API reference](https://docs.mantajs.com/docs/medusa-plugins/documents/api/)
+[Generate your first document](docs/installation.md) · [Learn the document journey](docs/learn.md) · [Integration recipes](docs/use-cases.md) · [API reference](docs/api.md)
 
 ## Find the contract you need
 
-- [Declare templates and extend rendering](https://docs.mantajs.com/docs/medusa-plugins/documents/extensions/).
-- [Submit, follow, retry and cancel](https://docs.mantajs.com/docs/medusa-plugins/documents/api/).
-- [Tags, metadata and document fields](https://docs.mantajs.com/docs/medusa-plugins/documents/data/).
-- [File sharing and customer access](https://docs.mantajs.com/docs/medusa-plugins/documents/security/).
-- [Operate the server and worker](https://docs.mantajs.com/docs/medusa-plugins/documents/operations/).
-- [Compatibility](https://docs.mantajs.com/docs/medusa-plugins/documents/compatibility/) and [changes](https://docs.mantajs.com/docs/medusa-plugins/documents/release/).
+- [Declare templates and extend rendering](docs/extensions.md).
+- [Submit, follow, retry and cancel](docs/api.md).
+- [Tags, metadata and document fields](docs/data.md).
+- [File sharing and customer access](docs/security.md).
+- [Operate the server and worker](docs/operations.md).
+- [Compatibility](docs/compatibility.md) and [changes](docs/release.md).
