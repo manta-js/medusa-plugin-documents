@@ -10,7 +10,7 @@ let toastModule: Promise<typeof import("@medusajs/ui")> | undefined;
 function openDocuments(documentId: string) {
   // Medusa's Admin basename precedes the route. Preserve it when navigating in the SPA.
   const base = (typeof __BASE__ === "undefined" ? "/app" : __BASE__ ?? "/app").replace(/\/$/, "");
-  window.history.pushState(null, "", `${base}/documents?q=${encodeURIComponent(documentId)}`);
+  window.history.pushState(null, "", `${base}/b2b/documents?q=${encodeURIComponent(documentId)}`);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 const watch = createDocumentWatcher({

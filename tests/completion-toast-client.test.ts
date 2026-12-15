@@ -63,7 +63,7 @@ test("public watcher uses native ESM toast store and shares one SPA-safe authent
   assert.equal(output.notices[0].title, "Document ready");
   assert.equal(output.notices[0].options.id, "document:job:2026-12-10T09:00:00Z");
   assert.equal(output.notices[0].options.action.label, "Open Documents");
-  assert.equal(output.destination, "/control/documents?q=job");
+  assert.equal(output.destination, "/control/b2b/documents?q=job");
   assert.ok(output.requests.every((request: { auth: string }) => request.auth === "Bearer native-jwt"));
   assert.ok(output.requests.filter((request: { method: string }) => request.method !== "POST").every((request: { signal: boolean }) => request.signal));
   assert.equal(output.optOutRequests, 1);
