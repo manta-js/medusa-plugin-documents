@@ -3,7 +3,7 @@
   "package": "@mantajs/documents",
   "version": "1.1.0-beta.1",
   "docsRevision": 21,
-  "runtimeSource": "11dae4229fef34f2a51498b6f289b22e6b6cb226",
+  "runtimeSource": "dbc15de14c14cd199829d3d4078536abf31f34a5",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/documents/1.1.0-beta.1/r21/docs/index.md",
   "files": {
@@ -14,11 +14,11 @@
     "RELEASING.md": "7e9afd8262aaaf5f181e6c878f1ae3d3128fc70b0d008fa848a7f02994eac4a8",
     "THIRD_PARTY_NOTICES.md": "9cc69970f1789eb3931e34d4951562d06ccbab73fd1d4947ac803b4f857d6e73",
     "docs/api-route-inventory.md": "b0600b5cde7a1fa77b250a3ac0de5019e81ae1139ba3d078b1a11385c9c75c83",
-    "docs/api.md": "6ddece9790f7357d0be71c3fdfffa87e5d784b2a217ab289a0c863a9a016bd3b",
+    "docs/api.md": "b0639a5e6af2f0444a294a5dc1435eae02f20b019a200b83caf8ecb25ed59255",
     "docs/beta-1.md": "40857703b8125bce637d2792e12887d26696b43511d8b373a4816099196e5b86",
     "docs/compatibility.md": "a443e09dd9e7eff73d7a8667dfe7a629d1e3e243979ed12245555d384842ee20",
     "docs/data.md": "42eaba74a7395889ae147d4ffabd71bbd065c06be10cb695d204c47ebfe1a2b3",
-    "docs/extensions.md": "ac3f37705cb62b7499bf5d05f562d6f79724211cc3de91abf31b8c2aa7626eaf",
+    "docs/extensions.md": "4f71ad6d37f3e8a6531d96bc425beaebda668f9996f5c5841270141ea1f09f10",
     "docs/history/release-manifest.0.6.2-r20.json": "deccd258620ae0bc612287e1c2ac791e601f04bf5cf8f7b7105cb8869f7ff39d",
     "docs/images/customer-download-en.svg": "e0363b2242d1e0e4a415290a17d0c2b79956142a8f7ec0d1aa47e8089cd45000",
     "docs/images/document-generation-queued.png": "0b671b23d4f71097a20c231ca3b68a9b65e2d90736f8c4e8fa88573fc05d05a7",
@@ -69,5 +69,5 @@
   "qualificationStatus": "pending-integrated-release",
   "npmAvailability": "unverified",
   "canonicalDocsUrl": "https://mantajs.com/docs/",
-  "distribution": "Private candidate with canonical B2B Admin routes and compatible legacy redirects; generic backend contracts retained. Not published."
+  "distribution": "Private candidate with standalone generic UI and fixed personal/Company server facades; optional trusted host attribution, no schema migration. Not published."
 }
