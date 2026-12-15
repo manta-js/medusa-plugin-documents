@@ -3,7 +3,7 @@
   "package": "@mantajs/documents",
   "version": "1.1.0-beta.1",
   "docsRevision": 21,
-  "runtimeSource": "94ca43bab824224a371d52788520900d83b4be45",
+  "runtimeSource": "92b1052a159bcdcd9993fdd9e10048c13c97569b",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/documents/1.1.0-beta.1/r21/docs/index.md",
   "files": {
@@ -69,5 +69,5 @@
   "qualificationStatus": "pending-integrated-release",
   "npmAvailability": "unverified",
   "canonicalDocsUrl": "https://mantajs.com/docs/",
-  "distribution": "Private candidate archive with byte-identical retained runtime payload; documentation resealed. Not published."
+  "distribution": "Private candidate with canonical B2B Admin routes and compatible legacy redirects; generic backend contracts retained. Not published."
 }
