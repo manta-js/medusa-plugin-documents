@@ -12,10 +12,11 @@ function fixture(job: Record<string, unknown>, nativeUrl = "https://files.test/p
     scope: { resolve: (key: string) => key === "file"
       ? { retrieveFile: async (id: string) => { assert.equal(id, "native-file"); retrievals++; return { url: nativeUrl }; } }
       : { retrieveDocumentJob: async (_: string, config: any) => {
+        assert.ok(config.select.includes("owner_scope"));
         assert.ok(config.select.includes("access"));
         assert.ok(config.select.includes("public_url"));
         assert.equal(config.select.includes("input"), false);
-        return { status: "ready", file_id: "native-file", access: "private", ...job };
+        return { id: "job", owner_scope: "merchant:merchant_test", status: "ready", file_id: "native-file", access: "private", ...job };
       } } },
   };
   const res = { setHeader: (name: string, value: string) => { headers[name] = value; }, json: (body: any) => { response = body; } };

@@ -117,7 +117,7 @@ test("application-facing workflow admission records the parent name and preserve
 test("HTTP retry derives the retrying actor and refuses any client provenance", async () => {
   const { retry } = await import("../src/lib/admin");
   const x = fixture();
-  x.service.retrieveDocumentJob = async () => ({ id: "job", status: "failed" });
+  x.service.retrieveDocumentJob = async () => ({ id: "job", owner_scope: input.owner_scope, status: "failed" });
   x.service.controlDocumentJob = async (_id: string, _action: string, _context: unknown, requester: unknown) => ({ id: "job", status: "queued", requested_by: requester, requested_at: new Date() });
   for (const body of [{ requested_by: { type: "user", id: "A", name: "Alice" } }, { requested_at: "2000-01-01" }, { owner_scope: "merchant:A" }])
     await assert.rejects(retry({ params: { id: "job" }, body, auth_context: { actor_type: "user", actor_id: "B" }, scope: x.container } as any, {} as any), /no client-controlled/);
