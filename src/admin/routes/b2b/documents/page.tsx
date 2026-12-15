@@ -278,6 +278,7 @@ const DocumentsPage = () => {
   });
   const filtered = !!search || status !== "all" || format !== "all" || visibility !== "all" || tag !== allTags;
   return <>
+    <style>{styles}</style>
     <LayoutComposer
       widgetsZonePrefix="documents.list"
       preferredLayoutId="core:single-column"
