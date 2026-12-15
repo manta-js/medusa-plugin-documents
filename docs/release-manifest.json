@@ -3,9 +3,9 @@
   "package": "@mantajs/documents",
   "version": "1.1.0-beta.1",
   "docsRevision": 21,
-  "runtimeSource": "c88eb086beca2a061244ff940d9a3304acbd6baf",
+  "runtimeSource": "ae75a2d3a2d5186c03a9ae36a5cdce3dca9eccf4",
   "medusaVersion": "2.23.1",
-  "docsUrl": "https://mantajs.com/docs/",
+  "docsUrl": "https://mantajs.com/releases/documents/1.1.0-beta.1/r21/docs/index.md",
   "files": {
     "AGENTS.md": "524e8e4805d8cf72f000e2b17c73a5bdb39447fa65f4c0cb9babfa0f7fca372c",
     "CHANGELOG.md": "f85744341c34f431c1a7ebf9e776ac233dfb90e1f66c4e4220f7bf542ee7d0bf",
