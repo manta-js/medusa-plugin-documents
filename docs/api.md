@@ -185,3 +185,11 @@ Import `DOCUMENT_READY_EVENT` and `DocumentReadyEventData` from `@mantajs/docume
 `await documentRequester(req)` returns trusted provenance from the authenticated Medusa request. Pass it as requested_by in server-side submission. HTTP clients cannot set requested_by or requested_at. The timestamp is always assigned by Documents.
 
 `GET /admin/manta/documents/settings` returns `{ admin: { completion_toasts: boolean }, capabilities: { private_download_links: boolean } }` for authenticated Admin clients. The default is true. Set the module option `admin.completion_toasts` to false to disable native completion toasts. Document processing and statuses are unchanged. The private link capability reflects the boolean module option `private_download_links` (default true). Admin private Copy actions require a known `true` capability; loading, missing settings and settings failures keep those actions hidden. Public Copy and authenticated Download remain available.
+
+## Fixed commerce facades
+
+The generic `/admin/manta/documents` collection and its ID, cancel, retry, download and URL routes expose only personal/generic jobs. The corresponding `/admin/b2b/documents` routes expose only Company jobs. Scope is fixed by the physical route; a query or body cannot broaden it. The same storage predicate runs before count/pagination and before direct-ID actions. Existing native merchant authentication and document permissions remain required: an owner namespace classifies commerce and never grants access.
+
+Without a host adapter, reserved server namespaces `company:*` and `demo:company:*` classify Company jobs. `demo:order:*` requires reliable host order attribution and is excluded from both facades when unresolved. Merchant and application-defined opaque namespaces outside those reserved prefixes remain generic by protocol. Custom B2B applications must supply a server adapter for their own namespaces. Tags, editable metadata, source_ref and input do not establish Company origin.
+
+Generic HTTP creation still assigns `merchant:<actor>` server-side. Company HTTP collection creation and template preview are intentionally refused: use a source-specific server action with validated Company/Order context and `submitDocumentJob`. Existing trusted Core and application facades remain the creation boundary. This change adds no database migration or backfill.

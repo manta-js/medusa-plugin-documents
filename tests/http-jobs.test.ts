@@ -61,10 +61,12 @@ test("job metadata excludes provider data, checkpoints and internal paths", asyn
   const metadata = documentMetadata({
     id: "job",
     status: "running",
+    owner_scope: "company:private-scope",
     input: { secret: "hidden" },
     checkpoint: { path: "/private" },
     file_id: "unpublished",
   } as never);
+  assert.equal("owner_scope" in metadata, false);
   assert.equal("input" in metadata, false);
   assert.equal("checkpoint" in metadata, false);
   assert.equal("file_id" in metadata, false);
@@ -85,7 +87,7 @@ test("disconnecting a download closes the File source", async () => {
           ? { getDownloadStream: async () => source }
           : {
               retrieveDocumentJob: async () => ({
-                id: "job",
+                id: "job", owner_scope: "merchant:merchant_test",
                 status: "ready",
                 file_id: "key",
                 filename: "report.pdf",
@@ -149,21 +151,22 @@ test("failure metadata provides actionable safe diagnostics and attempt state wi
 });
 
 
-test("metadata reads project only persisted public fields for jobs", async () => {
+test("metadata reads bound public fields plus only the private namespace needed by the ID scope guard", async () => {
   const { document, download } = await import("../src/lib/admin");
   {
     const calls: any[] = [];
-    const check = (config: any) => {
+    const check = (config: any, scoped = false) => {
       assert.ok(Array.isArray(config?.select), "storage must receive a strict select");
-      for (const field of ["input", "checkpoint", "owner_scope", "template_snapshot", "attempt_id", "fingerprint", "idempotency_key"])
+      for (const field of ["input", "checkpoint", "template_snapshot", "attempt_id", "fingerprint", "idempotency_key"])
         assert.equal(config.select.includes(field), false, field);
+      assert.equal(config.select.includes("owner_scope"), scoped);
       assert.equal(config.select.includes("provider_id"), true);
       assert.ok(config.select.includes("file_id"));
     };
     const svc = {
       listAndCountDocumentJobs: async (_: any, config: any) => { check(config); return [[], 0]; },
       retrieveDocumentJob: async (_: string, config: any) => {
-        check(config); calls.push("job"); return { status: "queued" };
+        check(config, true); calls.push("job"); return { id: "doc", owner_scope: "merchant:merchant_test", status: "queued" };
       },
     };
     const req = { method: "GET", query: {}, params: { id: "doc" }, auth_context: { actor_type: "user", actor_id: "merchant_test" }, scope: { resolve: () => svc } };

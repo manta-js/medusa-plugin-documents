@@ -1,3 +1,4 @@
+import { documentsBasePath, rememberDocumentBase, type DocumentsBasePath } from "./admin-route";
 import Medusa from "@medusajs/js-sdk";
 import type { DocumentRecord } from "./document-record";
 
@@ -14,18 +15,20 @@ export const documentsSdk = new Medusa({
   },
 });
 
-export type DocumentRequestOptions = { completionToasts?: boolean };
+export type DocumentRequestOptions = { completionToasts?: boolean; documentsBasePath?: DocumentsBasePath };
 
 export async function documentRequest<T>(path: string, method: "GET" | "POST" = "GET", body?: Record<string, unknown>, options: DocumentRequestOptions = {}): Promise<T> {
+  const originBasePath = documentsBasePath(options.documentsBasePath);
   const result = await documentsSdk.client.fetch<T>(path, {
     method,
     ...(method === "POST" ? { body: body ?? {} } : {}),
   });
-  if (method === "POST" && options.completionToasts !== false && /^\/admin\/manta\/documents(?:\/[^/?]+\/retry|\/templates\/preview)?$/.test(path)) {
+  if (method === "POST" && options.completionToasts !== false && /^\/admin\/(?:manta|b2b)\/documents(?:\/[^/?]+\/retry|\/templates\/preview)?$/.test(path)) {
     const document = (result as { document?: DocumentRecord })?.document;
     if (document) {
       const accepted = { ...document };
-      void import("./watch-document.js").then(({ watchDocument }) => watchDocument(accepted)).catch(() => undefined);
+      if (accepted.requested_at) rememberDocumentBase(accepted.id, accepted.requested_at, originBasePath);
+      void import("./watch-document.js").then(({ watchDocument }) => watchDocument(accepted, { ...options, documentsBasePath: originBasePath })).catch(() => undefined);
     }
   }
   return result;

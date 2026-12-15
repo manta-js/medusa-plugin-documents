@@ -1,3 +1,4 @@
+import { documentsBasePath, rememberDocumentBase, documentBase, documentApiBase, type DocumentsBasePath } from "./admin-route";
 import { documentsSdk, type DocumentRequestOptions } from "./client";
 import type { DocumentRecord } from "./document-record";
 import { createDocumentWatcher } from "./completion-watcher";
@@ -7,10 +8,10 @@ declare const __BASE__: string | undefined;
 let toast: typeof import("@medusajs/ui").toast | undefined;
 let toastModule: Promise<typeof import("@medusajs/ui")> | undefined;
 
-function openDocuments(documentId: string) {
+function openDocuments(documentId: string, basePath: DocumentsBasePath) {
   // Medusa's Admin basename precedes the route. Preserve it when navigating in the SPA.
   const base = (typeof __BASE__ === "undefined" ? "/app" : __BASE__ ?? "/app").replace(/\/$/, "");
-  window.history.pushState(null, "", `${base}/b2b/documents?q=${encodeURIComponent(documentId)}`);
+  window.history.pushState(null, "", `${base}${basePath}?q=${encodeURIComponent(documentId)}`);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 const watch = createDocumentWatcher({
@@ -19,7 +20,8 @@ const watch = createDocumentWatcher({
   now: Date.now,
   notify: document => {
     if (!toast) return;
-    const options = { id: `document:${document.id}:${document.requested_at}`, description: document.filename, action: { label: "Open Documents", altText: "Open Documents", onClick: () => openDocuments(document.id) } };
+    const originBasePath = documentBase(document.id, document.requested_at ?? "");
+    const options = { id: `document:${document.id}:${document.requested_at}`, description: document.filename, action: { label: "Open Documents", altText: "Open Documents", onClick: () => openDocuments(document.id, originBasePath) } };
     if (document.status === "ready") toast.success("Document ready", options);
     if (document.status === "failed") toast.error("Generation failed", options);
     if (document.status === "cancelled") toast.success("Generation cancelled", options);
@@ -32,6 +34,7 @@ const watch = createDocumentWatcher({
 export async function watchDocument(document: Pick<DocumentRecord, "id" | "requested_at">, options: DocumentRequestOptions = {}): Promise<void> {
   const { id: jobId, requested_at: requestedAt } = document;
   if (!jobId || !requestedAt || options.completionToasts === false || typeof window === "undefined") return;
+  rememberDocumentBase(jobId, requestedAt, documentsBasePath(options.documentsBasePath));
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     // Use the same ESM UI store as the native Admin Toaster before checking the actor.
@@ -41,7 +44,7 @@ export async function watchDocument(document: Pick<DocumentRecord, "id" | "reque
     ]);
     toast = ui.toast;
     clearTimeout(timeout);
-    await watch(jobId, requestedAt);
+    await watch(jobId, requestedAt, documentApiBase(documentBase(jobId, requestedAt)));
   } catch { /* Optional UI loading must not affect the accepted document request. */ }
   finally { clearTimeout(timeout); }
 }

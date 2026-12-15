@@ -1,3 +1,4 @@
+import type { DocumentsApiBase } from "../lib/admin-route";
 import { useEffect, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { documentDownload } from "../lib/client";
@@ -17,13 +18,13 @@ export type PreviewDocument = {
 };
 
 /** Embeddable read-only viewer. The parent owns the drawer, title and document actions. */
-export function DocumentPreviewPane({ document }: { document: PreviewDocument | null }) {
+export function DocumentPreviewPane({ document, apiBase = "/admin/manta/documents" }: { document: PreviewDocument | null; apiBase?: DocumentsApiBase }) {
   if (!document) return null;
-  const key = JSON.stringify([document.id, document.file_id, document.format, document.updated_at, document.attempt_count, document.version, document.byte_size]);
-  return <PreviewContent key={key} document={document} />;
+  const key = JSON.stringify([apiBase, document.id, document.file_id, document.format, document.updated_at, document.attempt_count, document.version, document.byte_size]);
+  return <PreviewContent key={key} document={document} apiBase={apiBase} />;
 }
 
-function PreviewContent({ document }: { document: PreviewDocument }) {
+function PreviewContent({ document, apiBase }: { document: PreviewDocument; apiBase: DocumentsApiBase }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [sheets, setSheets] = useState<PreviewSheet[]>([]);
   const [error, setError] = useState("");
@@ -37,7 +38,7 @@ function PreviewContent({ document }: { document: PreviewDocument }) {
         const format = document.format.toLowerCase();
         if (!["pdf", "xlsx", "csv"].includes(format)) throw new Error("Preview is available for PDF, XLSX and CSV documents.");
         if ((document.byte_size ?? 0) > MAX_PREVIEW_BYTES) throw new Error("Preview is limited to 20 MiB. Download this document to view it.");
-        const blob = await documentDownload(`/admin/manta/documents/${encodeURIComponent(document.id)}/download`);
+        const blob = await documentDownload(`${apiBase}/${encodeURIComponent(document.id)}/download`);
         if (cancelled) return;
         if (blob.size > MAX_PREVIEW_BYTES) throw new Error("Preview is limited to 20 MiB. Download this document to view it.");
         const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -59,7 +60,7 @@ function PreviewContent({ document }: { document: PreviewDocument }) {
     }
     void load();
     return () => { cancelled = true; disposePdf?.(); };
-  }, [document.id, document.format, document.byte_size]);
+  }, [document.id, document.format, document.byte_size, apiBase]);
 
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" aria-label="Document preview">
     {loading && <div role="status" aria-label="Loading document preview" className="flex min-h-0 flex-1 flex-col gap-3 p-4"><span className="sr-only">Loading document preview</span><div className="h-7 w-48 animate-pulse rounded bg-ui-bg-component" /><div className="min-h-0 flex-1 animate-pulse rounded bg-ui-bg-subtle" /></div>}

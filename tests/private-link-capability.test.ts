@@ -49,7 +49,7 @@ test("disabled private URL access also refuses legacy visibility before touching
       params: { id: "legacy" }, auth_context: { actor_type: "user", actor_id: "merchant_test" },
       scope: { resolve: (key: string) => {
         if (key === "file") { fileCalls++; throw new Error("Disabled private links must not resolve File"); }
-        return { privateDownloadLinksEnabled: false, retrieveDocumentJob: async () => ({ status: "ready", file_id: "opaque-native-id", access }) };
+        return { privateDownloadLinksEnabled: false, retrieveDocumentJob: async () => ({ id: "job", owner_scope: "merchant:merchant_test", status: "ready", file_id: "opaque-native-id", access }) };
       } },
     };
     await assert.rejects(documentUrl(req as never, { setHeader() {}, json() {} } as never), error => error instanceof MedusaError && error.type === MedusaError.Types.CONFLICT);
@@ -64,7 +64,7 @@ test("enabled private links preserve an opaque native URL without guessing its e
     params: { id: "opaque" }, auth_context: { actor_type: "user", actor_id: "merchant_test" },
     scope: { resolve: (key: string) => key === "file"
       ? { retrieveFile: async (id: string) => { assert.equal(id, fileId); return { id, url: nativeUrl }; } }
-      : { privateDownloadLinksEnabled: true, retrieveDocumentJob: async () => ({ status: "ready", file_id: fileId, access: "private" }) } },
+      : { privateDownloadLinksEnabled: true, retrieveDocumentJob: async () => ({ id: "job", owner_scope: "merchant:merchant_test", status: "ready", file_id: fileId, access: "private" }) } },
   };
   await documentUrl(req as never, { setHeader() {}, json(value: unknown) { payload = value; } } as never);
   assert.deepEqual(payload, { url: nativeUrl, access: "private", expires_at: null });

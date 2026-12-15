@@ -6,7 +6,7 @@ type WatchDependencies = {
   wait: (milliseconds: number) => Promise<void>;
   now: () => number;
 };
-const api = "/admin/manta/documents";
+type DocumentApiBase = "/admin/manta/documents" | "/admin/b2b/documents";
 const terminal = new Set(["ready", "failed", "cancelled"]);
 const maxDuration = 30 * 60 * 1000;
 
@@ -15,18 +15,18 @@ export function createDocumentWatcher(dependencies: WatchDependencies) {
   const active = new Map<string, Promise<void>>();
   const completed = new Set<string>();
   const actor = async () => (await dependencies.request<{ user?: { id?: string } }>("/admin/users/me")).user?.id;
-  return async function watchDocument(jobId: string, expectedRequestedAt?: string): Promise<void> {
+  return async function watchDocument(jobId: string, expectedRequestedAt?: string, api: DocumentApiBase = "/admin/manta/documents"): Promise<void> {
     if (!jobId) return;
     try {
       const actorId = await actor();
       if (!actorId) return;
-      const key = `${actorId}:${jobId}`;
+      const key = `${actorId}:${jobId}:${api}`;
       const existing = active.get(key);
       if (existing) {
         await existing;
         // A retry can have been accepted while the previous generation was finishing.
         if (active.get(key) === existing) active.delete(key);
-        return await watchDocument(jobId, expectedRequestedAt);
+        return await watchDocument(jobId, expectedRequestedAt, api);
       }
       const subscription = (async () => {
         const settings = await dependencies.request<{ admin: { completion_toasts: boolean } }>(`${api}/settings`);

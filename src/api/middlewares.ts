@@ -56,9 +56,9 @@ export default defineMiddlewares({
       method: ["POST"],
       middlewares: [guardDocumentWorkflowMutation],
     },
-    { matcher: "/admin/manta/documents*", middlewares: [merchant()] },
+    { matcher: /^\/admin\/(?:manta|b2b)\/documents(?:\/|$)/, middlewares: [merchant()] },
     {
-      matcher: /^\/admin\/manta\/documents\/?$/i,
+      matcher: /^\/admin\/(?:manta|b2b)\/documents\/?$/i,
       method: ["GET"],
       middlewares: [
         merchant(),
@@ -67,7 +67,7 @@ export default defineMiddlewares({
       ],
     },
     {
-      matcher: /^\/admin\/manta\/documents\/?$/i,
+      matcher: /^\/admin\/(?:manta|b2b)\/documents\/?$/i,
       method: ["POST"],
       middlewares: [
         merchant(),
@@ -77,7 +77,7 @@ export default defineMiddlewares({
     },
     {
       matcher:
-        /^\/admin\/manta\/documents\/(?!templates(?:\/|$))[^/]+(?:\/(?:download|url))?\/?$/i,
+        /^\/admin\/(?:manta|b2b)\/documents\/(?!templates(?:\/|$))[^/]+(?:\/(?:download|url))?\/?$/i,
       method: ["GET"],
       middlewares: [
         merchant(),
@@ -86,7 +86,7 @@ export default defineMiddlewares({
       ],
     },
     {
-      matcher: /^\/admin\/manta\/documents\/[^/]+\/(?:cancel|retry)\/?$/i,
+      matcher: /^\/admin\/(?:manta|b2b)\/documents\/[^/]+\/(?:cancel|retry)\/?$/i,
       method: ["POST"],
       middlewares: [
         merchant(),
@@ -95,7 +95,7 @@ export default defineMiddlewares({
       ],
     },
     {
-      matcher: /^\/admin\/manta\/documents\/templates\/?$/i,
+      matcher: /^\/admin\/(?:manta|b2b)\/documents\/templates\/?$/i,
       method: ["GET"],
       middlewares: [
         merchant(),
@@ -107,12 +107,12 @@ export default defineMiddlewares({
       ],
     },
     {
-      matcher: /^\/admin\/manta\/documents\/templates\/preview\/?$/i,
+      matcher: /^\/admin\/(?:manta|b2b)\/documents\/templates\/preview\/?$/i,
       method: ["POST"],
       middlewares: [merchant(), requireGlobalDocumentScope, authorizeDocument({ resource: "manta_document", operation: "create" })],
     },
     {
-      matcher: /^\/admin\/manta\/documents\/templates\/?$/i,
+      matcher: /^\/admin\/(?:manta|b2b)\/documents\/templates\/?$/i,
       method: ["POST"],
       middlewares: [
         merchant(),

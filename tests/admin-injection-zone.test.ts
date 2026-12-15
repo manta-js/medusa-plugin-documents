@@ -6,7 +6,7 @@ import ts from "typescript";
 // Check the page's actual JSX contract without replacing the native dashboard
 // with a test-only widget loader.
 test("Documents exposes its table through a stable native widget layout", () => {
-  const source = ts.createSourceFile("page.tsx", readFileSync("src/admin/routes/b2b/documents/page.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile("page.tsx", readFileSync("src/admin/components/documents-page.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let composer: ts.JsxSelfClosingElement | undefined;
   function visit(node: ts.Node) {
     if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(source) === "LayoutComposer") composer = node;
@@ -26,7 +26,7 @@ test("Documents exposes its table through a stable native widget layout", () => 
 });
 
 test("Documents page owns its stylesheet independently of whether a navigation icon is rendered", () => {
-  const source = ts.createSourceFile("page.tsx", readFileSync("src/admin/routes/b2b/documents/page.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile("page.tsx", readFileSync("src/admin/components/documents-page.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let page: ts.VariableDeclaration | undefined;
   function find(node: ts.Node) {
     if (ts.isVariableDeclaration(node) && node.name.getText(source) === "DocumentsPage") page = node;

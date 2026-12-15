@@ -6,3 +6,5 @@ export type { DocumentRequestOptions } from "../admin/lib/client";
 export { documentRequest, documentDownload } from "../admin/lib/client";
 export { statusPresentation, isDocumentActive } from "../admin/lib/document-display";
 export type { DocumentRecord, DocumentLink, DocumentTagDefinition, DocumentRequester } from "../admin/lib/document-record";
+
+export type { DocumentsBasePath, DocumentsApiBase } from "../admin/lib/admin-route";

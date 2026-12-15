@@ -1,3 +1,4 @@
+import { documentCommerceFilter, assertDocumentCommerce, rejectDocumentScopeOverride, type DocumentCommerceSegment } from "./document-commerce";
 import { documentRequester } from "./document-requester";
 import { randomUUID } from "node:crypto";
 import { catalogJson, describeTemplate } from "./template-catalog";
@@ -118,8 +119,11 @@ const commonMetadataFields = [
   "error_code", "byte_size", "checksum", "created_at", "updated_at", "file_id", "mime_type",
 ] as const;
 const jobMetadataFields = [...commonMetadataFields, "access", "provider_id", "progress", "attempt_count", "cancel_requested", "tags", "metadata", "requested_by", "requested_at"];
-async function retrieve(req: AuthenticatedMedusaRequest) {
-  return service(req).retrieveDocumentJob(req.params.id, { select: jobMetadataFields });
+async function retrieve(req: AuthenticatedMedusaRequest, segment: DocumentCommerceSegment) {
+  rejectDocumentScopeOverride(req);
+  const job = await service(req).retrieveDocumentJob(req.params.id, { select: [...jobMetadataFields, "owner_scope"] });
+  await assertDocumentCommerce(req.scope, job, segment);
+  return job;
 }
 const catalogIdentifier = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$/).max(200);
 const templateQuery = z.object({
@@ -196,13 +200,16 @@ export async function templatePreview(req: AuthenticatedMedusaRequest, res: Medu
   const basename = (selected.name || template_ref).normalize("NFKD").replace(/\p{Diacritic}/gu, "").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "").slice(0, 100) || "document-template";
   const request = validateDocumentJobRequest({ provider_id, format, filename: `${basename}-${mode}.${format}`, source_ref: `template:${provider_id}:${template_ref}`.slice(0, 200), ...(template_version ? { source_revision: template_version } : {}), input: catalogJson(input), owner_scope: `merchant:${id}`, access: "private", idempotency_key: idempotency_key ?? randomUUID() });
   const job = await submitDocumentJob(req.scope, { ...request, requested_by: await documentRequester(req) });
+  await assertDocumentCommerce(req.scope, job, "personal");
   res.status(202).json({ document: documentMetadata(job) });
 }
-export async function documents(
+async function documentsScoped(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse,
+  segment: DocumentCommerceSegment,
 ): Promise<void> {
   const id = actor(req);
+  rejectDocumentScopeOverride(req);
   if (req.method === "GET") {
     const { limit, offset, q, status, format, access, tag } = pagination(req);
     // Native listAndCount applies these filters in storage before pagination and count.
@@ -220,7 +227,7 @@ export async function documents(
         : {}),
     };
     const [rows, count] = await service(req).listAndCountDocumentJobs(
-      filter as never,
+      { ...filter, ...await documentCommerceFilter(req.scope, segment) } as never,
       { select: jobMetadataFields, take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
     );
     res.json({
@@ -233,6 +240,8 @@ export async function documents(
     });
     return;
   }
+  if (segment === "company")
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Use a source-specific server action to create a Company document");
   if (
     !req.body ||
     typeof req.body !== "object" ||
@@ -248,22 +257,26 @@ export async function documents(
     owner_scope: `merchant:${id}`,
   });
   const job = await submitDocumentJob(req.scope, { ...request, requested_by: await documentRequester(req) });
+  await assertDocumentCommerce(req.scope, job, "personal");
   res.status(202).json({ document: documentMetadata(job) });
 }
-export async function document(
+async function documentScoped(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse,
+  segment: DocumentCommerceSegment,
 ): Promise<void> {
   actor(req);
   res.json({
-    document: documentMetadata((await retrieve(req)) as unknown as DocumentJob),
+    document: documentMetadata((await retrieve(req, segment)) as unknown as DocumentJob),
   });
 }
-export async function cancel(
+async function cancelScoped(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse,
+  segment: DocumentCommerceSegment,
 ): Promise<void> {
   actor(req);
+  await retrieve(req, segment);
   res.status(202).json({
     document: documentMetadata(
       (await cancelDocumentJob(
@@ -273,11 +286,13 @@ export async function cancel(
     ),
   });
 }
-export async function retry(
+async function retryScoped(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse,
+  segment: DocumentCommerceSegment,
 ): Promise<void> {
   actor(req);
+  await retrieve(req, segment);
   if (req.body && (typeof req.body !== "object" || Array.isArray(req.body) || Object.keys(req.body).length))
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Retry accepts no client-controlled fields");
   res.status(202).json({
@@ -286,12 +301,13 @@ export async function retry(
     ),
   });
 }
-export async function download(
+async function downloadScoped(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse,
+  segment: DocumentCommerceSegment,
 ): Promise<void> {
   actor(req);
-  const item = await retrieve(req);
+  const item = await retrieve(req, segment);
   if (item.status !== "ready" || !item.file_id)
     throw new MedusaError(MedusaError.Types.CONFLICT, "Document is not ready");
   const files = req.scope.resolve<IFileModuleService>(Modules.FILE);
@@ -313,16 +329,19 @@ export async function download(
 }
 
 /** Links are minted only on an explicit authorized request; signed URLs are never persisted. */
-export async function documentUrl(
+async function documentUrlScoped(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse,
+  segment: DocumentCommerceSegment,
 ): Promise<void> {
   actor(req);
   res.setHeader("Cache-Control", "private, no-store");
   // Legacy files have no recorded visibility. Their existing download route remains available.
+  rejectDocumentScopeOverride(req);
   const job = await service(req).retrieveDocumentJob(req.params.id, {
-    select: ["id", "status", "file_id", "access", "public_url"],
+    select: ["id", "owner_scope", "status", "file_id", "access", "public_url"],
   });
+  await assertDocumentCommerce(req.scope, job, segment);
   if (job.status !== "ready" || !job.file_id)
     throw new MedusaError(MedusaError.Types.CONFLICT, "Document is not ready");
   if (job.access === "public") {
@@ -363,4 +382,28 @@ export async function documentSettings(req: AuthenticatedMedusaRequest, res: Med
     admin: { completion_toasts: service(req).adminCompletionToasts ?? true },
     capabilities: { private_download_links: service(req).privateDownloadLinksEnabled ?? true },
   });
+}
+
+export const documents = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => documentsScoped(req, res, "personal");
+export const companyDocuments = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => documentsScoped(req, res, "company");
+
+export const document = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => documentScoped(req, res, "personal");
+export const companyDocument = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => documentScoped(req, res, "company");
+
+export const cancel = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => cancelScoped(req, res, "personal");
+export const companyCancel = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => cancelScoped(req, res, "company");
+
+export const retry = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => retryScoped(req, res, "personal");
+export const companyRetry = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => retryScoped(req, res, "company");
+
+export const download = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => downloadScoped(req, res, "personal");
+export const companyDownload = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => downloadScoped(req, res, "company");
+
+export const documentUrl = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => documentUrlScoped(req, res, "personal");
+export const companyDocumentUrl = (req: AuthenticatedMedusaRequest, res: MedusaResponse) => documentUrlScoped(req, res, "company");
+
+export async function companyTemplatePreview(req: AuthenticatedMedusaRequest, _res: MedusaResponse): Promise<void> {
+  actor(req);
+  rejectDocumentScopeOverride(req);
+  throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Use a source-specific server action to preview a Company document");
 }

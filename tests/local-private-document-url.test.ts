@@ -52,7 +52,7 @@ async function fixture(t: TestContext, visibility: "private" | "public" = "priva
     // Proposed generic operator capability, intentionally ignored by baseline.
     privateDownloadLinksEnabled: false,
     retrieveDocumentJob: async () => ({
-      id: "local-document", status: "ready", file_id: uploaded.key, access: visibility,
+      id: "local-document", owner_scope: "merchant:merchant_test", status: "ready", file_id: uploaded.key, access: visibility,
       public_url: visibility === "public" ? uploaded.url : null,
       filename: "report.pdf", mime_type: "application/pdf",
     }),

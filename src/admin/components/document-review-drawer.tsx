@@ -1,3 +1,4 @@
+import type { DocumentsApiBase } from "../lib/admin-route";
 import { Drawer, Input, StatusBadge, Text, TooltipProvider } from "@medusajs/ui";
 import { Spinner } from "@medusajs/icons";
 import { useId, useRef, type ReactNode } from "react";
@@ -33,8 +34,8 @@ function DocumentInformation({ document, link, tagDefinitions }: { document: Doc
     </div>}
   </div>;
 }
-export function DocumentReviewDrawer({ document, actions, link, error, tagDefinitions, onClose }: {
-  document: DocumentRecord | null; actions?: ReactNode; link?: DocumentLink | null; error?: string; tagDefinitions?: readonly DocumentTagDefinition[]; onClose: () => void;
+export function DocumentReviewDrawer({ document, actions, link, error, tagDefinitions, onClose, apiBase = "/admin/manta/documents" }: {
+  apiBase?: DocumentsApiBase; document: DocumentRecord | null; actions?: ReactNode; link?: DocumentLink | null; error?: string; tagDefinitions?: readonly DocumentTagDefinition[]; onClose: () => void;
 }) {
   const opener = useRef<HTMLElement | null>(null);
   const state = document && statusPresentation(document);
@@ -49,7 +50,7 @@ export function DocumentReviewDrawer({ document, actions, link, error, tagDefini
         <Drawer.Body className="flex min-h-0 flex-col overflow-hidden p-0 lg:flex-row">
           <details className="shrink-0 border-b lg:hidden"><summary className="cursor-pointer px-4 py-3 text-sm">Document information</summary><div className="max-h-64 overflow-auto"><DocumentInformation document={document} link={link} tagDefinitions={tagDefinitions}/></div></details>
           <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" aria-label="Document preview">
-            {document.status === "ready" && ["pdf", "xlsx", "csv"].includes(document.format) ? <DocumentPreviewPane document={document}/> : <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-auto p-6 text-center">
+            {document.status === "ready" && ["pdf", "xlsx", "csv"].includes(document.format) ? <DocumentPreviewPane document={document} apiBase={apiBase}/> : <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-auto p-6 text-center">
               {active && <Spinner className="animate-spin text-ui-fg-interactive" aria-hidden="true"/>}
               <Text weight="plus">{active ? progressDescription(document) : document.status === "failed" ? "Generation failed" : document.status === "cancelled" ? "Generation cancelled" : document.status === "ready" ? "No preview for this format" : progressDescription(document)}</Text>
               {document.status === "failed" && !active && <><Text size="small" className="max-w-lg text-ui-fg-error">{document.error_message || "The provider could not generate this file. Check the worker logs using the document ID."}</Text><Text size="small" className="font-mono text-ui-fg-subtle">{document.error_code || "UNKNOWN_ERROR"}</Text></>}

@@ -144,3 +144,11 @@ The Documents page exposes the native Medusa injection zone `documents.list`. Ad
 | `data.refreshDocuments` | `() => Promise<void>` | Refresh the current list after your application action submits a document. |
 
 The [first document guide](installation.md) contains a complete button and server-action example. Widgets, business templates and their generation actions belong to the application. Medusa Admin users can arrange widgets through native layout controls.
+
+## Optional commerce classification
+
+A consuming server may register `documentCommerceAccess` in its request container, implementing `DocumentCommerceAccess` from `@mantajs/documents/lib/document-commerce`. `jobFilter(segment)` returns a nonempty native ORM predicate applied before list/count pagination. `assertJobScope({ job, segment })` checks the same predicate for a direct ID and throws Not Found on the opposite segment. Segments are `personal` and `company`. This hook classifies jobs; native merchant/owner authorization remains separate. Documents itself imports no Core package and performs no Core capability request.
+
+The Manta host resolves order-owned jobs through durable Core order context and placement records, including pending Company placement. It never trusts a Company ID in editable document input or metadata. A host must register consistent list and ID predicates; it cannot return an empty predicate to disable segmentation.
+
+Admin routes `/documents` and `/documents/:id` are generic and own the native Documents menu entry. Optional `/b2b/documents` adapters have no native menu entry. The shared view preserves its base for details, return navigation, preview and actions. `DocumentRequestOptions.documentsBasePath` may explicitly select `/documents` or `/b2b/documents`; otherwise the requester origin is captured before asynchronous admission/UI work. Completion actions keep that captured origin across later navigation. `DocumentsListWidgetData` additionally provides `commerceSegment` and `apiBase`; generic creation widgets should not fabricate Company context on a Company page.
