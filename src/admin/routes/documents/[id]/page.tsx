@@ -1,7 +1,8 @@
 import type {UIMatch,LoaderFunctionArgs} from "react-router-dom";
 import DocumentsPage from "../../../components/documents-page";
 import {documentRequest} from "../../../lib/client";
-export const loader=async({params}:LoaderFunctionArgs)=>documentRequest<{document:{filename:string}}>("/admin/documents/"+encodeURIComponent(params.id||""));
+import {documentApiBase} from "../../../lib/admin-route";
+export const loader=async({params}:LoaderFunctionArgs)=>documentRequest<{document:{filename:string}}>(documentApiBase("/documents")+"/"+encodeURIComponent(params.id||""));
 type DocumentMatch = UIMatch<{document:{filename:string}}>;
 export const handle={
  breadcrumb:(match?:DocumentMatch)=>match?.loaderData?.document?.filename ?? "Document",
