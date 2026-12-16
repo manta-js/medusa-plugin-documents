@@ -63,7 +63,7 @@
     "docs/security.md": "ace62ffef5c0c41f624385f33f2c3f6ff45cd8291a0c14ba9bc3f52ac486f0ae",
     "docs/use-cases.md": "71304ae6a3d2c6bed1dd9dad9909c6fd0e30086fa11766c864d042ad717d507b",
     "llms.txt": "ecd4e253f12c38c04460d10914321970728eddc98a4ae0c863d4adafa2b7ce2a",
-    "package.json": "25180d64456d4b5275507f587f9848d7f384d954310cbfcc7ba39d67e3514326"
+    "package.json": "f6a5d96260a2ba36ea3141223d76adf6b8a607acfc407c8e906770fc506c1e93"
   },
   "status": "candidate-not-published",
   "qualificationStatus": "pending-integrated-release",
