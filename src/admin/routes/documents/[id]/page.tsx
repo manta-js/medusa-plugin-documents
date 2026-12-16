@@ -1,7 +1,10 @@
-import {useLoaderData,type LoaderFunctionArgs} from "react-router-dom";
+import type {UIMatch,LoaderFunctionArgs} from "react-router-dom";
 import DocumentsPage from "../../../components/documents-page";
 import {documentRequest} from "../../../lib/client";
 export const loader=async({params}:LoaderFunctionArgs)=>documentRequest<{document:{filename:string}}>("/admin/documents/"+encodeURIComponent(params.id||""));
-const Breadcrumb=()=>{const data=useLoaderData() as {document:{filename:string}};return <>{data.document.filename}</>;};
-export const handle={breadcrumb:()=> <Breadcrumb/>,seo:()=>({title:"Document"})};
+type DocumentMatch = UIMatch<{document:{filename:string}}>;
+export const handle={
+ breadcrumb:(match?:DocumentMatch)=>match?.loaderData?.document?.filename ?? "Document",
+ seo:(match?:DocumentMatch)=>({title:match?.loaderData?.document?.filename ?? "Document"}),
+};
 export default function DocumentDetail(){return <DocumentsPage basePath="/documents"/>;}
