@@ -2,6 +2,11 @@
   "name": "@mantajs/documents",
   "version": "1.1.0-alpha.3",
   "description": "Create, track and share PDF and spreadsheet documents in Medusa",
+  "keywords": [
+    "medusa-v2",
+    "medusa-plugin-integration",
+    "medusa-plugin-other"
+  ],
   "files": [
     ".medusa/server",
     "README.md",
