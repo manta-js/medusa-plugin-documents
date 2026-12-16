@@ -21,6 +21,7 @@ test("real document drawer renders requester and current date separately from in
     const element = ({children}) => React.createElement('div',null,children);
     const Drawer = Object.assign(element, {Content:element,Header:element,Title:element,Description:element,Body:element,Footer:element});
     Module._load = function(id,...args) {
+      if (id === '@medusajs/dashboard/hooks') return {useDate:()=>({getFullDate:({date})=>'Native formatted '+new Date(date).toISOString()})};
       if (id === '@medusajs/ui') return {Drawer,Text:element,StatusBadge:element,TooltipProvider:element,Input:() => null};
       if (id === './document-preview') return {DocumentPreviewPane:() => null};
       return load.call(this,id,...args);
@@ -31,6 +32,6 @@ test("real document drawer renders requester and current date separately from in
   const result = spawnSync(process.execPath, ["--import", "tsx", "--eval", script], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Requested by<\/dt><dd[^>]*>Alice Owen/);
-  assert.ok(result.stdout.includes(new Date("2026-12-10T10:00:00Z").toLocaleString()));
-  assert.ok(result.stdout.includes(new Date("2026-12-09T08:00:00Z").toLocaleString()));
+  assert.ok(result.stdout.includes("Native formatted 2026-12-10T10:00:00.000Z"));
+  assert.ok(result.stdout.includes("Native formatted 2026-12-09T08:00:00.000Z"));
 });

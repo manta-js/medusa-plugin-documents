@@ -1,3 +1,5 @@
+import {useDate} from "@medusajs/dashboard/hooks";
+import {DocumentSource} from "./document-source";
 import type { DocumentsApiBase } from "../lib/admin-route";
 import { Drawer, Input, StatusBadge, Text, TooltipProvider } from "@medusajs/ui";
 import { Spinner } from "@medusajs/icons";
@@ -13,24 +15,25 @@ function fileSize(bytes?: number | null) {
 }
 function DocumentInformation({ document, link, tagDefinitions }: { document: DocumentRecord; link?: DocumentLink | null; tagDefinitions?: readonly DocumentTagDefinition[] }) {
   const linkLabelId = useId();
+  const {getFullDate}=useDate();
   return <div className="space-y-6 p-4">
     <Text weight="plus">Information</Text>
     <dl className="space-y-4 text-sm">{[
       ["Provider", document.provider_id || "Not available"],
-      ["Source", document.source_ref || "No source reference"],
+      ["Source", <DocumentSource source={document.source_ref}/>],
       ["Visibility", document.access === "public" ? "Public" : document.access === "private" ? "Private" : "Not specified"],
       ["Format", document.format.toUpperCase()], ["File size", fileSize(document.byte_size)],
       ["Attempts", String(document.attempt_count ?? 0)],
       ["Requested by", requestedByLabel(document)],
-      ["Requested at", document.requested_at ? new Date(document.requested_at).toLocaleString() : "Unknown"],
-      ["Created", document.created_at ? new Date(document.created_at).toLocaleString() : "Not available"],
+      ["Requested at", document.requested_at ? getFullDate({date:document.requested_at,includeTime:true}) : "Unknown"],
+      ["Created", document.created_at ? getFullDate({date:document.created_at,includeTime:true}) : "Not available"],
       ["Document ID", document.id],
-    ].map(([label, value]) => <div key={label} className="space-y-1"><dt className="text-ui-fg-subtle">{label}</dt><dd className="break-words [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
+    ].map(([label, value]) => <div key={label as string} className="space-y-1"><dt className="text-ui-fg-subtle">{label}</dt><dd className="break-words [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
     {document.tags?.length ? <div className="space-y-2"><Text size="small" className="text-ui-fg-subtle">Tags</Text><DocumentTags tags={document.tags} definitions={tagDefinitions}/></div> : null}
     {document.status === "ready" && link?.document_id === document.id && link.file_id === document.file_id && <div className="space-y-2">
       <Text id={linkLabelId} weight="plus">{link.access === "public" ? "Public link" : "Temporary link"}</Text>
       <Input aria-labelledby={linkLabelId} value={link.url} readOnly onFocus={event => event.currentTarget.select()}/>
-      <Text size="small" className="text-ui-fg-subtle">{link.access === "public" ? "This link does not expire automatically." : link.expires_at ? `Expires ${new Date(link.expires_at).toLocaleString()}` : "Expiration is managed by the file provider."}</Text>
+      <Text size="small" className="text-ui-fg-subtle">{link.access === "public" ? "This link does not expire automatically." : link.expires_at ? `Expires ${getFullDate({date:link.expires_at,includeTime:true})}` : "Expiration is managed by the file provider."}</Text>
     </div>}
   </div>;
 }

@@ -35,6 +35,7 @@ function pagination(req: AuthenticatedMedusaRequest) {
       offset: z.coerce.number().int().min(0).max(100000).default(0),
       tag: z.string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/).max(64).optional(),
       q: z.string().trim().max(200).optional(),
+      order: z.enum(["created_at", "-created_at", "filename", "-filename", "status", "-status"]).default("-created_at"),
       status: z
         .enum(["queued", "running", "uploading", "ready", "failed", "cancelled"])
         .optional(),
@@ -211,7 +212,7 @@ async function documentsScoped(
   const id = actor(req);
   rejectDocumentScopeOverride(req);
   if (req.method === "GET") {
-    const { limit, offset, q, status, format, access, tag } = pagination(req);
+    const { limit, offset, q, status, format, access, tag, order } = pagination(req);
     // Native listAndCount applies these filters in storage before pagination and count.
     // Escape LIKE wildcards so searches treat filenames and source IDs literally.
     const pattern = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : undefined;
@@ -228,7 +229,7 @@ async function documentsScoped(
     };
     const [rows, count] = await service(req).listAndCountDocumentJobs(
       { ...filter, ...await documentCommerceFilter(req.scope, segment) } as never,
-      { select: jobMetadataFields, take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
+      { select: jobMetadataFields, take: limit, skip: offset, order: { [order.replace(/^-/, "")]: order.startsWith("-") ? "DESC" : "ASC", id: order.startsWith("-") ? "DESC" : "ASC" } },
     );
     res.json({
       documents: rows.map((row) =>

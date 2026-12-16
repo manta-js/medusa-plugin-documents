@@ -1,10 +1,13 @@
 import { documentApiBase } from "../lib/admin-route";
+import { useDate } from "@medusajs/dashboard/hooks";
+import { DocumentFilterMenu } from "./document-filter-menu";
+import { DocumentSource } from "./document-source";
 import { LayoutComposer } from "@medusajs/dashboard/components";
 import type { DocumentsListWidgetData } from "../../admin-injection-zones";
 import { ArrowDownTray, ArrowPath, Spinner, SquareTwoStack, XMark } from "@medusajs/icons";
 import {
-  Button, Container, DataTable, Heading, IconButton, Select, StatusBadge, Text, Tooltip,
-  createDataTableColumnHelper, toast, useDataTable,
+  Button, Container, DataTable, Heading, IconButton, StatusBadge, Text, Tooltip,
+  createDataTableColumnHelper, toast, useDataTable, type DataTableFilteringState, type DataTableFilter,
 } from "@medusajs/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -28,6 +31,9 @@ function StateBadge({ document }: { document: Document }) {
 export type DocumentsPageProps = { basePath?: import("../lib/admin-route").DocumentsBasePath };
 const DocumentsPage = ({ basePath = "/documents" }: DocumentsPageProps = {}) => {
   const api = documentApiBase(basePath);
+  const { getFullDate } = useDate();
+  const [order, setOrder] = useState("-created_at");
+  const [filtering, setFiltering] = useState<DataTableFilteringState>({});
   const location = useLocation();
   const navigate = useNavigate();
   const { id: routeDocumentId } = useParams<{ id: string }>();
@@ -35,19 +41,15 @@ const DocumentsPage = ({ basePath = "/documents" }: DocumentsPageProps = {}) => 
   const [count, setCount] = useState(0);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
   const [search, setSearch] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? "");
-  const [status, setStatus] = useState("all");
-  const [format, setFormat] = useState("all");
-  const [visibility, setVisibility] = useState("all");
-  const [tag, setTag] = useState(() => typeof window === "undefined" ? allTags : new URLSearchParams(window.location.search).get("tag") || allTags);
+  const status = typeof filtering.status === "string" && filtering.status ? filtering.status as string : "all";
+  const format = typeof filtering.format === "string" && filtering.format ? filtering.format as string : "all";
+  const visibility = typeof filtering.visibility === "string" && filtering.visibility ? filtering.visibility as string : "all";
+  const tag = typeof filtering.tag === "string" && filtering.tag ? filtering.tag as string : allTags;
   useEffect(() => {
     const followLocation = () => {
       const params = new URLSearchParams(window.location.search);
       setSearch(params.get("q") ?? "");
-      setTag(params.get("tag") || allTags);
-      // A repeated toast can target the same URL while list filters have changed.
-      setStatus("all");
-      setFormat("all");
-      setVisibility("all");
+      setFiltering(params.has("tag") ? { tag: params.get("tag") } : {});
       setPagination(current => current.pageIndex === 0 ? current : { ...current, pageIndex: 0 });
     };
     followLocation();
@@ -114,6 +116,7 @@ const DocumentsPage = ({ basePath = "/documents" }: DocumentsPageProps = {}) => 
     if (!background) setLoading(true);
     try {
       const params = new URLSearchParams({ limit: String(pagination.pageSize), offset: String(pagination.pageIndex * pagination.pageSize) });
+      params.set("order", order);
       if (search) params.set("q", search);
       if (status !== "all") params.set("status", status);
       if (format !== "all") params.set("format", format);
@@ -139,7 +142,7 @@ const DocumentsPage = ({ basePath = "/documents" }: DocumentsPageProps = {}) => 
     } finally {
       if (request === requestId.current) { setLoading(false); refreshing.current = false; }
     }
-  }, [pagination.pageIndex, pagination.pageSize, search, status, format, visibility, tag, api]);
+  }, [pagination.pageIndex, pagination.pageSize, search, status, format, visibility, tag, order, api]);
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
   useEffect(() => {
@@ -261,16 +264,16 @@ const DocumentsPage = ({ basePath = "/documents" }: DocumentsPageProps = {}) => 
   };
 
   const columns = useMemo(() => [
-    columnHelper.accessor("filename", { header: "File", cell: ({ row }) => <Button size="small" variant="transparent" className="h-auto max-w-full justify-start p-0 text-left font-normal hover:underline" aria-label={`Open ${row.original.filename}`} onClick={event => { event.stopPropagation(); setSelected(row.original); setActionError(""); }}><span className="truncate">{row.original.filename}</span></Button> }),
-    columnHelper.accessor("source_ref", { header: "Source", cell: ({ row }) => row.original.source_ref || "No source reference" }),
+    columnHelper.accessor("filename", { header: "File", enableSorting: true, cell: ({ row }) => <Button size="small" variant="transparent" className="h-auto max-w-full justify-start p-0 text-left font-normal hover:underline" aria-label={`Open ${row.original.filename}`} onClick={event => { event.stopPropagation(); setSelected(row.original); setActionError(""); }}><span className="truncate">{row.original.filename}</span></Button> }),
+    columnHelper.accessor("source_ref", { header: "Source", cell: ({ row }) => <DocumentSource source={row.original.source_ref} /> }),
     columnHelper.accessor("tags", { header: "Tags", cell: ({ row }) => row.original.tags?.length ? <DocumentTags tags={row.original.tags} definitions={tagDefinitions}/> : <span className="text-ui-fg-muted">No tags</span> }),
     columnHelper.accessor("format", { header: "Format", cell: ({ row }) => row.original.format.toUpperCase() }),
     columnHelper.accessor("access", { header: "Visibility", cell: ({ row }) => row.original.access === "public" ? "Public" : row.original.access === "private" ? "Private" : "Not specified" }),
-    columnHelper.accessor("status", { header: "Status", cell: ({ row }) => { const item = display(row.original); return <div className="space-y-1 py-2"><StateBadge document={item}/>{isDocumentActive(item) && <Text size="xsmall" className="text-ui-fg-subtle">{progressDescription(item)}</Text>}{progress(item)}</div>; } }),
-    columnHelper.accessor("requested_by", { header: "Requested by", cell: ({ row }) => <div className="space-y-1 py-2"><span>{requestedByLabel(row.original)}</span><Text size="xsmall" className="text-ui-fg-subtle">Requested {row.original.requested_at ? new Date(row.original.requested_at).toLocaleString() : "Unknown"}</Text></div> }),
-    columnHelper.accessor("created_at", { header: "Created", cell: ({ row }) => <span title={row.original.created_at ? new Date(row.original.created_at).toLocaleString() : undefined}>{row.original.created_at ? new Date(row.original.created_at).toLocaleDateString() : "Not available"}</span> }),
+    columnHelper.accessor("status", { header: "Status", enableSorting: true, cell: ({ row }) => { const item = display(row.original); return <div className="space-y-1 py-2"><StateBadge document={item}/>{isDocumentActive(item) && <Text size="xsmall" className="text-ui-fg-subtle">{progressDescription(item)}</Text>}{progress(item)}</div>; } }),
+    columnHelper.accessor("requested_by", { header: "Requested by", cell: ({ row }) => <div className="space-y-1 py-2"><span>{requestedByLabel(row.original)}</span><Text size="xsmall" className="text-ui-fg-subtle">Requested {row.original.requested_at ? getFullDate({date: row.original.requested_at, includeTime: true}) : "Unknown"}</Text></div> }),
+    columnHelper.accessor("created_at", { header: "Created", enableSorting: true, cell: ({ row }) => <span title={row.original.created_at ? getFullDate({date: row.original.created_at, includeTime: true}) : undefined}>{row.original.created_at ? getFullDate({date: row.original.created_at}) : "Not available"}</span> }),
     columnHelper.accessor("id", { id: "actions", header: "Actions", align: "right", truncateTooltip: false, size: 128, minSize: 128, cell: ({ row }) => actions(row.original) }),
-  ], [actions, display, tagDefinitions]);
+  ], [actions, display, tagDefinitions, getFullDate]);
 
   const table = useDataTable({
     data: documents, columns, getRowId: item => item.id, rowCount: count, isLoading: loading,
@@ -283,6 +286,14 @@ const DocumentsPage = ({ basePath = "/documents" }: DocumentsPageProps = {}) => 
       const item = (row as unknown as { original?: Document }).original ?? row;
       setSelected(item); setActionError("");
     },
+    filters: [
+      { id: "status", label: "Status", type: "radio", options: statuses.map(value => ({ value, label: statusPresentation({status:value}).label })) },
+      { id: "format", label: "Format", type: "radio", options: ["pdf","xlsx","csv"].map(value => ({value,label:value.toUpperCase()})) },
+      { id: "visibility", label: "Visibility", type: "radio", options: [{value:"private",label:"Private"},{value:"public",label:"Public"}] },
+      ...(tagDefinitions.length || tag !== allTags ? [{id:"tag",label:"Tags",type:"radio",options:[...tagDefinitions.map(item=>({value:item.id,label:item.label})),...(tag !== allTags && !tagDefinitions.some(item=>item.id===tag) ? [{value:tag,label:tag}] : [])]}] : []),
+    ] as DataTableFilter[],
+    filtering: { state: filtering, onFilteringChange: value => { setFiltering(value); setPagination(p=>({...p,pageIndex:0})); } },
+    sorting: { state: {id: order.replace(/^-/,""),desc:order.startsWith("-")},onSortingChange: value => {setOrder(`${value.desc ? "-" : ""}${value.id}`);setPagination(p=>({...p,pageIndex:0}));} },
     pagination: { state: pagination, onPaginationChange: setPagination },
     search: { state: search, onSearchChange: value => { setSearch(value); setPagination(p => ({ ...p, pageIndex: 0 })); }, debounce: 300 },
   });
@@ -299,16 +310,12 @@ const DocumentsPage = ({ basePath = "/documents" }: DocumentsPageProps = {}) => 
       {(error || actionError) && <div role="alert" className="flex items-center justify-between gap-4 px-6 py-4"><Text size="small" className="text-ui-fg-error">{actionError || error}</Text><Button variant="secondary" size="small" onClick={() => { setActionError(""); if (!actionError) void refresh(); }}>{actionError ? "Dismiss" : "Try again"}</Button></div>}
       {tagError && <div role="alert" className="flex items-center justify-between gap-4 px-6 py-3"><Text size="small" className="text-ui-fg-error">{tagError}</Text><Button size="small" variant="secondary" disabled={loadingTags} onClick={() => void loadTags()}>Reload tags</Button></div>}
       <DataTable instance={table}>
-        <DataTable.Toolbar className="flex-wrap gap-3">
-          <div className="w-40"><Select value={status} onValueChange={value => { setStatus(value); setPagination(p => ({ ...p, pageIndex: 0 })); }}><Select.Trigger aria-label="Status"><Select.Value/></Select.Trigger><Select.Content><Select.Item value="all">All statuses</Select.Item>{statuses.map(value => <Select.Item key={value} value={value}>{statusPresentation({ status: value }).label}</Select.Item>)}</Select.Content></Select></div>
-          <div className="w-32"><Select value={format} onValueChange={value => { setFormat(value); setPagination(p => ({ ...p, pageIndex: 0 })); }}><Select.Trigger aria-label="Format"><Select.Value/></Select.Trigger><Select.Content><Select.Item value="all">All formats</Select.Item>{["pdf", "xlsx", "csv"].map(value => <Select.Item key={value} value={value}>{value.toUpperCase()}</Select.Item>)}</Select.Content></Select></div>
-          <div className="w-40"><Select value={visibility} onValueChange={value => { setVisibility(value); setPagination(p => ({ ...p, pageIndex: 0 })); }}><Select.Trigger aria-label="Visibility"><Select.Value/></Select.Trigger><Select.Content><Select.Item value="all">All visibility</Select.Item><Select.Item value="private">Private</Select.Item><Select.Item value="public">Public</Select.Item></Select.Content></Select></div>
-          {(loadingTags || tagDefinitions.length > 0 || tag !== allTags) && <div className="w-40"><Select value={tag} onValueChange={value => { setTag(value); setPagination(p => ({ ...p, pageIndex: 0 })); }} disabled={loadingTags}><Select.Trigger aria-label="Tags"><Select.Value/></Select.Trigger><Select.Content><Select.Item value={allTags}>All tags</Select.Item>{tag !== allTags && !tagDefinitions.some(item => item.id === tag) && <Select.Item value={tag}>{tag}</Select.Item>}{tagDefinitions.map(item => <Select.Item key={item.id} value={item.id}>{item.label}</Select.Item>)}</Select.Content></Select></div>}
-          {filtered && <Button size="small" variant="transparent" onClick={() => { setSearch(""); setStatus("all"); setFormat("all"); setVisibility("all"); setTag(allTags); setPagination(p => ({ ...p, pageIndex: 0 })); }}>Clear filters</Button>}
-          <div className="ml-auto"><DataTable.Search placeholder="Search documents"/></div>
+        <DataTable.Toolbar translations={{clearAll:"Clear all"}} className="flex items-center justify-between gap-2 px-6 py-3">
+          <DocumentFilterMenu instance={table}/>
+          <div className="flex items-center gap-x-2"><DataTable.Search placeholder="Search documents"/><DataTable.SortingMenu/></div>
         </DataTable.Toolbar>
         <div className="overflow-x-auto"><DataTable.Table emptyState={{ empty: { heading: filtered ? "No matching documents" : "No documents yet", description: filtered ? "Change the search or filters to find your files." : "Documents generated by your application appear here." }, filtered: { heading: "No matching documents", description: "Change the search or filters to find your files." } }}/></div>
-        <div className="documents-pagination"><DataTable.Pagination translations={{ of: "of", results: "documents", pages: "pages", prev: "Previous", next: "Next" }}/></div>
+        <div className="documents-pagination"><DataTable.Pagination translations={{ of: "of", results: "results", pages: "pages", prev: "Prev", next: "Next" }}/></div>
       </DataTable>
     </Container>
       </LayoutComposer.Entry> }}
