@@ -265,7 +265,7 @@ const DocumentsPage = ({ basePath = "/documents" }: DocumentsPageProps = {}) => 
 
   const columns = useMemo(() => [
     columnHelper.accessor("filename", { header: "File", enableSorting: true, cell: ({ row }) => <Button size="small" variant="transparent" className="h-auto max-w-full justify-start p-0 text-left font-normal hover:underline" aria-label={`Open ${row.original.filename}`} onClick={event => { event.stopPropagation(); setSelected(row.original); setActionError(""); }}><span className="truncate">{row.original.filename}</span></Button> }),
-    columnHelper.accessor("source_ref", { header: "Source", cell: ({ row }) => <DocumentSource source={row.original.source_ref} /> }),
+    columnHelper.accessor("source_ref", { header: "Source", cell: ({ row }) => <DocumentSource source={row.original.source_ref} preferCompanyOrders={basePath === "/b2b/documents"} /> }),
     columnHelper.accessor("tags", { header: "Tags", cell: ({ row }) => row.original.tags?.length ? <DocumentTags tags={row.original.tags} definitions={tagDefinitions}/> : <span className="text-ui-fg-muted">No tags</span> }),
     columnHelper.accessor("format", { header: "Format", cell: ({ row }) => row.original.format.toUpperCase() }),
     columnHelper.accessor("access", { header: "Visibility", cell: ({ row }) => row.original.access === "public" ? "Public" : row.original.access === "private" ? "Private" : "Not specified" }),
@@ -273,7 +273,7 @@ const DocumentsPage = ({ basePath = "/documents" }: DocumentsPageProps = {}) => 
     columnHelper.accessor("requested_by", { header: "Requested by", cell: ({ row }) => <div className="space-y-1 py-2"><span>{requestedByLabel(row.original)}</span><Text size="xsmall" className="text-ui-fg-subtle">Requested {row.original.requested_at ? getFullDate({date: row.original.requested_at, includeTime: true}) : "Unknown"}</Text></div> }),
     columnHelper.accessor("created_at", { header: "Created", enableSorting: true, cell: ({ row }) => <span title={row.original.created_at ? getFullDate({date: row.original.created_at, includeTime: true}) : undefined}>{row.original.created_at ? getFullDate({date: row.original.created_at}) : "Not available"}</span> }),
     columnHelper.accessor("id", { id: "actions", header: "Actions", align: "right", truncateTooltip: false, size: 128, minSize: 128, cell: ({ row }) => actions(row.original) }),
-  ], [actions, display, tagDefinitions, getFullDate]);
+  ], [actions, display, tagDefinitions, getFullDate, basePath]);
 
   const table = useDataTable({
     data: documents, columns, getRowId: item => item.id, rowCount: count, isLoading: loading,

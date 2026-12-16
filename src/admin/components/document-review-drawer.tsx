@@ -13,14 +13,14 @@ function fileSize(bytes?: number | null) {
   if (bytes == null) return "Not available";
   return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} KB`;
 }
-function DocumentInformation({ document, link, tagDefinitions }: { document: DocumentRecord; link?: DocumentLink | null; tagDefinitions?: readonly DocumentTagDefinition[] }) {
+function DocumentInformation({ document, link, tagDefinitions, preferCompanyOrders = false }: { document: DocumentRecord; link?: DocumentLink | null; tagDefinitions?: readonly DocumentTagDefinition[]; preferCompanyOrders?: boolean }) {
   const linkLabelId = useId();
   const {getFullDate}=useDate();
   return <div className="space-y-6 p-4">
     <Text weight="plus">Information</Text>
     <dl className="space-y-4 text-sm">{[
       ["Provider", document.provider_id || "Not available"],
-      ["Source", <DocumentSource source={document.source_ref}/>],
+      ["Source", <DocumentSource source={document.source_ref} preferCompanyOrders={preferCompanyOrders}/>],
       ["Visibility", document.access === "public" ? "Public" : document.access === "private" ? "Private" : "Not specified"],
       ["Format", document.format.toUpperCase()], ["File size", fileSize(document.byte_size)],
       ["Attempts", String(document.attempt_count ?? 0)],
@@ -51,7 +51,7 @@ export function DocumentReviewDrawer({ document, actions, link, error, tagDefini
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-b px-6 py-3"><StatusBadge color={state.color}>{state.label}</StatusBadge><Text size="small" className="text-ui-fg-subtle">{document.format.toUpperCase()} · {document.access === "public" ? "Public" : document.access === "private" ? "Private" : "Visibility not specified"}</Text>{active && <Text size="small" className="text-ui-fg-subtle">{progressDescription(document)}</Text>}</div>
         {error && <div role="alert" className="border-b px-6 py-3 text-sm text-ui-fg-error">{error}</div>}
         <Drawer.Body className="flex min-h-0 flex-col overflow-hidden p-0 lg:flex-row">
-          <details className="shrink-0 border-b lg:hidden"><summary className="cursor-pointer px-4 py-3 text-sm">Document information</summary><div className="max-h-64 overflow-auto"><DocumentInformation document={document} link={link} tagDefinitions={tagDefinitions}/></div></details>
+          <details className="shrink-0 border-b lg:hidden"><summary className="cursor-pointer px-4 py-3 text-sm">Document information</summary><div className="max-h-64 overflow-auto"><DocumentInformation document={document} link={link} tagDefinitions={tagDefinitions} preferCompanyOrders={apiBase === "/admin/b2b/documents"}/></div></details>
           <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" aria-label="Document preview">
             {document.status === "ready" && ["pdf", "xlsx", "csv"].includes(document.format) ? <DocumentPreviewPane document={document} apiBase={apiBase}/> : <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-auto p-6 text-center">
               {active && <Spinner className="animate-spin text-ui-fg-interactive" aria-hidden="true"/>}
@@ -62,7 +62,7 @@ export function DocumentReviewDrawer({ document, actions, link, error, tagDefini
               {active && percentage != null && <div role="progressbar" aria-label="Generation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage} className="documents-progress"><div style={{ width: `${percentage}%` }}/></div>}
             </div>}
           </section>
-          <aside aria-label="Document information" className="hidden w-64 shrink-0 overflow-y-auto border-l lg:block"><DocumentInformation document={document} link={link} tagDefinitions={tagDefinitions}/></aside>
+          <aside aria-label="Document information" className="hidden w-64 shrink-0 overflow-y-auto border-l lg:block"><DocumentInformation document={document} link={link} tagDefinitions={tagDefinitions} preferCompanyOrders={apiBase === "/admin/b2b/documents"}/></aside>
         </Drawer.Body>
         <Drawer.Footer className="shrink-0 justify-end">{actions}</Drawer.Footer>
       </>}

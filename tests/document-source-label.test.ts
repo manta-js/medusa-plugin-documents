@@ -1,0 +1,12 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {resolveDocumentSource,type SourceReader} from "../src/admin/lib/document-source-label";
+const error=(status:number)=>Object.assign(new Error("Request failed"),{status});
+function fixture(primaryStatus:number, secondStatus?:number) {const calls:string[]=[];const read:SourceReader=async<T>(path:string)=>{calls.push(path);if(calls.length===1&&primaryStatus!==200)throw error(primaryStatus);if(calls.length>1&&secondStatus&&secondStatus!==200)throw error(secondStatus);return {order:{display_id:49}} as T;};return{calls,read};}
+test("native missing B2B order resolves its authorized Company order number",async()=>{const f=fixture(404,200);assert.equal(await resolveDocumentSource("order:order_b2b",f.read),"#49");assert.deepEqual(f.calls,["/admin/orders/order_b2b?fields=id,display_id","/admin/b2b/orders/order_b2b?fields=id,display_id"]);});
+test("generic composition can resolve native order after optional Company route is absent",async()=>{const f=fixture(404,200);assert.equal(await resolveDocumentSource("order:order_native",f.read,true),"#49");assert.deepEqual(f.calls,["/admin/b2b/orders/order_native?fields=id,display_id","/admin/orders/order_native?fields=id,display_id"]);});
+for(const preferCompany of [false,true])test(`403 stops source lookup, Company-first=${preferCompany}`,async()=>{const f=fixture(403,200);assert.equal(await resolveDocumentSource("order:order_private",f.read,preferCompany),null);assert.equal(f.calls.length,1);});
+test("only 404 can select an alternative endpoint",async()=>{for(const status of [401,422,500]){const f=fixture(status,200);assert.equal(await resolveDocumentSource("order:order_x",f.read),null);assert.equal(f.calls.length,1);}});
+test("successful primary lookup never probes a second scope",async()=>{const f=fixture(200);assert.equal(await resolveDocumentSource("order:order_x",f.read),"#49");assert.equal(f.calls.length,1);});
+test("two absent endpoints leave an honest unavailable label",async()=>{const f=fixture(404,404);assert.equal(await resolveDocumentSource("order:order_x",f.read),null);assert.equal(f.calls.length,2);});
+test("opaque or unsafe source references cannot invent host routes",async()=>{const f=fixture(200);for(const source of [undefined,"application:custom","order:../private","https://example.test"]){assert.equal(await resolveDocumentSource(source,f.read),null);}assert.equal(f.calls.length,0);});
